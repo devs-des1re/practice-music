@@ -11,6 +11,8 @@ const NO_PAD: u8 = 255;
 const CHOKE_SECONDS: f32 = 0.03;
 const DYNAMIC_RANGE_DB: f32 = 9.0;
 const GRAB_PRESSURE: u8 = 64;
+const PAD_RINGS: usize = 8;
+const CROWDED_SECONDS: f32 = 0.25;
 
 pub struct Sample {
     pub data: Box<[i16]>,
@@ -231,6 +233,7 @@ pub struct Sampler {
     turns: [[u16; MAX_LAYERS]; MAX_PADS],
     pedal_value: u8,
     fade_step: f32,
+    crowded_step: f32,
     clock: u64,
 }
 
@@ -251,6 +254,7 @@ impl Sampler {
             turns: [[0; MAX_LAYERS]; MAX_PADS],
             pedal_value: 0,
             fade_step: 1.0 / (CHOKE_SECONDS * rate as f32),
+            crowded_step: 1.0 / (CROWDED_SECONDS * rate as f32),
             clock: 0,
         }
     }
@@ -338,12 +342,8 @@ impl Sampler {
         let gain = db_to_lin(setting.gain_db - (1.0 - shaped) * DYNAMIC_RANGE_DB);
         let pan = setting.pan.clamp(-1.0, 1.0);
         if setting.choke > 0 {
-            let step = self.fade_step;
-            for voice in self.voices.iter_mut() {
-                if voice.sample.is_some() && voice.group == setting.choke {
-                    voice.fade_step = step;
-                }
-            }
+            self.choke_others(setting.choke, pad);
+            self.thin_rings(pad);
         }
         self.clock += 1;
         let born = self.clock;
@@ -355,7 +355,7 @@ impl Sampler {
                 self.voices
                     .iter()
                     .enumerate()
-                    .min_by_key(|(_, v)| v.born)
+                    .min_by_key(|(_, v)| (v.fade_step == 0.0, v.born))
                     .map(|(i, _)| i)
             })
             .unwrap_or(0);
@@ -371,6 +371,31 @@ impl Sampler {
             fade_step: 0.0,
             born,
         };
+    }
+
+    fn choke_others(&mut self, group: u8, pad: usize) {
+        let step = self.fade_step;
+        for voice in self.voices.iter_mut() {
+            if voice.sample.is_some() && voice.group == group && voice.pad != pad {
+                voice.fade_step = step;
+            }
+        }
+    }
+
+    fn thin_rings(&mut self, pad: usize) {
+        let ringing = |v: &Voice| v.sample.is_some() && v.pad == pad && v.fade_step == 0.0;
+        while self.voices.iter().filter(|v| ringing(v)).count() >= PAD_RINGS {
+            let step = self.crowded_step;
+            let Some(oldest) = self
+                .voices
+                .iter_mut()
+                .filter(|v| ringing(v))
+                .min_by_key(|v| v.born)
+            else {
+                return;
+            };
+            oldest.fade_step = step;
+        }
     }
 
     pub fn choke_pad(&mut self, pad: usize) {
@@ -566,6 +591,74 @@ pub mod tests {
         s.render(&mut tail);
         assert_eq!(s.sounding(), 1);
         assert!(near(tail[tail.len() - 2], 0.4));
+    }
+
+    fn after(s: &mut Sampler, frames: usize) -> f32 {
+        let mut out = vec![0.0f32; frames * 2];
+        s.render(&mut out);
+        out[out.len() - 2]
+    }
+
+    #[test]
+    fn a_second_note_from_the_open_hi_hat_leaves_its_ring_alone() {
+        let mut c = config();
+        c.assign(26, 1);
+        let mut s = rig(c);
+        hit(&mut s, 46, 127);
+        let alone = after(&mut s, 128);
+        hit(&mut s, 38, 127);
+        hit(&mut s, 26, 6);
+        let together = after(&mut s, 4800);
+        assert!(
+            together >= alone,
+            "the loud ring was lost: {alone} then {together}"
+        );
+        assert_eq!(s.sounding(), 2, "both open notes still ring, the snare has ended");
+    }
+
+    #[test]
+    fn closing_the_hi_hat_still_stops_every_open_ring() {
+        let mut s = rig(config());
+        for _ in 0..3 {
+            hit(&mut s, 46, 127);
+        }
+        hit(&mut s, 42, 127);
+        let level = after(&mut s, 1600);
+        assert_eq!(s.sounding(), 1);
+        assert!(near(level, 0.4), "{level}");
+    }
+
+    #[test]
+    fn a_roll_on_the_open_hi_hat_cannot_pile_up_without_end() {
+        let mut s = rig(config());
+        for _ in 0..40 {
+            hit(&mut s, 46, 100);
+            after(&mut s, 64);
+        }
+        after(&mut s, 24000);
+        assert_eq!(s.sounding(), PAD_RINGS);
+    }
+
+    #[test]
+    fn a_full_sampler_reuses_a_fading_voice_before_one_that_is_ringing() {
+        let mut c = config();
+        c.pads[1].choke = 0;
+        let mut s = rig(c);
+        hit(&mut s, 46, 127);
+        for _ in 1..VOICES {
+            hit(&mut s, 38, 100);
+        }
+        let fading = s.clock;
+        s.voices
+            .iter_mut()
+            .filter(|v| v.born == fading)
+            .for_each(|v| v.fade_step = 0.001);
+        hit(&mut s, 38, 100);
+        assert!(
+            s.voices.iter().any(|v| v.born == 1),
+            "the oldest ringing voice was taken"
+        );
+        assert!(!s.voices.iter().any(|v| v.born == fading));
     }
 
     #[test]
