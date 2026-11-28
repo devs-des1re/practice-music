@@ -2205,6 +2205,58 @@ input[type="number"].krate-input {
   position: relative;
 }
 
+.record {
+  position: relative;
+  display: flex;
+}
+
+.record-start,
+.record-stop {
+  display: inline-flex;
+}
+
+.record-start {
+  color: var(--color-danger);
+}
+
+.record-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar-tools .record-button[data-active="true"] {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-solid-ink);
+}
+
+.topbar-tools .record-button[data-active="true"]:hover {
+  background-color: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+  color: var(--color-solid-ink);
+}
+
+.record-note {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.record-note[data-bad="true"] {
+  border-color: var(--color-warning);
+}
+
 .back-link {
   align-self: center;
   margin-left: var(--space-2);
@@ -2418,6 +2470,10 @@ input[type="number"].krate-input {
 
 .tp-gap {
   width: var(--space-2);
+}
+
+.tp-btn.tp-select {
+  white-space: nowrap;
 }
 
 .lcd {
@@ -4526,6 +4582,28 @@ input.param-row-value {
 @media (max-width: 520px) {
   .brand-name {
     display: none;
+  }
+
+  .layout-button span,
+  .record-button[data-active="false"] .record-label {
+    display: none;
+  }
+
+  .tp-group {
+    flex-wrap: wrap;
+  }
+
+  .tp-gap {
+    display: none;
+  }
+
+  .record-note {
+    position: fixed;
+    top: 3rem;
+    right: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+    max-width: none;
   }
 }
 

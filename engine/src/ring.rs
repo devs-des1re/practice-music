@@ -68,6 +68,27 @@ impl FrameRing {
         self.max_push.load(Ordering::Relaxed) as usize
     }
 
+    pub fn open(&self) {
+        self.read
+            .store(self.write.load(Ordering::Acquire), Ordering::Release);
+        self.active.store(true, Ordering::Release);
+    }
+
+    pub fn close(&self) {
+        self.active.store(false, Ordering::Release);
+    }
+
+    pub fn drain(&self, out: &mut Vec<f32>) {
+        let w = self.write.load(Ordering::Acquire);
+        let r = self.read.load(Ordering::Relaxed);
+        for frame in r..w {
+            for channel in 0..self.channels {
+                out.push(self.sample(frame, channel));
+            }
+        }
+        self.read.store(w, Ordering::Release);
+    }
+
     pub fn push(&self, interleaved: &[f32]) {
         let frames = interleaved.len() / self.channels;
         if frames == 0 || (self.gated && !self.active.load(Ordering::Relaxed)) {

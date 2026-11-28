@@ -143,6 +143,10 @@ func handleEvent(ev engine.Event) {
 		if frame, err := engine.DecodeDrumKit(ev.Data); err == nil {
 			handleDrumKitEvent(frame)
 		}
+	case "recording":
+		if frame, err := engine.DecodeRecording(ev.Data); err == nil {
+			handleRecordingFrame(frame)
+		}
 	case "beat":
 		if frame, err := engine.DecodeBeat(ev.Data); err == nil {
 			BeatStream.Set(frame)
@@ -165,6 +169,7 @@ func onEngineStatus(st engine.Status) {
 		if st.State != engine.StateStarting {
 			setAudio(func(a *AudioState) { a.Running = false })
 			drumEngineGone()
+			abandonTake()
 		}
 		return
 	}

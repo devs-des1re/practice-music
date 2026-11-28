@@ -17,10 +17,12 @@ mod mixer_api;
 mod player;
 mod player_api;
 mod protocol;
+mod record_api;
 mod ring;
 mod routing;
 mod sounds;
 mod stretch;
+mod tape;
 mod tempo;
 #[cfg(windows)]
 mod wasapi_backend;

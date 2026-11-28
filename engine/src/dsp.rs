@@ -128,6 +128,7 @@ impl Dsp {
                 &mut self.monitor,
                 true,
             );
+            shared.tape.push(&self.main[..n * 2]);
             let out = &mut data[done * channels..(done + n) * channels];
             add_pair(out, channels, &self.main[..n * 2], main_offset);
             match monitor_link {
@@ -195,6 +196,22 @@ mod tests {
         let out = run(&mut dsp, &shared, 4800, 2);
         assert!(peak(&out) > 0.3);
         assert!(peak(&out) <= 1.0);
+    }
+
+    #[test]
+    fn the_recording_tap_gets_the_main_output_only_while_it_is_open() {
+        let (mut dsp, shared) = rig(2);
+        shared.controls.set_volume(0.8);
+        shared.controls.set_running(true);
+        run(&mut dsp, &shared, 4800, 2);
+        assert_eq!(shared.tape.fill(), 0);
+        shared.tape.open();
+        let heard = run(&mut dsp, &shared, 48000, 2);
+        let mut taped = Vec::new();
+        shared.tape.drain(&mut taped);
+        assert_eq!(taped.len(), heard.len());
+        assert_eq!(taped, heard);
+        assert!(peak(&taped) > 0.3);
     }
 
     #[test]

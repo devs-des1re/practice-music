@@ -15,6 +15,7 @@ use crate::midi;
 use crate::midi_api;
 use crate::mixer_api;
 use crate::player_api::{self, Loaded};
+use crate::record_api;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 
@@ -231,6 +232,10 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
             handle.shared.meters.reset_clips();
             Ok(json!({ "ok": true }))
         }),
+        "record_start" => {
+            require_greeted(session).and_then(|_| record_api::start(session, &request.params))
+        }
+        "record_stop" => require_greeted(session).and_then(|_| record_api::stop(session)),
         "midi_ports" => require_greeted(session).and_then(|_| midi_api::ports(session)),
         "midi_open" => {
             require_greeted(session).and_then(|_| midi_api::open(session, &request.params))

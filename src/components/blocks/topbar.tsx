@@ -1,5 +1,6 @@
 import { createSignal } from "@krate/runtime";
 import { Menu } from "../ui/menu";
+import { RecordButton } from "./record-button";
 import type { PanelKey, PanelSet } from "../../lib/workspace";
 
 export interface TopbarProps {
@@ -98,17 +99,21 @@ export function Topbar(props: TopbarProps) {
       <div class="topbar-spacer" />
 
       <div class="topbar-tools">
+        <RecordButton />
         <button
-          class="krate-button krate-button-ghost krate-button-sm"
+          class="krate-button krate-button-ghost krate-button-sm layout-button"
           type="button"
           aria-haspopup="menu"
+          aria-label="Layout"
           showIf={!!props.panels}
           data-tip="Workspace layouts"
           onClick={openLayout}
         >
           <Icon name="lucide:layout-template" />
-          Layout
-          <Icon name="lucide:chevron-down" />
+          <span>Layout</span>
+          <span class="layout-chevron">
+            <Icon name="lucide:chevron-down" />
+          </span>
         </button>
         <button
           class="krate-button krate-button-ghost krate-button-icon"

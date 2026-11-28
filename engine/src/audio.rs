@@ -17,6 +17,7 @@ use crate::player::Command;
 use crate::protocol::{ProtoError, event_frame};
 use crate::ring::FrameRing;
 use crate::routing;
+use crate::tape;
 #[cfg(windows)]
 use crate::wasapi_backend::{self, Mode, StartConfig, WasapiStream};
 
@@ -61,6 +62,7 @@ pub struct Shared {
     pub meters: Meters,
     pub capture: OnceLock<Link>,
     pub monitor: OnceLock<Link>,
+    pub tape: Arc<FrameRing>,
     pub sound_tx: Sender<SoundCommand>,
     pub drum_tx: Sender<DrumCommand>,
     kept_sounds: Mutex<Vec<Arc<[f32]>>>,
@@ -90,6 +92,7 @@ impl Shared {
             meters: Meters::new(),
             capture: OnceLock::new(),
             monitor: OnceLock::new(),
+            tape: Arc::new(FrameRing::gated(2, rate as usize * tape::SECONDS_BUFFERED)),
             sound_tx,
             drum_tx,
             kept_sounds: Mutex::new(Vec::new()),
@@ -192,6 +195,7 @@ enum Backend {
 
 pub struct AudioHandle {
     _stream: Backend,
+    pub recording: Option<tape::Recording>,
     aux: Vec<cpal::Stream>,
     pub shared: Arc<Shared>,
     pub info: Value,
@@ -289,6 +293,7 @@ fn start_wasapi_mode(
     let reporter = spawn_reporter(Arc::clone(&shared), Arc::clone(&stop), events, rate);
     Ok(AudioHandle {
         _stream: Backend::Wasapi(stream),
+        recording: None,
         aux: Vec::new(),
         shared,
         info,
@@ -419,6 +424,7 @@ fn start_shared(params: &Params, events: Sender<String>) -> Result<AudioHandle, 
     let reporter = spawn_reporter(Arc::clone(&shared), Arc::clone(&stop), events, sample_rate);
     Ok(AudioHandle {
         _stream: Backend::Cpal(stream),
+        recording: None,
         aux: Vec::new(),
         shared,
         info,

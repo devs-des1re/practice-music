@@ -38,6 +38,13 @@ export const KEYMAP: Command[] = [
   { id: "app.drums", scope: "global", group: "Anywhere", label: "Drums", keys: ["Ctrl+2"] },
   { id: "app.latency", scope: "global", group: "Anywhere", label: "Latency tools", keys: ["Ctrl+3"] },
   { id: "app.settings", scope: "global", group: "Anywhere", label: "Settings", keys: ["Ctrl+4", "Ctrl+,"] },
+  {
+    id: "app.record",
+    scope: "global",
+    group: "Anywhere",
+    label: "Start or stop recording",
+    keys: ["Ctrl+Shift+R", "F9"],
+  },
   { id: "app.help", scope: "global", group: "Anywhere", label: "Show this list", keys: ["Shift+/", "F1"] },
 
   { id: "player.play", scope: "workspace", group: "Transport", label: "Play or pause", keys: ["Space"] },

@@ -44,6 +44,8 @@ In place so far:
 - Keyboard shortcuts on every page (press ? in the app for the list for that page) and tooltips on every control
 - Volume numbers you can type into, and imports that join the playlist you have open
 - A check for new releases on GitHub that can download and open the installer
+- Recording of the app's main output straight into the library
+- Several songs selected at once for adding, moving between playlists, editing and deleting
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
 ## Requirements
@@ -115,6 +117,12 @@ Build the installers for the system you are on: NSIS on Windows (needs NSIS on y
 npm run package
 ```
 
+## Recording
+
+Press Record in the top bar, play, then press it again. PracticeMusic records its main output: the song, the click, the drum sounds and any input you are listening to, after the master fader and limiter. Anything you only send to the monitor mix is not included, and a main fader at off records silence.
+
+Each take is saved as a 16-bit WAV in a `Recordings` folder inside your first library folder. It joins the library tagged `recording`, so you can play it back, loop it and slow it down like any song. You can keep recording while you move between pages. A take cut short because the audio engine stopped or the app closed is still saved.
+
 ## Keyboard
 
 Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you type or while a popup is open.
@@ -125,7 +133,9 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 | `M`, `T`, up, down | Start the click, tap the tempo, change the tempo                              |
 | `Alt` and arrows   | Choose a mixer channel and change its level                                   |
 | `J`, `/`, `Ctrl+O` | Go to the song list, search, import                                           |
+| `Ctrl` or `Shift`  | Click songs to pick several, then add, move, edit or delete them together     |
 | `Ctrl+1` to `4`    | Workspace, Drums, Latency tools, Settings                                     |
+| `Ctrl+Shift+R`     | Start or stop recording, also `F9`                                            |
 | `Tab`              | Reach any other control, then press `Space` or `Enter`, or use the arrow keys |
 
 ## Drums over MIDI

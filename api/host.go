@@ -53,6 +53,7 @@ func boot() {
 		home, _ := os.UserHomeDir()
 		store = settings.NewStore(configDir(), home)
 		bootMedia(configDir())
+		recoverTake(filepath.Join(configDir(), "recording.json"))
 		loadSession(configDir())
 		loadDrums(configDir())
 		sup = engine.New(engine.Config{Path: engine.ResolveDefault})
