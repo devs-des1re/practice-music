@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PracticeMusic Loop Wave app icon">
-<rect width="512" height="512" rx="120" fill="#0C0E11"/>
-<g transform="translate(60 60) scale(4.0833)">
-<path d="M78.1 37.1A32 32 0 1 1 58.9 17.9" fill="none" stroke="#F2F4F7" stroke-width="7" stroke-linecap="round"/>
-<path d="M56.2 25.4L67.4 21L61.6 10.4Z" fill="#F2F4F7" stroke="#F2F4F7" stroke-width="3" stroke-linejoin="round"/>
-<path d="M32 42V54M40 34V62M48 28V68M56 38V58M64 44V52" fill="none" stroke="#3DB8F5" stroke-width="5" stroke-linecap="round"/>
-</g>
-</svg>
