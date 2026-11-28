@@ -15,7 +15,7 @@ use crate::ring::FrameRing;
 pub const SECONDS_BUFFERED: usize = 5;
 const CHANNELS: usize = 2;
 const BYTES_PER_FRAME: u64 = 4;
-const HEADER_BYTES: u64 = 44;
+pub const HEADER_BYTES: u64 = 44;
 const MAX_DATA_BYTES: u64 = 3_900_000_000;
 const POLL: Duration = Duration::from_millis(40);
 const REPORT_EVERY: Duration = Duration::from_millis(250);
@@ -47,7 +47,7 @@ impl Summary {
     }
 }
 
-fn header(rate: u32, data_bytes: u32) -> [u8; HEADER_BYTES as usize] {
+pub fn header(rate: u32, data_bytes: u32) -> [u8; HEADER_BYTES as usize] {
     let mut out = [0u8; HEADER_BYTES as usize];
     let byte_rate = rate * BYTES_PER_FRAME as u32;
     out[0..4].copy_from_slice(b"RIFF");
@@ -65,7 +65,7 @@ fn header(rate: u32, data_bytes: u32) -> [u8; HEADER_BYTES as usize] {
     out
 }
 
-fn to_pcm(value: f32) -> i16 {
+pub fn to_pcm(value: f32) -> i16 {
     if value.is_finite() {
         (value.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16
     } else {

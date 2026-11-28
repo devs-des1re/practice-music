@@ -137,6 +137,7 @@ impl Dsp {
             }
             done += n;
         }
+        shared.meters.note_stems(self.player.take_stem_peaks());
         let beats = self.renderer.beat_counter();
         if beats != self.published_beat {
             self.published_beat = beats;

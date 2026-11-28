@@ -198,6 +198,7 @@ func openSong(songID int64) (PlayerOpened, error) {
 	if err := pushGuide(); err != nil {
 		logger.Warnf("the song click was not applied: %v", err)
 	}
+	go attachInstruments(songID, song.Path)
 	return PlayerOpened{DurationMs: loaded.DurationMs, Peaks: loaded.Peaks, Grid: grid}, nil
 }
 
@@ -226,6 +227,7 @@ func PlayerClose() error {
 	playerPeaks = nil
 	playerMu.Unlock()
 	playerUpdate(func(p *PlayerState) { *p = defaultPlayerState() })
+	detachInstruments()
 	return nil
 }
 

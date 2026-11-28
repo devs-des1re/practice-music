@@ -58,6 +58,7 @@ pub struct Session {
     pub greeted: bool,
     pub audio: Option<AudioHandle>,
     pub loaded: Option<Loaded>,
+    pub stems: crate::stem_mix::Keeper,
     pub events: Option<Sender<String>>,
     pub midi: Option<midi::Link>,
     pub drums: Arc<drums::Hub>,
@@ -70,6 +71,7 @@ impl Session {
             greeted: false,
             audio: None,
             loaded: None,
+            stems: Default::default(),
             events: Some(events),
             midi: None,
             drums: Arc::default(),
@@ -204,6 +206,9 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
         "wasapi_probe" => require_greeted(session).map(|_| wasapi_probe(&request.params)),
         "player_load" => {
             require_greeted(session).and_then(|_| player_api::load(session, &request.params))
+        }
+        "player_stems" => {
+            require_greeted(session).and_then(|_| player_api::stems(session, &request.params))
         }
         "player_analyze" => require_greeted(session).and_then(|_| player_api::analyze(session)),
         "player_control" => {

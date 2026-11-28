@@ -12,6 +12,8 @@ import {
 import { PlayerStream } from "../../../api/player.go";
 import { Scenes, SaveScene, RecallScene, RenameScene, DeleteScene, SceneRevision } from "../../../api/scenes.go";
 import { GainReduction, Meter, PeakReadout } from "./meter";
+import { InstrumentMixer } from "./instrument-mixer";
+import { PART_KEY_EVENT } from "../../lib/instrument-model";
 import { Fader } from "../ui/fader";
 import { Field } from "../ui/field";
 import { ParamRow } from "../ui/param-row";
@@ -77,6 +79,8 @@ const noStrip = {
 } as unknown as MixerStrip;
 
 const FADER_MARKS = [12, 0, -12, -24, -36, -48, -60];
+const VIEW_KEY = "pm.mixer.view";
+const EVERY_VIEW = ["view", "clear", "main-up", "main-down", "monitor-up", "monitor-down", "limiter"];
 const INSPECTOR_KEY = "pm.mixer.inspector";
 const INSPECTOR_OPEN_KEY = "pm.mixer.inspector.open";
 const SECTIONS_KEY = "pm.inspector.sections";
@@ -130,6 +134,7 @@ export function MixerPanel() {
   const [faderStep, setFaderStep] = createSignal(0.5);
   const [songRows, setSongRows] = createSignal<string[]>(["No song loaded", "-", "-", "-", "-", "-", "-"]);
   const [inspect, setInspect] = createSignal(false);
+  const [mixerView, setMixerView] = createSignal("channels");
   const [ceilingText, setCeilingText] = createSignal("-0.3 dB");
   const [inspectorWidth, setInspectorWidth] = createSignal(INSPECTOR_DEFAULT);
   const [closedSections, setClosedSections] = createSignal<Record<string, boolean>>({});
@@ -192,6 +197,7 @@ export function MixerPanel() {
   });
 
   onMount(() => {
+    if (localStorage.getItem(VIEW_KEY) === "instruments") setMixerView("instruments");
     const saved = Number(localStorage.getItem(INSPECTOR_KEY));
     if (saved >= INSPECTOR_MIN && saved <= INSPECTOR_MAX) setInspectorWidth(saved);
     try {
@@ -232,6 +238,15 @@ export function MixerPanel() {
     setClosedSections(next);
     try {
       localStorage.setItem(SECTIONS_KEY, JSON.stringify(next));
+    } catch {
+      return;
+    }
+  }
+
+  function showView(next: string) {
+    setMixerView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
     } catch {
       return;
     }
@@ -552,6 +567,7 @@ export function MixerPanel() {
       limiter: () => patchMaster((m) => ({ ...m, limiter: !m.limiter })),
       inspector: () => showInspector(!inspect()),
       "inspector-tab": nextTab,
+      view: () => showView(mixerView() === "channels" ? "instruments" : "channels"),
       clear: () => void guard(() => ResetMeters()),
       reset: () => void resetAll(),
       "scene-save": () => void saveAs(),
@@ -565,6 +581,10 @@ export function MixerPanel() {
         if (target) recall(target.id);
       },
     };
+    if (mixerView() === "instruments" && !EVERY_VIEW.includes(name)) {
+      window.dispatchEvent(new CustomEvent(PART_KEY_EVENT, { detail: name }));
+      return;
+    }
     actions[name]?.();
   }
 
@@ -585,61 +605,85 @@ export function MixerPanel() {
           <Icon name="lucide:sliders-vertical" />
           Mixer
         </h2>
+        <div class="segmented mixer-views" role="group" aria-label="Mixer view">
+          <button
+            class="segment"
+            type="button"
+            data-active={mixerView() === "channels" ? "true" : "false"}
+            aria-pressed={mixerView() === "channels" ? "true" : "false"}
+            data-command="mixer.view"
+            onClick={() => showView("channels")}
+          >
+            Channels
+          </button>
+          <button
+            class="segment"
+            type="button"
+            data-active={mixerView() === "instruments" ? "true" : "false"}
+            aria-pressed={mixerView() === "instruments" ? "true" : "false"}
+            data-command="mixer.view"
+            onClick={() => showView("instruments")}
+          >
+            Instruments
+          </button>
+        </div>
         <div class="panel-tools">
-          <Select
-            id="scene-recall"
-            label="Recall a scene"
-            value={String(active().id)}
-            options={[{ value: "0", label: scenes().length === 0 ? "No scenes yet" : "Recall a scene" }].concat(
-              scenes().map((sc) => ({ value: String(sc.id), label: sc.name })),
-            )}
-            onChange={(v) => {
-              if (Number(v)) recall(Number(v));
-            }}
-          />
-          <button
-            class="krate-button krate-button-secondary krate-button-sm"
-            type="button"
-            aria-haspopup="menu"
-            data-tip="Save, rename or delete scenes"
-            onClick={openSceneMenu}
-          >
-            <Icon name="lucide:bookmark" />
-            Scenes
-            <Icon name="lucide:chevron-down" />
-          </button>
-          <span class="tool-divider" />
-          <button
-            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
-            type="button"
-            aria-label="Clear clip lights"
-            data-tip="Clear clip lights and peaks"
-            data-command="mixer.clear"
-            onClick={() => guard(() => ResetMeters())}
-          >
-            <Icon name="lucide:lightbulb-off" />
-          </button>
-          <button
-            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
-            type="button"
-            aria-label="Reset the mixer"
-            data-tip="Reset every channel"
-            data-command="mixer.reset"
-            onClick={resetAll}
-          >
-            <Icon name="lucide:rotate-ccw" />
-          </button>
-          <button
-            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
-            type="button"
-            aria-label="Channel settings"
-            data-tip="Show or hide the inspector"
-            data-command="mixer.inspector"
-            data-on={inspect() ? "true" : "false"}
-            onClick={() => showInspector(!inspect())}
-          >
-            <Icon name="lucide:panel-right" />
-          </button>
+          <div class="channel-tools" showIf={mixerView() === "channels"}>
+            <Select
+              id="scene-recall"
+              label="Recall a scene"
+              value={String(active().id)}
+              options={[{ value: "0", label: scenes().length === 0 ? "No scenes yet" : "Recall a scene" }].concat(
+                scenes().map((sc) => ({ value: String(sc.id), label: sc.name })),
+              )}
+              onChange={(v) => {
+                if (Number(v)) recall(Number(v));
+              }}
+            />
+            <button
+              class="krate-button krate-button-secondary krate-button-sm"
+              type="button"
+              aria-haspopup="menu"
+              data-tip="Save, rename or delete scenes"
+              onClick={openSceneMenu}
+            >
+              <Icon name="lucide:bookmark" />
+              Scenes
+              <Icon name="lucide:chevron-down" />
+            </button>
+            <span class="tool-divider" />
+            <button
+              class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+              type="button"
+              aria-label="Clear clip lights"
+              data-tip="Clear clip lights and peaks"
+              data-command="mixer.clear"
+              onClick={() => guard(() => ResetMeters())}
+            >
+              <Icon name="lucide:lightbulb-off" />
+            </button>
+            <button
+              class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+              type="button"
+              aria-label="Reset the mixer"
+              data-tip="Reset every channel"
+              data-command="mixer.reset"
+              onClick={resetAll}
+            >
+              <Icon name="lucide:rotate-ccw" />
+            </button>
+            <button
+              class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+              type="button"
+              aria-label="Channel settings"
+              data-tip="Show or hide the inspector"
+              data-command="mixer.inspector"
+              data-on={inspect() ? "true" : "false"}
+              onClick={() => showInspector(!inspect())}
+            >
+              <Icon name="lucide:panel-right" />
+            </button>
+          </div>
           <FoldButton />
         </div>
       </header>
@@ -653,7 +697,14 @@ export function MixerPanel() {
         </div>
       </div>
 
-      <div class="console" id="console" data-inspect={inspect() ? "true" : "false"}>
+      <InstrumentMixer shown={mixerView() === "instruments"} />
+
+      <div
+        class="console"
+        id="console"
+        data-inspect={inspect() ? "true" : "false"}
+        data-hidden={mixerView() === "instruments" ? "true" : "false"}
+      >
         <div class="channels">
           <div class="loading-state" data-on={board().strips.length === 0 ? "true" : "false"}>
             <Icon name="lucide:loader" />

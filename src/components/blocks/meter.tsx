@@ -20,6 +20,23 @@ interface Level {
 
 const quiet: Level = { l: 0, r: 0, clip: false, gr: 0 };
 
+interface Frame {
+  strips: Level[];
+  main: Level;
+  monitor: Level;
+  stems: number[];
+}
+
+function levelOf(frame: Frame, which: string): Level {
+  if (which === "main") return frame.main;
+  if (which === "monitor") return frame.monitor;
+  if (which.startsWith("part")) {
+    const value = frame.stems?.[Number(which.slice(4))] || 0;
+    return { l: value, r: value, clip: false, gr: 0 };
+  }
+  return frame.strips[Number(which)] || quiet;
+}
+
 function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
@@ -38,9 +55,7 @@ export function Meter(props: MeterProps) {
       setLevel(quiet);
       return;
     }
-    if (props.which === "main") setLevel(frame.main);
-    else if (props.which === "monitor") setLevel(frame.monitor);
-    else setLevel(frame.strips[Number(props.which)] || quiet);
+    setLevel(levelOf(frame, props.which));
   });
 
   createEffect(() => {
@@ -113,12 +128,7 @@ export function PeakReadout(props: PeakReadoutProps) {
     const running = AudioStream()?.running;
     const frame = MeterStream();
     if (!running || !frame) return;
-    const lv: Level =
-      props.which === "main"
-        ? frame.main
-        : props.which === "monitor"
-          ? frame.monitor
-          : frame.strips[Number(props.which)] || quiet;
+    const lv = levelOf(frame, props.which);
     if (state.clip && !lv.clip) state.peak = 0;
     state.clip = lv.clip;
     state.peak = Math.max(state.peak, lv.l, lv.r);

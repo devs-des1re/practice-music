@@ -30,6 +30,7 @@ pub fn meters_json(snapshot: &MeterSnapshot) -> Value {
         "strips": snapshot.strips.iter().map(level_json).collect::<Vec<_>>(),
         "main": level_json(&snapshot.main),
         "monitor": level_json(&snapshot.monitor),
+        "stems": snapshot.stems,
     })
 }
 

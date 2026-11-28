@@ -81,6 +81,8 @@ func DeleteSongs(songIDs []int64, deleteFiles bool) (BulkResult, error) {
 		if song.Thumb != "" {
 			_ = os.Remove(filepath.Join(thumbDir, song.Thumb))
 		}
+		cancelSeparationOf(id)
+		forgetInstruments(song.Path)
 		result.Removed++
 	}
 	return result, nil

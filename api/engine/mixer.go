@@ -16,6 +16,7 @@ type MeterFrame struct {
 	Strips  []MeterLevel `json:"strips"`
 	Main    MeterLevel   `json:"main"`
 	Monitor MeterLevel   `json:"monitor"`
+	Stems   []float64    `json:"stems"`
 }
 
 type BeatFrame struct {
@@ -44,6 +45,9 @@ func DecodeMeters(data json.RawMessage) (MeterFrame, error) {
 	err := json.Unmarshal(data, &f)
 	if f.Strips == nil {
 		f.Strips = []MeterLevel{}
+	}
+	if f.Stems == nil {
+		f.Stems = []float64{}
 	}
 	return f, err
 }

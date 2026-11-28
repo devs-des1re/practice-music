@@ -138,6 +138,8 @@ export const KEYMAP: Command[] = [
   },
   { id: "metro.silent", scope: "workspace", group: "Metronome", label: "Edit silent bars", keys: ["Shift+B"] },
 
+  { id: "mixer.view", scope: "workspace", group: "Mixer", label: "Channels or instruments", keys: ["Alt+V"] },
+  { id: "mixer.no-drums", scope: "workspace", group: "Mixer", label: "Mute the song's drums", keys: ["Alt+D"] },
   { id: "mixer.previous", scope: "workspace", group: "Mixer", label: "Previous channel", keys: ["Alt+Left"] },
   { id: "mixer.next", scope: "workspace", group: "Mixer", label: "Next channel", keys: ["Alt+Right"] },
   { id: "mixer.up", scope: "workspace", group: "Mixer", label: "Channel level up", keys: ["Alt+Up"] },

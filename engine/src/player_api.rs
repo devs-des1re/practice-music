@@ -1,11 +1,14 @@
+use std::path::Path;
 use std::sync::Arc;
+use std::thread;
 
 use serde_json::{Value, json};
 
 use crate::decode;
 use crate::guide::Grid;
 use crate::player::Command;
-use crate::protocol::{ProtoError, Session};
+use crate::protocol::{ProtoError, Session, event_frame};
+use crate::stem_mix::{self, Setting, Stems};
 use crate::tempo;
 
 pub struct Loaded {
@@ -43,6 +46,7 @@ pub fn load(session: &mut Session, params: &Value) -> Result<Value, ProtoError> 
     let peaks = decode::peaks(&track.frames, 2400);
     let frames = track.len_frames();
     let arc = Arc::new(track.frames);
+    session.stems.renew();
     tx.send(Command::Load(Arc::clone(&arc)))
         .map_err(|_| not_started())?;
     session.loaded = Some(Loaded {
@@ -56,6 +60,79 @@ pub fn load(session: &mut Session, params: &Value) -> Result<Value, ProtoError> 
         "frames": frames,
         "durationMs": frames as f64 * 1000.0 / f64::from(rate),
         "peaks": peaks,
+    }))
+}
+
+pub fn stems(session: &mut Session, params: &Value) -> Result<Value, ProtoError> {
+    let handle = session.audio.as_ref().ok_or_else(not_started)?;
+    let tx = handle.shared.player_tx.clone();
+    let rate = handle.shared.rate;
+    let text = |key: &str| {
+        params
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (folder, path) = (text("folder"), text("path"));
+    let loaded = session.loaded.as_ref().ok_or_else(no_track)?;
+    if loaded.path != path {
+        return Err(ProtoError::new("song_changed", "another song is loaded now"));
+    }
+    let expected = loaded.track.len() / 2;
+    let keeper = session.stems.clone();
+    let ticket = keeper.renew();
+    if folder.is_empty() {
+        keeper.deliver(ticket, None, |next| tx.send(Command::Stems(next)).is_ok());
+        return Ok(json!({ "loading": false }));
+    }
+    let events = session.events.clone().ok_or_else(not_started)?;
+    thread::spawn(move || {
+        let outcome = fitting_stems(Path::new(&folder), rate, expected);
+        let report = |active: bool, error: &str| {
+            let data = json!({ "path": path, "active": active, "error": error });
+            let _ = events.send(event_frame("stems", data));
+        };
+        match outcome {
+            Ok(found) => {
+                if keeper.deliver(ticket, Some(Arc::new(found)), |next| {
+                    tx.send(Command::Stems(next)).is_ok()
+                }) {
+                    report(true, "");
+                }
+            }
+            Err(message) => report(false, &message),
+        }
+    });
+    Ok(json!({ "loading": true }))
+}
+
+fn fitting_stems(folder: &Path, rate: u32, expected: usize) -> Result<Stems, String> {
+    let found = Stems::load(folder, rate)?;
+    if found.frames().abs_diff(expected) > rate as usize {
+        return Err("the instruments are not the same length as the song".into());
+    }
+    Ok(found)
+}
+
+fn stem_settings(list: &[Value]) -> Result<[Setting; stem_mix::COUNT], ProtoError> {
+    if list.len() != stem_mix::COUNT {
+        return Err(ProtoError::new(
+            "bad_params",
+            "six instrument settings are needed",
+        ));
+    }
+    Ok(std::array::from_fn(|i| {
+        let flag = |key: &str| list[i].get(key).and_then(Value::as_bool).unwrap_or(false);
+        Setting {
+            db: list[i]
+                .get("db")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .clamp(-60.0, 12.0) as f32,
+            mute: flag("mute"),
+            solo: flag("solo"),
+        }
     }))
 }
 
@@ -79,6 +156,9 @@ pub fn control(session: &Session, params: &Value) -> Result<Value, ProtoError> {
     let tx = &handle.shared.player_tx;
     let rate = handle.shared.rate;
     let send = |c: Command| tx.send(c).map_err(|_| not_started());
+    if let Some(list) = params.get("stems").and_then(Value::as_array) {
+        send(Command::StemGains(stem_mix::gains(&stem_settings(list)?)))?;
+    }
     if let Some(v) = params.get("speed").and_then(Value::as_f64) {
         send(Command::Speed(v))?;
     }

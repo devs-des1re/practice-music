@@ -51,6 +51,7 @@ type PlayerControl struct {
 	Loop    *LoopParams    `json:"loop,omitempty"`
 	CountIn *CountInParams `json:"countIn,omitempty"`
 	Guide   *GuideParams   `json:"guide,omitempty"`
+	Stems   []StemChannel  `json:"stems,omitempty"`
 }
 
 type PlayerEvent struct {

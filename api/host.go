@@ -56,6 +56,7 @@ func boot() {
 		recoverTake(filepath.Join(configDir(), "recording.json"))
 		loadSession(configDir())
 		loadDrums(configDir())
+		loadInstruments(configDir())
 		sup = engine.New(engine.Config{Path: engine.ResolveDefault})
 		sup.OnStatus(func(st engine.Status) { Engine.Set(st) })
 		startEvents()

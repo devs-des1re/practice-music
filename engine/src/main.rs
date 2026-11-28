@@ -20,6 +20,8 @@ mod protocol;
 mod record_api;
 mod ring;
 mod routing;
+mod separate;
+mod stem_mix;
 mod sounds;
 mod stretch;
 mod tape;
@@ -36,6 +38,14 @@ use protocol::{Session, event_frame, handle_line};
 use serde_json::json;
 
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "separate") {
+        return if separate::command(&args[1..]) {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     let (tx, rx) = mpsc::channel::<String>();
     let writer = thread::spawn(move || {
         let stdout = io::stdout();

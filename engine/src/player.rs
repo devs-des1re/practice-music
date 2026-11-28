@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::guide::{Cue, Follower, Grid};
 use crate::sounds::builtin_click;
+use crate::stem_mix::{self, Deck, Stems};
 use crate::stretch::Stretcher;
 
 pub enum Command {
@@ -22,6 +23,8 @@ pub enum Command {
         spacing: usize,
     },
     Guide(Option<Grid>),
+    Stems(Option<Arc<Stems>>),
+    StemGains([f32; stem_mix::COUNT]),
 }
 
 struct CountIn {
@@ -40,6 +43,7 @@ enum Voice {
 
 pub struct PlayerCore {
     track: Option<Arc<Vec<f32>>>,
+    deck: Deck,
     len: usize,
     pos: usize,
     src_cursor: usize,
@@ -73,6 +77,7 @@ impl PlayerCore {
     pub fn new(rate: u32) -> Self {
         Self {
             track: None,
+            deck: Deck::new(rate),
             len: 0,
             pos: 0,
             src_cursor: 0,
@@ -106,6 +111,7 @@ impl PlayerCore {
             Command::Load(track) => {
                 self.len = track.len() / 2;
                 self.track = Some(track);
+                self.deck.clear();
                 self.pos = 0;
                 self.src_cursor = 0;
                 self.playing = false;
@@ -115,6 +121,8 @@ impl PlayerCore {
                 self.follower.set_grid(None);
                 self.enter_mode();
             }
+            Command::Stems(stems) => self.deck.load(stems),
+            Command::StemGains(gains) => self.deck.set_gains(gains),
             Command::Play => {
                 if self.track.is_none() {
                     return;
@@ -253,6 +261,10 @@ impl PlayerCore {
         self.loops
     }
 
+    pub fn take_stem_peaks(&mut self) -> [f32; stem_mix::COUNT] {
+        self.deck.take_peaks()
+    }
+
     fn fire_click(&mut self, accent: bool) {
         self.voice = if accent {
             Voice::Accent(0)
@@ -360,8 +372,9 @@ impl PlayerCore {
             }
             self.follower
                 .observe(self.pos as f64, self.block_offset + frame);
-            for ch in 0..write {
-                out[frame * channels + ch] += track[self.pos * 2 + ch] * self.volume;
+            let (left, right) = self.deck.frame(&track, self.pos);
+            for (ch, value) in [left, right].into_iter().take(write).enumerate() {
+                out[frame * channels + ch] += value * self.volume;
             }
             self.pos += 1;
         }
@@ -414,6 +427,7 @@ impl PlayerCore {
             let cursor = &mut self.src_cursor;
             let loops = &mut self.loops;
             let ended = &mut self.ended_at;
+            let deck = &mut self.deck;
             let fed_before = self.stretcher.fed();
             let mut fed_local = fed_before;
             let mut feed = |chunk: &mut [f32]| {
@@ -430,8 +444,9 @@ impl PlayerCore {
                             *ended = Some(fed_local + i);
                         }
                     } else {
-                        chunk[i * 2] = track[*cursor * 2];
-                        chunk[i * 2 + 1] = track[*cursor * 2 + 1];
+                        let (left, right) = deck.frame(&track, *cursor);
+                        chunk[i * 2] = left;
+                        chunk[i * 2 + 1] = right;
                         *cursor += 1;
                     }
                 }
@@ -504,6 +519,28 @@ mod tests {
             assert_eq!(*v, source(i), "frame {i}");
         }
         assert_eq!(p.position() as usize, 1000);
+    }
+
+    #[test]
+    fn instruments_replace_the_song_at_any_speed_until_another_song_loads() {
+        use crate::stem_mix::tests::constant;
+        for speed in [1.0, 0.5] {
+            let mut p = player_with(48000);
+            p.apply(Command::Speed(speed));
+            p.apply(Command::Stems(Some(constant(
+                [0.1, 0.2, 0.0, 0.0, 0.0, 0.0],
+                48000,
+            ))));
+            p.apply(Command::StemGains([0.0, 1.0, 1.0, 1.0, 1.0, 1.0]));
+            p.apply(Command::Play);
+            let out = render(&mut p, 12000, 256);
+            assert!((out[8000] - 0.2).abs() < 2e-3, "{speed}: {}", out[8000]);
+            assert!(p.take_stem_peaks()[1] > 0.19);
+            p.apply(Command::Load(ramp(5000)));
+            p.apply(Command::Speed(1.0));
+            p.apply(Command::Play);
+            assert_eq!(render(&mut p, 200, 64)[150], source(150));
+        }
     }
 
     #[test]

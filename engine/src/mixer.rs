@@ -1,4 +1,5 @@
 use std::f32::consts::FRAC_PI_4;
+use crate::stem_mix;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use crate::fx::{CompSettings, Compressor, Eq3, Limiter, db_to_lin};
@@ -131,6 +132,7 @@ pub struct Meters {
     monitor_clip: AtomicBool,
     main_reduction: AtomicU32,
     monitor_reduction: AtomicU32,
+    stem_peak: [AtomicU32; stem_mix::COUNT],
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -146,12 +148,16 @@ pub struct MeterSnapshot {
     pub strips: [Level; STRIPS],
     pub main: Level,
     pub monitor: Level,
+    pub stems: [f32; stem_mix::COUNT],
 }
 
 impl MeterSnapshot {
     pub fn is_silent(&self) -> bool {
         let quiet = |l: &Level| l.left == 0.0 && l.right == 0.0 && l.reduction_db == 0.0;
-        self.strips.iter().all(quiet) && quiet(&self.main) && quiet(&self.monitor)
+        self.strips.iter().all(quiet)
+            && quiet(&self.main)
+            && quiet(&self.monitor)
+            && self.stems.iter().all(|v| *v == 0.0)
     }
 }
 
@@ -177,6 +183,13 @@ impl Meters {
             monitor_clip: AtomicBool::new(false),
             main_reduction: AtomicU32::new(0),
             monitor_reduction: AtomicU32::new(0),
+            stem_peak: std::array::from_fn(|_| AtomicU32::new(0)),
+        }
+    }
+
+    pub fn note_stems(&self, peaks: [f32; stem_mix::COUNT]) {
+        for (slot, peak) in self.stem_peak.iter().zip(peaks) {
+            note(slot, peak);
         }
     }
 
@@ -202,6 +215,7 @@ impl Meters {
             clip: self.monitor_clip.load(Ordering::Relaxed),
             reduction_db: take(&self.monitor_reduction),
         };
+        out.stems = std::array::from_fn(|i| take(&self.stem_peak[i]));
         out
     }
 
@@ -230,7 +244,7 @@ pub fn pan_gains(pan: f32, balance: bool) -> (f32, f32) {
     }
 }
 
-fn level_gain(db: f32) -> f32 {
+pub fn level_gain(db: f32) -> f32 {
     if db <= OFF_DB { 0.0 } else { db_to_lin(db) }
 }
 

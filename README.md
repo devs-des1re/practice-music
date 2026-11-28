@@ -45,6 +45,7 @@ In place so far:
 - Volume numbers you can type into, and imports that join the playlist you have open
 - A check for new releases on GitHub that can download and open the installer
 - Recording of the app's main output straight into the library
+- Songs split into six instruments on your computer, each with its own fader, mute, solo and meter
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
@@ -117,6 +118,19 @@ Build the installers for the system you are on: NSIS on Windows (needs NSIS on y
 npm run package
 ```
 
+## Instruments
+
+Open the Instruments view in the mixer to split the loaded song into drums, bass, guitar, piano, vocals and everything else. Each part then has its own fader, mute, solo and meter. No drums mutes the drums so you can play them, and Drums only lets you learn the part. Speed, pitch, loops and recording work as usual, and each song remembers its instrument mix.
+
+The first time, PracticeMusic offers to download the model, about 136 MB. Nothing is downloaded until you confirm, and the file is checked against a fixed SHA-256 before it is used. The separation runs on your computer, so your songs are not uploaded.
+
+- It uses the processor only. On a 6 core desktop, expect it to take about as long as the song.
+- For a short while at the start it needs about 4 GB of free memory.
+- The separated parts take about 250 MB of disk space for a four minute song. Remove instruments in the same view deletes them.
+- The result is not perfect. Parts can bleed into each other, and the piano is the weakest.
+
+It has been tried on Windows. The macOS and Linux builds have not been tested on real machines.
+
 ## Recording
 
 Press Record in the top bar, play, then press it again. PracticeMusic records its main output: the song, the click, the drum sounds and any input you are listening to, after the master fader and limiter. Anything you only send to the monitor mix is not included, and a main fader at off records silence.
@@ -170,6 +184,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues are covered in [SECURITY
 ## Credits
 
 The optional drum recordings are [MuldjordKit](https://github.com/sfzinstruments/DrumGizmo.MuldjordKit) by Lars Muldjord (drumgizmo.org), SFZ edition by kinwie, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). PracticeMusic mixes the microphone recordings of each hit into one stereo sound when it loads them.
+
+Instrument separation uses HT Demucs by Meta, in the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license. It is downloaded only if you choose to and is not part of the app or the installer. The model runs with [tract](https://github.com/sonos/tract) by Sonos.
 
 ## License
 

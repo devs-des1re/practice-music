@@ -143,6 +143,10 @@ func handleEvent(ev engine.Event) {
 		if frame, err := engine.DecodeDrumKit(ev.Data); err == nil {
 			handleDrumKitEvent(frame)
 		}
+	case "stems":
+		if frame, err := engine.DecodeStems(ev.Data); err == nil {
+			handleStemsFrame(frame)
+		}
 	case "recording":
 		if frame, err := engine.DecodeRecording(ev.Data); err == nil {
 			handleRecordingFrame(frame)
