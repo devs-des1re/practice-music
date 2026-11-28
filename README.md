@@ -1,4 +1,4 @@
-<img src="assets/logo.svg" alt="PracticeMusic logo" width="96" height="96" />
+<img src="assets/icon.png" alt="PracticeMusic logo" width="96" height="96" />
 
 # PracticeMusic
 

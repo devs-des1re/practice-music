@@ -40,7 +40,7 @@ export function Topbar(props: TopbarProps) {
   return (
     <header class="topbar" data-menu={menu() ? "open" : "closed"}>
       <Link class="brand" href="/">
-        <img class="brand-logo" src="/logo.svg" alt="" width="24" height="24" />
+        <img class="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
         <span class="brand-name">PracticeMusic</span>
       </Link>
 
