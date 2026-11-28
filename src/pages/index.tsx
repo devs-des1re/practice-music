@@ -33,6 +33,7 @@ import {
 } from "../lib/layout";
 import { defaultPanels, loadPanels, savePanels, type PanelKey, type PanelSet } from "../lib/workspace";
 import { ModalHost } from "../components/blocks/modal-host";
+import { CrashHost } from "../components/blocks/crash-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 
@@ -367,6 +368,7 @@ export default function Workspace() {
   return (
     <div class="screen">
       <ModalHost />
+      <CrashHost />
       <ContextHost />
       <TooltipHost />
       <Topbar

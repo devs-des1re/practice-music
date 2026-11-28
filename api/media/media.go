@@ -18,9 +18,10 @@ import (
 	"time"
 
 	"practice-music/api/library"
+	"practice-music/api/refusal"
 )
 
-var ErrMissingTool = errors.New("ffmpeg is not installed")
+var ErrMissingTool = refusal.New("ffmpeg is not installed")
 
 type Tools struct {
 	FFmpeg  string

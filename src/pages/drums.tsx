@@ -22,6 +22,7 @@ import { UpdateNotice } from "../components/blocks/update-notice";
 import { pressedCommand } from "../lib/keymap";
 import { ServiceNotice } from "../components/blocks/service-notice";
 import { ModalHost } from "../components/blocks/modal-host";
+import { CrashHost } from "../components/blocks/crash-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { Panel, PanelHead, PanelBody } from "../components/ui/panel";
@@ -526,6 +527,7 @@ export default function DrumsPage() {
   return (
     <div class="screen">
       <ModalHost />
+      <CrashHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="drums" />

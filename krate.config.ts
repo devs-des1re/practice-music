@@ -5,6 +5,7 @@ export default defineConfig({
   pagesDir: "src/pages",
   outDir: "dist",
   site: { icon: "/logo.svg" },
+  devServer: { overlay: false },
   native: {
     appId: "com.devs-des1re.practice-music",
     productName: "PracticeMusic",

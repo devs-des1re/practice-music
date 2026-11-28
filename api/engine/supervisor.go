@@ -16,6 +16,7 @@ import (
 	"practice-music/api/clock"
 	"practice-music/api/logger"
 	"practice-music/api/protocol"
+	"practice-music/api/refusal"
 )
 
 type State string
@@ -29,7 +30,7 @@ const (
 )
 
 var (
-	ErrNotRunning = errors.New("engine is not running")
+	ErrNotRunning = refusal.New("engine is not running")
 	ErrEngineDown = errors.New("engine exited")
 	ErrTimeout    = errors.New("engine request timed out")
 	ErrStopped    = errors.New("supervisor stopped")

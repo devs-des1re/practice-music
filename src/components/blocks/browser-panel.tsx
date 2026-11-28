@@ -76,6 +76,7 @@ export function BrowserPanel(props: BrowserPanelProps) {
       await BrowserGo(next);
       setAddress(next);
     } catch (e) {
+      logFailure("browser pane failed", e);
       handleError(e, setError);
     }
   }
@@ -87,6 +88,7 @@ export function BrowserPanel(props: BrowserPanelProps) {
       await EnqueueDownload(page(), format(), quality());
       setInfo("Added to the download queue.");
     } catch (e) {
+      logFailure("could not queue the download", e);
       handleError(e, setError);
     }
   }

@@ -1,6 +1,7 @@
 import { StartAudio } from "../../api/audio.go";
 import { AUTO_RETRIES, describeError, isOffline, isRefusal, retryDelayMs } from "./errors";
 import { logger } from "./logger";
+import { noteCrash } from "./crash";
 
 export type AudioPhase = "idle" | "starting" | "ready" | "failed" | "paused";
 
@@ -162,4 +163,5 @@ export function logFailure(context: string, e: unknown) {
     return;
   }
   logger.error(context, e);
+  noteCrash(context, e);
 }

@@ -77,6 +77,16 @@ When it starts, PracticeMusic asks GitHub for the newest release, pre-releases i
 
 The check protects against a damaged or swapped download, but the installers are not signed, so it trusts whoever can publish releases in this repository. Turn the check at startup off, or check by hand, under Settings, Updates. On a system with no matching installer the message links to the release page.
 
+## Bug reports
+
+If something goes wrong, PracticeMusic shows what happened and offers to send a report. Nothing is sent unless you press Send report. A report holds your note, the error and its stack trace, the page you were on, the app version and your operating system. Your user folder and any access tokens are removed first, and you can read the details before sending. File and song names can appear in an error message.
+
+Reports go to a [Rustrak](https://rustrak.dev) server. Release builds take its address from the `RUSTRAK_DSN` repository variable when a version tag is built. A build without an address offers to copy the details instead. To try reports from a local run, put your DSN in `.env`:
+
+```sh
+RUSTRAK_DSN=
+```
+
 ## Getting started
 
 ```sh

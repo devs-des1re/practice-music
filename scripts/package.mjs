@@ -3,7 +3,13 @@ import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileS
 import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { setHostVersion, setNativeVersion, installerFormats, targetArch } from "./package-options.mjs";
+import {
+  setHostVersion,
+  setNativeVersion,
+  setReportAddress,
+  installerFormats,
+  targetArch,
+} from "./package-options.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const windows = process.platform === "win32";
@@ -13,8 +19,10 @@ const payloadDir = path.join(root, "api", "engine", "payload");
 const payloadFile = path.join(payloadDir, engineName);
 const configPath = path.join(root, "krate.config.ts");
 const hostPath = path.join(root, "api", "host.go");
+const reportsPath = path.join(root, "api", "reports.go");
 
 const version = (process.env.PM_VERSION || "").replace(/^v/, "");
+const reportAddress = (process.env.RUSTRAK_DSN || "").trim();
 
 function run(command, args) {
   const result = spawnSync(command, args, { cwd: root, stdio: "inherit", shell: windows });
@@ -71,6 +79,7 @@ ensureNsis();
 
 const originalConfig = readFileSync(configPath, "utf8");
 const originalHost = readFileSync(hostPath, "utf8");
+const originalReports = readFileSync(reportsPath, "utf8");
 let status = 0;
 
 try {
@@ -82,6 +91,8 @@ try {
     writeFileSync(configPath, setNativeVersion(originalConfig, version));
     writeFileSync(hostPath, setHostVersion(originalHost, version));
   }
+  if (reportAddress) writeFileSync(reportsPath, setReportAddress(originalReports, reportAddress));
+  else console.log("RUSTRAK_DSN is not set, so this build cannot send bug reports.");
   run("node", [
     path.join("scripts", "krate.mjs"),
     "native",
@@ -99,6 +110,7 @@ try {
 } finally {
   writeFileSync(configPath, originalConfig);
   writeFileSync(hostPath, originalHost);
+  writeFileSync(reportsPath, originalReports);
   for (const file of readdirSync(payloadDir)) {
     if (file !== ".gitkeep") rmSync(path.join(payloadDir, file), { force: true });
   }

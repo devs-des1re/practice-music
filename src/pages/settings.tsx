@@ -29,6 +29,7 @@ import { logger } from "../lib/logger";
 import { logFailure } from "../lib/service";
 import { askConfirm } from "../lib/modal";
 import { ModalHost } from "../components/blocks/modal-host";
+import { CrashHost } from "../components/blocks/crash-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 
@@ -127,7 +128,7 @@ export default function SettingsPage() {
       rescan();
       LowLatencyDevices()
         .then((list) => setLowDevices(list as unknown as LowDevice[]))
-        .catch((e) => logger.error("low-latency probe failed", e));
+        .catch((e) => logFailure("low-latency probe failed", e));
     }
   });
   const [lowDevices, setLowDevices] = createSignal<LowDevice[]>([]);
@@ -158,7 +159,7 @@ export default function SettingsPage() {
 
   onMount(() => {
     reload().catch((e) => {
-      logger.error("could not read settings", e);
+      logFailure("could not read settings", e);
       setError(describe(e));
     });
     const onKey = (e: KeyboardEvent) => {
@@ -214,7 +215,7 @@ export default function SettingsPage() {
     } catch (e) {
       logFailure("settings were not saved", e);
       setError("That change was not saved. " + describe(e));
-      await reload().catch((again) => logger.error("could not read settings", again));
+      await reload().catch((again) => logFailure("could not read settings", again));
     } finally {
       saving.running = false;
     }
@@ -370,7 +371,7 @@ export default function SettingsPage() {
       const chosen = await openFolder({ title: "Choose a library folder" });
       if (chosen && chosen.length > 0) edit((s) => s.library.folders.push(chosen[0]));
     } catch (e) {
-      logger.error("folder dialog failed", e);
+      logFailure("folder dialog failed", e);
       setError(describe(e));
     }
   }
@@ -427,6 +428,7 @@ export default function SettingsPage() {
   return (
     <div class="screen">
       <ModalHost />
+      <CrashHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="settings" />

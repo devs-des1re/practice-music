@@ -20,6 +20,15 @@ export function setHostVersion(source, version) {
   return source.replace(pattern, (_, before, after) => before + version + after);
 }
 
+export function setReportAddress(source, address) {
+  const pattern = /(\bconst releaseDSN = )""/;
+  if (!pattern.test(source)) throw new Error("api/reports.go has no report address to replace");
+  if (!/^https?:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._-]+)*\/\d+$/.test(address)) {
+    throw new Error("RUSTRAK_DSN is not a DSN like https://key@host/1");
+  }
+  return source.replace(pattern, (_, before) => before + JSON.stringify(address));
+}
+
 export function setNativeVersion(config, version) {
   const pattern = /(\bversion:\s*)(["'])[^"']*\2/;
   if (!pattern.test(config)) throw new Error("krate.config.ts has no version to replace");

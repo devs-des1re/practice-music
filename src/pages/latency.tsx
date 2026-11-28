@@ -24,12 +24,13 @@ import { RunGlyph } from "../components/ui/glyphs";
 import { Notice } from "../components/ui/notice";
 import { emptyDevices } from "../lib/devices";
 import { formatMs } from "../lib/format";
-import { logger } from "../lib/logger";
 import type { AudioState, DeviceList, LatencyState, LoopbackResult } from "../lib/types";
 import { NumberInput } from "../components/ui/number-input";
 import { ModalHost } from "../components/blocks/modal-host";
+import { CrashHost } from "../components/blocks/crash-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
+import { logFailure } from "../lib/service";
 
 const emptyAudio: AudioState = {
   running: false,
@@ -128,7 +129,7 @@ export default function LatencyPage() {
     if (audio().running) {
       Devices()
         .then((list) => setDevices(list))
-        .catch((e) => logger.error("device listing failed", e));
+        .catch((e) => logFailure("device listing failed", e));
     }
   });
 
@@ -170,8 +171,8 @@ export default function LatencyPage() {
   onMount(() => {
     GetSettings()
       .then((doc) => setModeSetting(doc.settings.audio.mode))
-      .catch((e) => logger.error("could not read settings", e));
-    syncClock().catch((e) => logger.error("clock sync failed", e));
+      .catch((e) => logFailure("could not read settings", e));
+    syncClock().catch((e) => logFailure("clock sync failed", e));
     const onShortcut = (e: KeyboardEvent) => {
       const hit = pressedCommand(e, "latency", "latency");
       if (hit && !(e.repeat && hit.id === "latency.press")) runLatencyKey(hit.id.split(".")[1], e);
@@ -328,6 +329,7 @@ export default function LatencyPage() {
   return (
     <div class="screen">
       <ModalHost />
+      <CrashHost />
       <ShortcutsHost scope="latency" />
       <ContextHost />
       <TooltipHost />

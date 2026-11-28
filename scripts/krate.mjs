@@ -1,5 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,7 +19,10 @@ function goroot() {
   }
 }
 
-const env = { ...process.env, GOTOOLCHAIN: toolchain };
+const envFile = path.join(root, ".env");
+const local = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
+
+const env = { ...local, ...process.env, GOTOOLCHAIN: toolchain };
 const resolved = goroot();
 if (resolved) env.GOROOT = resolved;
 else delete env.GOROOT;

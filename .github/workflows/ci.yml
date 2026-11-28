@@ -102,6 +102,7 @@ jobs:
         env:
           PM_ARCH: ${{ matrix.arch }}
           PM_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          RUSTRAK_DSN: ${{ github.ref_type == 'tag' && vars.RUSTRAK_DSN || '' }}
       - name: Collect the installers
         shell: bash
         env:
