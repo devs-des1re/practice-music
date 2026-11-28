@@ -1,3 +1,5 @@
+<img src="logo.svg" alt="PracticeMusic logo" width="96" height="96" />
+
 # PracticeMusic
 
 ![License](https://img.shields.io/badge/license-MIT-555555)

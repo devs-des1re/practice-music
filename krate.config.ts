@@ -4,10 +4,12 @@ export default defineConfig({
   entry: "src/pages/index.tsx",
   pagesDir: "src/pages",
   outDir: "dist",
+  site: { icon: "/logo.svg" },
   native: {
     appId: "com.devs-des1re.practice-music",
     productName: "PracticeMusic",
     version: "0.1.0",
+    icons: "assets/icon.png",
     window: { width: 1280, height: 800 },
     permissions: ["dialog", "app"],
     media: {
