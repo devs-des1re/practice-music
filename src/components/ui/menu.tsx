@@ -1,4 +1,5 @@
 import { createEffect, onMount, onCleanup } from "@krate/runtime";
+import { chordOf, menuChoice } from "../../lib/keymap";
 
 export interface MenuItem {
   label: string;
@@ -21,6 +22,19 @@ export interface MenuProps {
 const EDGE = 6;
 
 export function Menu(props: MenuProps) {
+  let cameFrom: HTMLElement | null = null;
+
+  const handBack = () => {
+    const el = document.getElementById(props.id);
+    if (el?.contains(document.activeElement) && cameFrom?.isConnected) cameFrom.focus({ preventScroll: true });
+  };
+
+  const choose = (item: MenuItem) => {
+    handBack();
+    props.onClose();
+    item.onSelect?.();
+  };
+
   createEffect(() => {
     const open = props.open;
     const x = props.x;
@@ -33,6 +47,8 @@ export function Menu(props: MenuProps) {
       const top = Math.max(EDGE, Math.min(window.innerHeight - el.offsetHeight - EDGE, y));
       el.style.left = left + "px";
       el.style.top = top + "px";
+      const before = document.activeElement as HTMLElement | null;
+      if (before && !el.contains(before)) cameFrom = before;
       (el.querySelector(".menu-item:not(:disabled)") as HTMLElement | null)?.focus({ preventScroll: true });
     });
   });
@@ -47,7 +63,14 @@ export function Menu(props: MenuProps) {
     const key = (e: KeyboardEvent) => {
       if (!props.open) return;
       if (e.key === "Escape") {
+        handBack();
         props.onClose();
+        return;
+      }
+      const at = menuChoice(props.items, chordOf(e));
+      if (at >= 0) {
+        e.preventDefault();
+        choose(props.items[at]);
         return;
       }
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -55,9 +78,9 @@ export function Menu(props: MenuProps) {
       const items = Array.from(el?.querySelectorAll<HTMLElement>(".menu-item:not(:disabled)") || []);
       if (items.length === 0) return;
       e.preventDefault();
-      const at = items.indexOf(document.activeElement as HTMLElement);
+      const from = items.indexOf(document.activeElement as HTMLElement);
       const move = e.key === "ArrowDown" ? 1 : -1;
-      const next = at < 0 ? 0 : (at + move + items.length) % items.length;
+      const next = from < 0 ? 0 : (from + move + items.length) % items.length;
       items[next].focus({ preventScroll: true });
     };
     const leave = () => {
@@ -88,10 +111,7 @@ export function Menu(props: MenuProps) {
             key={item.label + i}
             data-tone={item.tone || ""}
             disabled={item.disabled}
-            onClick={() => {
-              props.onClose();
-              if (item.onSelect) item.onSelect();
-            }}
+            onClick={() => choose(item)}
           >
             <span>{item.label}</span>
             <span class="menu-key" showIf={!!item.keys}>

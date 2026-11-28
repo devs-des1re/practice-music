@@ -320,6 +320,10 @@ export function LibraryPanel() {
 
   function runLibraryKey(name: string) {
     const actions: Record<string, () => void> = {
+      all: () => {
+        setPicked(pickAll(picked(), shownOrder()));
+        focusSongs();
+      },
       search: () => {
         const box = document.querySelector('.library-panel input[type="search"]') as HTMLInputElement | null;
         box?.focus();

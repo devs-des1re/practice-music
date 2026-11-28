@@ -240,6 +240,7 @@ export const KEYMAP: Command[] = [
     keys: ["Shift+Delete"],
   },
 
+  { id: "library.all", scope: "workspace", group: "Selected song", label: "Select every song", keys: ["Ctrl+A"] },
   { id: "library.edit", scope: "workspace", group: "Selected song", label: "Edit details", keys: ["F2"] },
   { id: "library.menu", scope: "workspace", group: "Selected song", label: "Song actions and playlists", keys: ["A"] },
   {
@@ -420,6 +421,12 @@ export function keyText(chord: string): string {
   return chord.replace("Escape", "Esc").replace("PageUp", "Page Up").replace("PageDown", "Page Down");
 }
 
+export function menuChoice(items: { keys?: string; disabled?: boolean; separator?: boolean }[], chord: string): number {
+  if (!chord || chord === "Enter" || chord === "Space") return -1;
+  const wanted = keyText(chord);
+  return items.findIndex((item) => !item.separator && !item.disabled && item.keys === wanted);
+}
+
 export function commandKeys(id: string): string {
   const command = KEYMAP.find((c) => c.id === id);
   if (!command) return "";
@@ -445,7 +452,6 @@ export function helpGroups(scope: string): HelpGroup[] {
         { label: "Load the selected song", keys: ["Enter"] },
         { label: "Select several songs", keys: ["Ctrl click", "Shift click"] },
         { label: "Grow the selection in the list", keys: ["Shift+Up", "Shift+Down"] },
-        { label: "Select every song in the list", keys: ["Ctrl+A"] },
         { label: "Move a focused fader", keys: ["Up", "Down", "Page Up", "Page Down"] },
         { label: "Cancel a selection or close a popup", keys: ["Esc"] },
         { label: "Reset a fader or slider", keys: ["Double click"] },

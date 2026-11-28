@@ -25,6 +25,26 @@ export function ModalHost() {
   const [modalRows, setModalRows] = createSignal<ModalRow[]>([]);
   const [modalProblem, setModalProblem] = createSignal("");
 
+  let focusBefore: HTMLElement | null = null;
+  let showing = false;
+
+  function rememberFocus() {
+    if (showing) return;
+    showing = true;
+    focusBefore = document.activeElement as HTMLElement | null;
+  }
+
+  function returnFocus() {
+    if (!showing) return;
+    showing = false;
+    const target = focusBefore;
+    window.setTimeout(() => {
+      const now = document.activeElement;
+      const lost = !now || now === document.body || !!now.closest("#pm-modal, .pm-modal-content");
+      if (!showing && lost && target?.isConnected) target.focus({ preventScroll: true });
+    }, FOCUS_DELAY_MS);
+  }
+
   const modalControl = (id: string) => document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
 
   function submitModal() {
@@ -69,8 +89,10 @@ export function ModalHost() {
     const stop = subscribeModal((request) => {
       if (!request) {
         setModalOpen(false);
+        returnFocus();
         return;
       }
+      rememberFocus();
       const next: ModalRow[] = request.fields.map((f) => ({ ...f, id: "pm-field-" + request.serial + "-" + f.key }));
       setModalTitle(request.title);
       setModalMessage(request.message);

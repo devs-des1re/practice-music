@@ -9,6 +9,7 @@ import {
   commandKeys,
   focusKeeps,
   helpGroups,
+  menuChoice,
   type KeyLike,
 } from "../../src/lib/keymap.ts";
 
@@ -102,4 +103,23 @@ test("the help list covers every action for its page", () => {
   const rows = helpGroups("drums").flatMap((g) => g.rows);
   assert.equal(rows.length, KEYMAP.filter((c) => c.scope === "drums" || c.scope === "global").length);
   assert.ok(rows.some((r) => r.keys.includes("?")));
+});
+
+test("a key shown next to a menu item runs it while the menu is open", () => {
+  const items = [
+    { keys: "Enter" },
+    { keys: "F2" },
+    { separator: true, keys: "Delete" },
+    { keys: "Delete" },
+    { keys: "Ctrl+Delete" },
+    { keys: "?" },
+    { keys: "Ctrl+X", disabled: true },
+  ];
+  assert.equal(menuChoice(items, "Delete"), 3);
+  assert.equal(menuChoice(items, "Ctrl+Delete"), 4);
+  assert.equal(menuChoice(items, "F2"), 1);
+  assert.equal(menuChoice(items, "Shift+/"), 5);
+  assert.equal(menuChoice(items, "Ctrl+X"), -1);
+  assert.equal(menuChoice(items, "Enter"), -1);
+  assert.equal(menuChoice(items, ""), -1);
 });
