@@ -962,6 +962,10 @@ input[type="number"].krate-input {
   overflow-y: auto;
 }
 
+.pm-crash-field[data-hidden="true"] {
+  display: none;
+}
+
 .pm-crash-note {
   width: 100%;
   min-height: 5rem;

@@ -96,7 +96,10 @@ export function CrashHost() {
         <div class="pm-crash-error" role="alert">
           <LiveText class="pm-crash-line" text={crashLine()} />
         </div>
-        <div class="pm-modal-field" showIf={crashStage() === "ready" || crashStage() === "sending"}>
+        <div
+          class="pm-modal-field pm-crash-field"
+          data-hidden={crashStage() === "ready" || crashStage() === "sending" ? "false" : "true"}
+        >
           <label class="field-label" for="pm-crash-note">
             What were you doing? (optional)
           </label>
