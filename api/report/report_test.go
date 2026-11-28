@@ -56,7 +56,7 @@ func TestPersonalPathsAndTokensAreRemoved(t *testing.T) {
 }
 
 func TestCleaningTrimsAndFillsGaps(t *testing.T) {
-	out := Clean(Crash{Message: strings.Repeat("é", 5000), Stack: "  "}, "")
+	out := Clean(Crash{Message: strings.Repeat("\u00e9", 5000), Stack: "  "}, "")
 	if out.Name != "Error" || len([]rune(out.Message)) != maxMessage || out.Stack != "" {
 		t.Fatalf("%q %d %q", out.Name, len([]rune(out.Message)), out.Stack)
 	}
