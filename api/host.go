@@ -14,7 +14,7 @@ import (
 	"practice-music/api/settings"
 )
 
-const Version = "0.1.0"
+const Version = "0.1.0-alpha.4"
 
 var Engine = krate.NewSignal(engine.Status{State: engine.StateStopped})
 

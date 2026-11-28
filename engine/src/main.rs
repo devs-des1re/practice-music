@@ -65,7 +65,7 @@ fn main() -> ExitCode {
         "ready",
         json!({
             "engine": protocol::ENGINE_NAME,
-            "version": protocol::ENGINE_VERSION,
+            "version": protocol::engine_version(),
             "protocol": protocol::PROTOCOL_VERSION,
         }),
     ));

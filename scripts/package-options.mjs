@@ -29,6 +29,21 @@ export function setReportAddress(source, address) {
   return source.replace(pattern, (_, before) => before + JSON.stringify(address));
 }
 
+export function nativeVersion(config) {
+  const found = /\bversion:\s*(["'])([^"']*)\1/.exec(config);
+  if (!found) throw new Error("krate.config.ts has no version");
+  return found[2];
+}
+
+export function setInstallerVersion(script, version) {
+  const pattern = /^(!define VERSION ")[^"]*(")/m;
+  if (!pattern.test(script)) throw new Error("The installer script has no version to replace");
+  if (!/^\d+\.\d+\.\d+([-.][0-9A-Za-z.]+)?$/.test(version)) {
+    throw new Error("Not a version number: " + version);
+  }
+  return script.replace(pattern, (_, before, after) => before + version + after);
+}
+
 export function setNativeVersion(config, version) {
   const pattern = /(\bversion:\s*)(["'])[^"']*\2/;
   if (!pattern.test(config)) throw new Error("krate.config.ts has no version to replace");

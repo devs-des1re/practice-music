@@ -3,11 +3,34 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   installerFormats,
+  nativeVersion,
   setHostVersion,
+  setInstallerVersion,
   setNativeVersion,
   setReportAddress,
   targetArch,
 } from "../../scripts/package-options.mjs";
+
+const read = (file: string) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
+const written: string = JSON.parse(read("package.json")).version;
+
+test("every place the version is written agrees and keeps its pre-release label", () => {
+  assert.match(written, /^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/);
+  assert.equal(nativeVersion(read("krate.config.ts")), written);
+  assert.ok(read("api/host.go").includes('const Version = "' + written + '"'));
+  assert.ok(read("engine/Cargo.toml").includes('version = "' + written + '"'));
+  const lock = JSON.parse(read("package-lock.json"));
+  assert.deepEqual([lock.version, lock.packages[""].version], [written, written]);
+});
+
+test("the Windows installer is given the whole version, which Krate shortens", () => {
+  const script = '!define APPNAME "PracticeMusic"\n!define VERSION "0.1.0"\nVIProductVersion "0.1.0.0"\n';
+  const next = setInstallerVersion(script, "0.1.0-alpha.4");
+  assert.equal(next, script.replace('VERSION "0.1.0"\n', 'VERSION "0.1.0-alpha.4"\n'));
+  assert.ok(next.includes('VIProductVersion "0.1.0.0"'));
+  assert.throws(() => setInstallerVersion("nothing here", "0.1.0"));
+  assert.throws(() => setInstallerVersion(script, '1.0.0" !system "x'));
+});
 
 test("each system gets its own installer formats", () => {
   assert.equal(installerFormats("windows"), "nsis");
@@ -28,7 +51,7 @@ test("a release tag replaces the version in the real config, whichever quotes it
   const config = readFileSync(new URL("../../krate.config.ts", import.meta.url), "utf8");
   const next = setNativeVersion(config, "9.8.7-alpha.1");
   assert.match(next, /version: "9\.8\.7-alpha\.1"/);
-  assert.equal(next.replace("9.8.7-alpha.1", "0.1.0"), config);
+  assert.equal(next.replace("9.8.7-alpha.1", written), config);
   assert.equal(setNativeVersion("native: { version: '1.0.0' }", "2.0.0"), "native: { version: '2.0.0' }");
   assert.throws(() => setNativeVersion("native: {}", "2.0.0"));
 });
@@ -37,7 +60,7 @@ test("a release tag also reaches the version the app reports about itself", () =
   const host = readFileSync(new URL("../../api/host.go", import.meta.url), "utf8");
   const next = setHostVersion(host, "9.8.7-alpha.1");
   assert.match(next, /const Version = "9\.8\.7-alpha\.1"/);
-  assert.equal(next.replace("9.8.7-alpha.1", "0.1.0"), host);
+  assert.equal(next.replace("9.8.7-alpha.1", written), host);
   assert.throws(() => setHostVersion("package api", "2.0.0"));
 });
 

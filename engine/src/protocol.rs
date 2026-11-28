@@ -21,7 +21,16 @@ pub const PROTOCOL_VERSION: u32 = 1;
 
 pub const ENGINE_NAME: &str = "pm-engine";
 
-pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub fn engine_version() -> &'static str {
+    release_version(option_env!("PM_VERSION"), env!("CARGO_PKG_VERSION"))
+}
+
+fn release_version(tag: Option<&'static str>, written: &'static str) -> &'static str {
+    match tag.map(|t| t.trim().trim_start_matches('v')) {
+        Some(version) if !version.is_empty() => version,
+        _ => written,
+    }
+}
 
 #[derive(Debug, Deserialize)]
 pub struct Request {
@@ -154,7 +163,7 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
             Ok(json!({
                 "protocol": PROTOCOL_VERSION,
                 "engine": ENGINE_NAME,
-                "version": ENGINE_VERSION,
+                "version": engine_version(),
                 "os": std::env::consts::OS,
                 "arch": std::env::consts::ARCH,
                 "pid": std::process::id(),
@@ -350,6 +359,16 @@ fn features() -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_release_tag_names_the_engine_and_anything_else_keeps_the_written_version() {
+        let written = "0.1.0-alpha.4";
+        assert_eq!(release_version(Some("v1.2.0-rc.1"), written), "1.2.0-rc.1");
+        assert_eq!(release_version(Some("1.2.0-beta.2"), written), "1.2.0-beta.2");
+        assert_eq!(release_version(Some(""), written), written);
+        assert_eq!(release_version(None, written), written);
+        assert!(env!("CARGO_PKG_VERSION").contains('.'));
+    }
 
     fn run(session: &mut Session, line: &str) -> Value {
         let outcome = handle_line(session, line, 0).expect("frame expected");

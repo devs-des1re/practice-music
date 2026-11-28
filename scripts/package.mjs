@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   setHostVersion,
+  setInstallerVersion,
   setNativeVersion,
+  nativeVersion,
   setReportAddress,
   installerFormats,
   targetArch,
@@ -77,6 +79,16 @@ if (!existsSync(engineBuilt)) {
 
 ensureNsis();
 
+function nameInstallerInFull(full) {
+  const script = path.join(root, "dist-native", "packages", "windows-" + arch, "installer.nsi");
+  const original = readFileSync(script, "utf8");
+  const next = setInstallerVersion(original, full);
+  if (next === original) return;
+  writeFileSync(script, next);
+  const result = spawnSync("makensis", ["-V2", script], { cwd: root, stdio: "inherit" });
+  if (result.status !== 0) throw new Error("makensis exited with " + result.status);
+}
+
 const originalConfig = readFileSync(configPath, "utf8");
 const originalHost = readFileSync(hostPath, "utf8");
 const originalReports = readFileSync(reportsPath, "utf8");
@@ -104,6 +116,9 @@ try {
     "--format",
     format,
   ]);
+  if (windows && format.split(",").includes("nsis")) {
+    nameInstallerInFull(version || nativeVersion(originalConfig));
+  }
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e));
   status = 1;

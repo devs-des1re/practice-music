@@ -37,6 +37,8 @@ jobs:
     needs: ci
     name: installers (${{ matrix.system }})
     runs-on: ${{ matrix.runner }}
+    env:
+      PM_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +103,6 @@ jobs:
         run: node scripts/package.mjs
         env:
           PM_ARCH: ${{ matrix.arch }}
-          PM_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           RUSTRAK_DSN: ${{ github.ref_type == 'tag' && vars.RUSTRAK_DSN || '' }}
       - name: Collect the installers
         shell: bash

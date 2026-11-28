@@ -9,7 +9,7 @@ export default defineConfig({
   native: {
     appId: "com.devs-des1re.practice-music",
     productName: "PracticeMusic",
-    version: "0.1.0",
+    version: "0.1.0-alpha.4",
     icons: "assets/icon.png",
     window: { width: 1280, height: 800 },
     permissions: ["dialog", "app"],
