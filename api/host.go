@@ -12,6 +12,7 @@ import (
 	"practice-music/api/engine"
 	"practice-music/api/logger"
 	"practice-music/api/settings"
+	"practice-music/api/windowicon"
 )
 
 const Version = "0.1.0-alpha.4"
@@ -62,6 +63,11 @@ func boot() {
 		startEvents()
 		sup.Start()
 		go watchDrumPort(drumWatchEvery, func() { openDrumPort(false) })
+		windowicon.Keep(func(found bool) {
+			if !found {
+				logger.Warnf("the window icon was not set, no app window was found")
+			}
+		})
 		logger.Infof("host booted, settings at %s", store.Path())
 	})
 }
