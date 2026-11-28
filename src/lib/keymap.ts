@@ -434,6 +434,9 @@ export function helpGroups(scope: string): HelpGroup[] {
       rows: [
         { label: "Move through songs in the list", keys: ["Up", "Down"] },
         { label: "Load the selected song", keys: ["Enter"] },
+        { label: "Select several songs", keys: ["Ctrl click", "Shift click"] },
+        { label: "Grow the selection in the list", keys: ["Shift+Up", "Shift+Down"] },
+        { label: "Select every song in the list", keys: ["Ctrl+A"] },
         { label: "Move a focused fader", keys: ["Up", "Down", "Page Up", "Page Down"] },
         { label: "Cancel a selection or close a popup", keys: ["Esc"] },
         { label: "Reset a fader or slider", keys: ["Double click"] },

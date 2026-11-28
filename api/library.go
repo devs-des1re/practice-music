@@ -137,18 +137,6 @@ func AddToPlaylist(playlistID int64, songIDs []int64) error {
 	return nil
 }
 
-func RemoveFromPlaylist(playlistID, songID int64) error {
-	boot()
-	if lib == nil {
-		return errLibrary()
-	}
-	if err := lib.RemoveFromPlaylist(playlistID, songID); err != nil {
-		return err
-	}
-	bumpLibrary()
-	return nil
-}
-
 func MoveInPlaylist(playlistID, songID int64, position int) error {
 	boot()
 	if lib == nil {
@@ -176,30 +164,6 @@ func Thumbnail(id int64) (string, error) {
 		return "", err
 	}
 	return thumbDataURL(song.Thumb), nil
-}
-
-func DeleteSong(id int64, deleteFile bool) error {
-	boot()
-	if lib == nil {
-		return errLibrary()
-	}
-	song, err := lib.Get(id)
-	if err != nil {
-		return err
-	}
-	if deleteFile {
-		if err := os.Remove(song.Path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-	}
-	if err := lib.Delete(id); err != nil {
-		return err
-	}
-	if song.Thumb != "" {
-		_ = os.Remove(filepath.Join(thumbDir, song.Thumb))
-	}
-	bumpLibrary()
-	return nil
 }
 
 func ImportFiles(paths []string, playlistID int64) error {

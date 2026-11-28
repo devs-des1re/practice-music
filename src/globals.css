@@ -802,6 +802,8 @@ input[type="number"].krate-input {
 }
 
 .menu {
+  max-height: calc(100vh - 1rem);
+  overflow-y: auto;
   position: fixed;
   z-index: 150;
   min-width: 11rem;
@@ -3179,6 +3181,35 @@ input.param-row-value {
 .song-row .song-meta {
   justify-content: flex-end;
   text-align: right;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.bulk-count {
+  flex: 1 1 auto;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.bulk-actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.song-row {
+  user-select: none;
 }
 
 .song-list {

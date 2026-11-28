@@ -11,15 +11,14 @@ import {
   RenamePlaylist,
   DeletePlaylist,
   AddToPlaylist,
-  RemoveFromPlaylist,
   MoveInPlaylist,
   RescanLibrary,
   Thumbnail,
-  DeleteSong,
   ImportFiles,
   LibraryRevision,
   ImportState,
 } from "../../../api/library.go";
+import { RemoveSongsFromPlaylist, MoveSongsToPlaylist, EditSongs, DeleteSongs } from "../../../api/librarybulk.go";
 import { PlayerOpen, PlayerPlay, PlayerStream } from "../../../api/player.go";
 import { Menu, type MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
@@ -30,6 +29,18 @@ import { askConfirm, askForm, askText } from "../../lib/modal";
 import { splitTags, tagChanges } from "../../lib/tags";
 import { setQueue } from "../../lib/queue";
 import { takenName } from "../../lib/names";
+import { LiveText } from "../ui/live-text";
+import {
+  nameSongs,
+  nothingPicked,
+  pickAll,
+  pickClick,
+  pickKeep,
+  pickOne,
+  pickStep,
+  pickedInOrder,
+  type Picked,
+} from "../../lib/selection";
 import { pressedCommand } from "../../lib/keymap";
 import { panelShown } from "../../lib/workspace";
 import { handleError, onRefresh, logFailure, startAudioForUser } from "../../lib/service";
@@ -48,7 +59,7 @@ export function LibraryPanel() {
   const [playlistId, setPlaylistId] = createSignal(0);
   const [sort, setSort] = createSignal("added");
   const [revision, setRevision] = createSignal(0);
-  const [selected, setSelected] = createSignal(0);
+  const [picked, setPicked] = createSignal<Picked>(nothingPicked());
   const [loadedId, setLoadedId] = createSignal(0);
   const [loadingId, setLoadingId] = createSignal(0);
   const [thumbs, setThumbs] = createSignal<Record<number, string>>({});
@@ -113,8 +124,9 @@ export function LibraryPanel() {
   });
 
   createEffect(() => {
-    const id = selected();
-    if (id && !songs().some((s) => s.id === id)) setSelected(0);
+    const order = songs().map((x) => x.id);
+    const kept = pickKeep(picked(), order);
+    if (kept !== picked()) setPicked(kept);
   });
 
   onMount(() => {
@@ -142,78 +154,157 @@ export function LibraryPanel() {
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
 
-  createEffect(() => {
-    const song = selectedSong();
-    const lists = playlists();
-    const inList = playlistId() !== 0;
-    const items: MenuItem[] = [
-      {
-        label: "Load into the player",
-        keys: "Enter",
-        disabled: !song,
-        onSelect: () => (song ? loadSong(song.id) : undefined),
-      },
-      { label: "Edit details", disabled: !song, onSelect: () => (song ? edit(song.id) : undefined) },
-      { label: "", separator: true },
-    ];
-    for (const p of lists) {
-      items.push({ label: "Add to " + p.name, disabled: !song, onSelect: () => addToList(String(p.id)) });
-    }
-    if (lists.length > 0) items.push({ label: "", separator: true });
-    if (inList) {
-      items.push({ label: "Move up", disabled: !song, onSelect: () => move(-1) });
-      items.push({ label: "Move down", disabled: !song, onSelect: () => move(1) });
-      items.push({ label: "Remove from this playlist", disabled: !song, onSelect: () => removeFromList() });
-    }
-    items.push({ label: "Remove from library", disabled: !song, onSelect: () => forget() });
-    items.push({ label: "Delete file from disk", tone: "danger", disabled: !song, onSelect: () => removeSong() });
-    setMenuList(items);
-  });
+  const shownOrder = () => songs().map((x) => x.id);
 
   function selectedSong(): Song | undefined {
-    return songs().find((s) => s.id === selected());
+    return songs().find((x) => x.id === picked().focus && picked().ids.includes(x.id));
+  }
+
+  function chosenIds(): number[] {
+    return pickedInOrder(picked(), shownOrder());
+  }
+
+  function chosenTitles(ids: number[]): string {
+    return nameSongs(
+      songs()
+        .filter((x) => ids.includes(x.id))
+        .map((x) => x.title),
+    );
+  }
+
+  function countText(count: number): string {
+    return count === 1 ? "1 song" : count + " songs";
+  }
+
+  function openSongs() {
+    return playlists().filter((x) => x.id !== playlistId());
+  }
+
+  function addItems(ids: number[]): MenuItem[] {
+    const items: MenuItem[] = openSongs().map((p) => ({
+      label: "Add to " + p.name,
+      onSelect: () => void addToList(p.id, ids),
+    }));
+    items.push({ label: "Add to a new playlist", onSelect: () => void addToNewList(ids) });
+    return items;
+  }
+
+  function moveItems(ids: number[]): MenuItem[] {
+    const items: MenuItem[] = openSongs().map((p) => ({
+      label: "Move to " + p.name,
+      onSelect: () => void moveToList(p.id, ids),
+    }));
+    items.push({ label: "Move to a new playlist", onSelect: () => void moveToNewList(ids) });
+    return items;
+  }
+
+  function removeItems(ids: number[]): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (playlistId())
+      items.push({
+        label: "Remove from this playlist",
+        keys: "Delete",
+        onSelect: () => void removeFromList(ids),
+      });
+    items.push({
+      label: "Remove from library",
+      keys: playlistId() ? undefined : "Delete",
+      onSelect: () => void forget(ids),
+    });
+    items.push({
+      label: ids.length === 1 ? "Delete file from disk" : "Delete files from disk",
+      keys: "Ctrl+Delete",
+      tone: "danger",
+      onSelect: () => void removeFiles(ids),
+    });
+    return items;
+  }
+
+  function songItems(): MenuItem[] {
+    const ids = chosenIds();
+    if (ids.length === 0) return [];
+    const items: MenuItem[] =
+      ids.length === 1
+        ? [
+            { label: "Load into the player", keys: "Enter", onSelect: () => loadSong(ids[0]) },
+            { label: "Edit details", keys: "F2", onSelect: () => void edit(ids[0]) },
+          ]
+        : [{ label: "Edit " + countText(ids.length), keys: "F2", onSelect: () => void editMany(ids) }];
+    items.push({ label: "", separator: true });
+    items.push(...addItems(ids));
+    if (playlistId()) {
+      items.push({ label: "", separator: true });
+      items.push(...moveItems(ids));
+      if (ids.length === 1) {
+        items.push({ label: "Move up", onSelect: () => void move(-1) });
+        items.push({ label: "Move down", onSelect: () => void move(1) });
+      }
+    }
+    items.push({ label: "", separator: true });
+    items.push(...removeItems(ids));
+    return items;
+  }
+
+  function showMenu(items: MenuItem[], x: number, y: number) {
+    setMenuList(items);
+    setMenuX(x);
+    setMenuY(y);
+    setMenuOpen(true);
+  }
+
+  function openBulkMenu(e: MouseEvent, build: (ids: number[]) => MenuItem[]) {
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    e.stopPropagation();
+    showMenu(build(chosenIds()), box.left, box.bottom + 2);
   }
 
   function openMenu(e: MouseEvent, id: number) {
     e.preventDefault();
     e.stopPropagation();
-    setSelected(id);
-    setMenuX(e.clientX);
-    setMenuY(e.clientY);
-    setMenuOpen(true);
+    if (!picked().ids.includes(id)) setPicked(pickOne(id));
+    showMenu(songItems(), e.clientX, e.clientY);
+  }
+
+  function showRow(id: number) {
+    document.querySelector('[data-song="' + id + '"]')?.scrollIntoView({ block: "nearest" });
   }
 
   function onListKey(e: KeyboardEvent) {
-    const list = songs();
-    if (list.length === 0) return;
-    const at = list.findIndex((x) => x.id === selected());
+    const order = shownOrder();
+    if (order.length === 0 || e.altKey) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      setPicked(pickAll(picked(), order));
+      return;
+    }
+    if (e.ctrlKey || e.metaKey) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const to = Math.min(list.length - 1, Math.max(0, at < 0 ? 0 : at + (e.key === "ArrowDown" ? 1 : -1)));
-      setSelected(list[to].id);
-      const row = document.querySelector('[data-song="' + list[to].id + '"]');
-      if (row) row.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Enter" && at >= 0) {
+      const next = pickStep(picked(), order, e.key === "ArrowDown" ? 1 : -1, e.shiftKey);
+      setPicked(next);
+      showRow(next.focus);
+    } else if (e.key === "Enter" && selectedSong()) {
       e.preventDefault();
-      loadSong(list[at].id);
+      loadSong(picked().focus);
+    } else if (e.key === "Escape" && picked().ids.length > 1) {
+      e.preventDefault();
+      setPicked(pickOne(picked().focus));
     }
   }
 
   function focusSongs() {
     const list = songs();
     if (list.length === 0) return;
-    if (!selectedSong()) setSelected(list[0].id);
+    if (!selectedSong()) setPicked(pickOne(list[0].id));
     (document.querySelector(".library-panel .song-list") as HTMLElement | null)?.focus();
   }
 
   function songMenuByKey() {
-    const row = document.querySelector('[data-song="' + selected() + '"]');
+    const row = document.querySelector('[data-song="' + picked().focus + '"]');
     if (!row) return;
     row.scrollIntoView({ block: "nearest" });
     const box = row.getBoundingClientRect();
-    setMenuX(box.left + 24);
-    setMenuY(box.bottom);
-    setMenuOpen(true);
+    showMenu(songItems(), box.left + 24, box.bottom);
   }
 
   function stepPlaylist(delta: number) {
@@ -247,18 +338,18 @@ export function LibraryPanel() {
       "list-delete": () => void deleteList(),
     };
     const onSong: Record<string, () => void> = {
-      edit: () => void edit(selected()),
+      edit: () => void (picked().ids.length > 1 ? editMany(chosenIds()) : edit(picked().focus)),
       menu: songMenuByKey,
       up: () => void move(-1),
       down: () => void move(1),
-      remove: () => void (playlistId() ? removeFromList() : forget()),
-      erase: () => void removeSong(),
+      remove: () => void (playlistId() ? removeFromList(chosenIds()) : forget(chosenIds())),
+      erase: () => void removeFiles(chosenIds()),
     };
     if (actions[name]) {
       actions[name]();
       return;
     }
-    if (!selectedSong()) {
+    if (chosenIds().length === 0) {
       setInfo("Select a song first. Press J, then use the arrow keys.");
       return;
     }
@@ -277,7 +368,7 @@ export function LibraryPanel() {
   }
 
   function loadSong(id: number) {
-    setSelected(id);
+    setPicked(pickOne(id));
     setLoadingId(id);
     guard(async () => {
       await PlayerOpen(id);
@@ -288,7 +379,7 @@ export function LibraryPanel() {
   }
 
   async function edit(id: number) {
-    setSelected(id);
+    setPicked(pickOne(id));
     const song = songs().find((x) => x.id === id);
     if (!song) return;
     const before = song.tags || [];
@@ -309,6 +400,31 @@ export function LibraryPanel() {
       await SetSongMeta(id, values.title, values.artist, values.album);
       for (const name of changes.removed) await RemoveSongTag(id, name);
       for (const name of changes.added) await AddSongTag(id, name);
+    });
+  }
+
+  async function editMany(ids: number[]) {
+    if (ids.length === 0) return;
+    const values = await askForm({
+      title: "Edit " + countText(ids.length),
+      message: "Changes " + chosenTitles(ids) + ". Leave a box empty to keep what each song has.",
+      confirmLabel: "Apply to " + countText(ids.length),
+      fields: [
+        { key: "artist", label: "Artist" },
+        { key: "album", label: "Album" },
+        { key: "add", label: "Add tags, separated by commas" },
+        { key: "remove", label: "Remove tags, separated by commas" },
+      ],
+    });
+    if (!values || !(values.artist || values.album || values.add || values.remove)) return;
+    await guard(async () => {
+      await EditSongs(ids, {
+        artist: values.artist,
+        album: values.album,
+        addTags: splitTags(values.add),
+        removeTags: splitTags(values.remove),
+      });
+      setInfo("Updated " + countText(ids.length) + ".");
     });
   }
 
@@ -350,39 +466,47 @@ export function LibraryPanel() {
     });
   }
 
-  async function removeSong() {
-    const song = selectedSong();
-    if (!song) return;
+  async function removeFiles(ids: number[]) {
+    if (ids.length === 0) return;
     const sure = await askConfirm({
-      title: "Delete file",
-      message: "Delete " + song.title + " and its file from disk? This cannot be undone.",
-      confirmLabel: "Delete file",
+      title: ids.length === 1 ? "Delete file" : "Delete " + ids.length + " files",
+      message:
+        "Delete " +
+        chosenTitles(ids) +
+        (ids.length === 1 ? " and its file" : " and their files") +
+        " from disk? This cannot be undone.",
+      confirmLabel: ids.length === 1 ? "Delete file" : "Delete " + ids.length + " files",
       danger: true,
     });
     if (!sure) return;
     await guard(async () => {
-      await DeleteSong(song.id, true);
-      setSelected(0);
+      const result = await DeleteSongs(ids, true);
+      if (result.failed.length > 0) setError("Some files could not be deleted: " + result.failed.join("; "));
+      else if (ids.length > 1) setInfo("Deleted " + countText(result.removed) + ".");
     });
   }
 
-  async function forget() {
-    const song = selectedSong();
-    if (!song) return;
+  async function forget(ids: number[]) {
+    if (ids.length === 0) return;
     const sure = await askConfirm({
       title: "Remove from library",
-      message: "Remove " + song.title + " from the library? The file stays on disk.",
-      confirmLabel: "Remove",
+      message:
+        "Remove " +
+        chosenTitles(ids) +
+        " from the library? " +
+        (ids.length === 1 ? "The file stays" : "The files stay") +
+        " on disk.",
+      confirmLabel: "Remove " + countText(ids.length),
       danger: true,
     });
     if (!sure) return;
     await guard(async () => {
-      await DeleteSong(song.id, false);
-      setSelected(0);
+      const result = await DeleteSongs(ids, false);
+      if (ids.length > 1) setInfo("Removed " + countText(result.removed) + " from the library.");
     });
   }
 
-  async function createList() {
+  async function makeList(): Promise<number> {
     const name = await askText({
       title: "New playlist",
       label: "Playlist name",
@@ -396,11 +520,17 @@ export function LibraryPanel() {
           "playlist",
         ),
     });
-    if (!name) return;
+    if (!name) return 0;
+    let made = 0;
     await guard(async () => {
-      const made = await CreatePlaylist(name);
-      setPlaylistId(made.id);
+      made = (await CreatePlaylist(name)).id;
     });
+    return made;
+  }
+
+  async function createList() {
+    const id = await makeList();
+    if (id) setPlaylistId(id);
   }
 
   async function renameList() {
@@ -443,30 +573,58 @@ export function LibraryPanel() {
     });
   }
 
-  async function addToList(value: string) {
-    const song = selectedSong();
-    const id = Number(value);
-    if (!song || !id) return;
-    await guard(() => AddToPlaylist(id, [song.id]));
+  function listName(id: number): string {
+    return playlists().find((x) => x.id === id)?.name || "the playlist";
   }
 
-  async function removeFromList() {
-    const song = selectedSong();
+  async function addToList(id: number, ids: number[], name = listName(id)) {
+    if (!id || ids.length === 0) return;
+    await guard(async () => {
+      await AddToPlaylist(id, ids);
+      setInfo("Added " + countText(ids.length) + " to " + name + ".");
+    });
+  }
+
+  async function addToNewList(ids: number[]) {
+    const id = await makeList();
+    if (id) await addToList(id, ids, "the new playlist");
+  }
+
+  async function moveToList(id: number, ids: number[], name = listName(id)) {
+    const from = playlistId();
+    if (!id || !from || ids.length === 0) return;
+    await guard(async () => {
+      await MoveSongsToPlaylist(from, id, ids);
+      setInfo("Moved " + countText(ids.length) + " to " + name + ".");
+    });
+  }
+
+  async function moveToNewList(ids: number[]) {
+    const id = await makeList();
+    if (id) await moveToList(id, ids, "the new playlist");
+  }
+
+  async function removeFromList(ids: number[]) {
     const id = playlistId();
-    if (!song || !id) return;
+    if (!id || ids.length === 0) return;
     const sure = await askConfirm({
       title: "Remove from playlist",
-      message: "Remove " + song.title + " from this playlist? It stays in your library.",
-      confirmLabel: "Remove",
+      message:
+        "Remove " +
+        chosenTitles(ids) +
+        " from this playlist? " +
+        (ids.length === 1 ? "It stays" : "They stay") +
+        " in your library.",
+      confirmLabel: "Remove " + countText(ids.length),
       danger: true,
     });
     if (!sure) return;
-    await guard(() => RemoveFromPlaylist(id, song.id));
+    await guard(() => RemoveSongsFromPlaylist(id, ids));
   }
 
   async function move(delta: number) {
     const song = selectedSong();
-    if (!song || !playlistId()) return;
+    if (!song || !playlistId() || picked().ids.length > 1) return;
     const index = songs().findIndex((s) => s.id === song.id);
     await guard(() => MoveInPlaylist(playlistId(), song.id, index + delta));
   }
@@ -762,16 +920,18 @@ export function LibraryPanel() {
             </button>
           </div>
 
-          <div class="song-list" tabindex={0} aria-label="Songs" onKeyDown={onListKey}>
+          <div class="song-list" tabindex={0} aria-label="Songs" aria-multiselectable="true" onKeyDown={onListKey}>
             {songs().map((s, i) => (
               <div
                 class="song-row"
                 key={s.id}
                 data-song={String(s.id)}
-                data-selected={selected() === s.id ? "true" : "false"}
+                data-selected={picked().ids.includes(s.id) ? "true" : "false"}
                 data-loaded={loadedId() === s.id ? "true" : "false"}
                 data-loading={loadingId() === s.id ? "true" : "false"}
-                onClick={() => setSelected(s.id)}
+                onClick={(e: MouseEvent) =>
+                  setPicked(pickClick(picked(), shownOrder(), s.id, e.ctrlKey || e.metaKey, e.shiftKey))
+                }
                 onDoubleClick={() => loadSong(s.id)}
                 onContextMenu={(e: MouseEvent) => openMenu(e, s.id)}
               >
@@ -821,6 +981,58 @@ export function LibraryPanel() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      <div class="bulk-bar" role="toolbar" aria-label="Selected songs" showIf={picked().ids.length > 1}>
+        <LiveText class="bulk-count" text={picked().ids.length + " songs selected"} />
+        <button
+          class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+          type="button"
+          aria-label="Clear the selection"
+          data-tip="Clear the selection"
+          onClick={() => setPicked(nothingPicked())}
+        >
+          <Icon name="lucide:x" />
+        </button>
+        <div class="bulk-actions">
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            aria-haspopup="menu"
+            onClick={(e: MouseEvent) => openBulkMenu(e, addItems)}
+          >
+            <Icon name="lucide:list-plus" />
+            Add to
+          </button>
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            aria-haspopup="menu"
+            showIf={!!playlistId()}
+            onClick={(e: MouseEvent) => openBulkMenu(e, moveItems)}
+          >
+            <Icon name="lucide:list-end" />
+            Move to
+          </button>
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            data-tip="Edit artist, album and tags together"
+            onClick={() => void editMany(chosenIds())}
+          >
+            <Icon name="lucide:pencil" />
+            Edit
+          </button>
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            aria-haspopup="menu"
+            onClick={(e: MouseEvent) => openBulkMenu(e, removeItems)}
+          >
+            <Icon name="lucide:trash-2" />
+            Remove
+          </button>
         </div>
       </div>
 
