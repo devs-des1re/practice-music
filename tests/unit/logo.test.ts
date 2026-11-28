@@ -6,7 +6,7 @@ const file = (path: string) => readFileSync(new URL("../../" + path, import.meta
 const text = (path: string) => file(path).toString("utf8").replace(/\r\n/g, "\n");
 
 test("the logo the app shows is the logo in the repository", () => {
-  assert.equal(text("public/logo.svg"), text("logo.svg"));
+  assert.equal(text("public/logo.svg"), text("assets/logo.svg"));
 });
 
 test("the app and installer icon is a large square PNG of that logo", () => {
