@@ -224,7 +224,7 @@ export default function DrumsPage() {
 
   async function loadDrumPage() {
     const found = await DrumsGet();
-    setDrumStatus(await DrumsScan());
+    setDrumStatus(await DrumsScan(false));
     setDrumInfo(found);
     setDrumDraft(drumCopy(found.settings));
     setDrumStrips((await GetMixer()).strips);
@@ -608,7 +608,7 @@ export default function DrumsPage() {
                     type="button"
                     aria-label="Rescan MIDI devices"
                     data-tip="Look for MIDI devices again"
-                    onClick={() => DrumsScan().then(setDrumStatus).catch(drumFail("the MIDI scan failed"))}
+                    onClick={() => DrumsScan(true).then(setDrumStatus).catch(drumFail("the MIDI scan failed"))}
                   >
                     <Icon name="lucide:refresh-cw" />
                   </button>

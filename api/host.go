@@ -61,6 +61,7 @@ func boot() {
 		sup.OnStatus(func(st engine.Status) { Engine.Set(st) })
 		startEvents()
 		sup.Start()
+		go watchDrumPort(drumWatchEvery, func() { openDrumPort(false) })
 		logger.Infof("host booted, settings at %s", store.Path())
 	})
 }

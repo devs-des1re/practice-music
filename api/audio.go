@@ -184,7 +184,7 @@ func onEngineStatus(st engine.Status) {
 	lastRunningPid = pid
 	audioMu.Unlock()
 	if fresh && !want {
-		go openDrumPort()
+		go openDrumPort(false)
 	}
 	if want && fresh {
 		go func() {

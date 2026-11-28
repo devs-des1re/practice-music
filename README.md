@@ -156,7 +156,7 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 
 Connect your drum module by USB or MIDI, then open Drums in the top bar.
 
-1. Choose your module under MIDI input. Hit a drum and it appears in the hit monitor.
+1. Choose your module under MIDI input. Hit a drum and it appears in the hit monitor. The app remembers it and connects when it opens, and again if you switch the module on or plug it in later.
 2. Pick a kit. MuldjordKit is not part of the app or the installer. Nothing is downloaded until you press Download and confirm. The download is about 346 MB and about 147 MB is kept.
 3. If a drum plays the wrong pad, select the pad, press Learn and hit that drum.
 4. Plug your headphones or speakers into the computer and turn the module's own volume down. If you also listen to the module on a line input, turn Listen off for that channel.

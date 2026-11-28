@@ -148,39 +148,6 @@ func engineReady() bool {
 	return sup != nil && sup.Status().State == engine.StateRunning
 }
 
-func openDrumPort() {
-	if !engineReady() {
-		return
-	}
-	drumApply.Lock()
-	defer drumApply.Unlock()
-	wanted := drumSnapshot().Port
-	ctx, cancel := drumCtx()
-	defer cancel()
-	found, err := sup.MidiPorts(ctx)
-	if err != nil {
-		drumUpdate(func(s *DrumState) { s.PortError = err.Error(); s.Open = "" })
-		return
-	}
-	open, problem := "", ""
-	switch {
-	case wanted == "":
-		err = sup.MidiOpen(ctx, "")
-	case !slices.Contains(found.Ports, wanted):
-		_ = sup.MidiOpen(ctx, "")
-		problem = fmt.Sprintf("%s is not connected.", wanted)
-	default:
-		if err = sup.MidiOpen(ctx, wanted); err == nil {
-			open = wanted
-		}
-	}
-	if err != nil {
-		problem = err.Error()
-		logger.Warnf("the MIDI device could not be opened: %v", err)
-	}
-	drumUpdate(func(s *DrumState) { s.Ports = found.Ports; s.Open = open; s.PortError = problem })
-}
-
 func pushDrumConfig() error {
 	if !engineReady() {
 		return nil
@@ -268,7 +235,7 @@ func pushDrums() {
 	if err := pushDrumConfig(); err != nil {
 		logger.Warnf("the drum settings were not applied: %v", err)
 	}
-	openDrumPort()
+	openDrumPort(false)
 	loadDrumKit()
 }
 
@@ -315,7 +282,7 @@ func storeDrums(change func(drums.Settings) (drums.Settings, error)) (drums.Sett
 	drumMu.Unlock()
 	pushErr := pushDrumConfig()
 	if before.Port != next.Port {
-		openDrumPort()
+		openDrumPort(false)
 	}
 	if !sameSounds(before, next) {
 		loadDrumKit()
@@ -348,9 +315,9 @@ func DrumsLearn(padID string, note int) (drums.Settings, error) {
 	})
 }
 
-func DrumsScan() DrumState {
+func DrumsScan(reconnect bool) DrumState {
 	boot()
-	openDrumPort()
+	openDrumPort(reconnect)
 	return DrumStatusNow()
 }
 
