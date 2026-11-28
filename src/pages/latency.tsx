@@ -336,7 +336,7 @@ export default function LatencyPage() {
       <Topbar />
       <UpdateNotice />
       <div class="viewport">
-        <main class="page">
+        <main class="page latency-page">
           <header class="page-head">
             <h1 class="page-title">
               <Icon name="lucide:gauge" />

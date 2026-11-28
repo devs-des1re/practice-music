@@ -3535,14 +3535,20 @@ input.param-row-value {
   gap: var(--space-1);
 }
 
-.mixer-views .segment {
-  border-radius: var(--radius-sm);
-}
-
 .mixer-views {
   flex: none;
+  gap: var(--space-0);
   margin-right: auto;
   margin-left: var(--space-2);
+  padding: 2px;
+}
+
+.segmented.mixer-views {
+  border-radius: var(--radius);
+}
+
+.mixer-views .segment {
+  border-radius: var(--radius-sm);
 }
 
 .instruments {
@@ -5192,12 +5198,14 @@ input.param-row-value {
   overflow-y: auto;
 }
 
-.drum-page .panel {
+.drum-page .panel,
+.latency-page .panel {
   border-radius: var(--radius-lg);
 }
 
 .drum-page .notice,
-.drum-page .folder-row {
+.drum-page .folder-row,
+.latency-page .notice {
   border-radius: var(--radius);
 }
 
