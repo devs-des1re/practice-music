@@ -548,7 +548,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
           <button
             class="tp-btn tp-select tp-click"
             type="button"
-            aria-label="Metronome with the song"
+            aria-label="Click with the song"
             aria-pressed={st().click}
             data-tip="Play the metronome in time with this song"
             data-command="player.click"
@@ -557,7 +557,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             onClick={toggleClick}
           >
             <Icon name="lucide:metronome" />
-            Click
+            Click with song
           </button>
           <button
             class="tp-btn tp-select"
@@ -570,7 +570,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={() => setSelecting(!selecting())}
           >
-            <Icon name="lucide:scan-line" />
+            <Icon name="lucide:square-dashed-mouse-pointer" />
             Select loop
           </button>
           <button
@@ -594,7 +594,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded || st().loop.endMs <= st().loop.startMs}
             onClick={() => guard(() => PlayerSetLoop(0, 0, false))}
           >
-            <Icon name="lucide:eraser" />
+            <Icon name="lucide:circle-x" />
           </button>
         </div>
 
@@ -793,7 +793,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             data-active={side() === "practice" ? "true" : "false"}
             onClick={() => setSide("practice")}
           >
-            Tempo
+            Speed
           </button>
         </div>
 

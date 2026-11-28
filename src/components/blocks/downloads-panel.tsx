@@ -162,7 +162,7 @@ export function DownloadsPanel() {
             data-command="downloads.clear"
             onClick={clearFinished}
           >
-            <Icon name="lucide:eraser" />
+            <Icon name="lucide:list-x" />
             Clear finished
           </button>
           <button
@@ -256,6 +256,7 @@ export function DownloadsPanel() {
                     class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
                     type="button"
                     aria-label="Remove from the list"
+                    data-tip="Remove from the list"
                     onClick={() => removeJob(j)}
                   >
                     <Icon name="lucide:x" />
@@ -304,7 +305,7 @@ export function DownloadsPanel() {
               onClick={() => guard(() => CheckTools())}
             >
               <Icon name="lucide:refresh-cw" />
-              {ytBusy() === "checking" ? "Checking" : "Check"}
+              {ytBusy() === "checking" ? "Checking" : "Check version"}
             </button>
           </div>
           <p class="field-hint" showIf={tools().ytDlp.source === "path"}>

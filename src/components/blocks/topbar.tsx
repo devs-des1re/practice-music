@@ -137,7 +137,7 @@ export function Topbar(props: TopbarProps) {
           data-tip="Latency tools"
           data-command="app.latency"
         >
-          <Icon name="lucide:timer" />
+          <Icon name="lucide:gauge" />
         </Link>
         <Link
           class="krate-button krate-button-ghost krate-button-icon"
@@ -152,6 +152,7 @@ export function Topbar(props: TopbarProps) {
           class="krate-button krate-button-ghost krate-button-icon menu-toggle"
           type="button"
           aria-label="Menu"
+          data-tip="Show or hide the menu"
           showIf={!!props.panels}
           onClick={() => setMenu(!menu())}
         >

@@ -337,7 +337,7 @@ export default function LatencyPage() {
         <main class="page">
           <header class="page-head">
             <h1 class="page-title">
-              <Icon name="lucide:timer" />
+              <Icon name="lucide:gauge" />
               Latency
             </h1>
             <div class="actions">
@@ -446,7 +446,7 @@ export default function LatencyPage() {
                   </Field>
                   <div class="actions">
                     <button
-                      class="krate-button krate-button-primary"
+                      class="krate-button krate-button-secondary"
                       type="button"
                       disabled={!running()}
                       onClick={() => applyMetronome(!audio().metronome.running)}
@@ -486,12 +486,12 @@ export default function LatencyPage() {
                       disabled={!running() || batch()}
                       onClick={runBatch}
                     >
-                      <Icon name="lucide:repeat" />
+                      <Icon name="lucide:play" />
                       Run 20 clicks
                     </button>
                     <button class="krate-button krate-button-secondary" type="button" onClick={() => ResetLatency()}>
-                      <Icon name="lucide:eraser" />
-                      Clear
+                      <Icon name="lucide:list-x" />
+                      Clear results
                     </button>
                   </div>
                   <table class="device-table stage-table">

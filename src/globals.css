@@ -204,6 +204,9 @@
   --color-button-strong-hover: #ffffff36;
   --color-button-border: #ffffff1f;
   --color-button-border-strong: #ffffff4d;
+  --color-solid: #e4e4e7;
+  --color-solid-hover: #ffffff;
+  --color-solid-ink: #09090b;
   --color-song: #38bdf8;
   --color-song-hover: #6bcdfa;
   --color-song-soft: #082331;
@@ -428,15 +431,16 @@ svg {
 }
 
 .krate-button-primary {
-  background-color: var(--color-button-strong);
-  border-color: var(--color-button-border-strong);
-  color: var(--color-text);
+  background-color: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+  font-weight: 600;
 }
 
 .krate-button-primary:hover:not(:disabled) {
-  background-color: var(--color-button-strong-hover);
-  border-color: var(--color-button-border-strong);
-  color: var(--color-text);
+  background-color: var(--color-solid-hover);
+  border-color: var(--color-solid-hover);
+  color: var(--color-solid-ink);
 }
 
 .krate-button-secondary {
@@ -923,15 +927,15 @@ input[type="number"].krate-input {
 }
 
 .pm-modal-confirm[data-danger="true"] {
-  background-color: var(--color-button);
+  background-color: var(--color-danger);
   border-color: var(--color-danger);
-  color: var(--color-danger);
+  color: var(--color-solid-ink);
 }
 
 .pm-modal-confirm[data-danger="true"]:hover {
-  background-color: var(--color-danger-soft);
-  border-color: var(--color-danger);
-  color: var(--color-danger);
+  background-color: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+  color: var(--color-solid-ink);
 }
 
 .dialog-scrim {
@@ -2302,23 +2306,23 @@ input[type="number"].krate-input {
 
 .tp-play {
   width: 3rem;
-  border-color: var(--color-button-border-strong);
-  background-color: var(--color-button-strong);
-  color: var(--color-text);
+  border-color: var(--color-solid);
+  background-color: var(--color-solid);
+  color: var(--color-solid-ink);
   font-size: 1.35rem;
 }
 
 .tp-play:hover:not(:disabled),
 .tp-play[data-on="true"]:hover:not(:disabled) {
-  background-color: var(--color-button-strong-hover);
-  border-color: var(--color-button-border-strong);
-  color: var(--color-text);
+  background-color: var(--color-solid-hover);
+  border-color: var(--color-solid-hover);
+  color: var(--color-solid-ink);
 }
 
 .tp-play[data-on="true"] {
-  background-color: var(--color-button-strong);
-  border-color: var(--color-text-dim);
-  color: var(--color-text);
+  background-color: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
 }
 
 .tp-gap {
@@ -5105,4 +5109,11 @@ input.param-row-value {
 
 .dialog-body:focus-visible {
   outline: 0;
+}
+
+@container (max-width: 17rem) {
+  .library-panel .panel-count,
+  .library-panel .panel-title svg {
+    display: none;
+  }
 }

@@ -127,6 +127,7 @@ export function BrowserPanel(props: BrowserPanelProps) {
             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
             type="button"
             aria-label="Home"
+            data-tip="Home page"
             disabled={!pane().open}
             onClick={() => go(HOME)}
           >
@@ -136,6 +137,8 @@ export function BrowserPanel(props: BrowserPanelProps) {
             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
             type="button"
             aria-label="Reload"
+            data-tip="Reload this page"
+            data-command="browser.reload"
             disabled={!pane().open}
             onClick={() => go(page())}
           >

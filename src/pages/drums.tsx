@@ -588,7 +588,7 @@ export default function DrumsPage() {
             <Notice tone="warn" text={drumView().banner} />
             <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={stopListening}>
               <Icon name="lucide:volume-x" />
-              Stop listening to it
+              Turn Listen off
             </button>
           </div>
 
@@ -651,7 +651,7 @@ export default function DrumsPage() {
                         The recordings are not on this computer yet. Nothing is downloaded until you choose to.
                       </p>
                       <button
-                        class="krate-button krate-button-primary krate-button-sm"
+                        class="krate-button krate-button-secondary krate-button-sm"
                         type="button"
                         onClick={downloadKit}
                       >
@@ -866,7 +866,7 @@ export default function DrumsPage() {
                     type="button"
                     onClick={() => setDrumHits([])}
                   >
-                    Clear
+                    Clear hits
                   </button>
                 </header>
                 <PanelBody>
@@ -913,8 +913,8 @@ export default function DrumsPage() {
                       data-tip="Hit a drum to give its note to this pad"
                       onClick={() => setDrumLearning(drumSelected())}
                     >
-                      <Icon name="lucide:scan-line" />
-                      Learn
+                      <Icon name="lucide:ear" />
+                      Learn note
                     </button>
                   </div>
 
@@ -960,6 +960,7 @@ export default function DrumsPage() {
                             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
                             type="button"
                             aria-label={"Remove " + fileName(f)}
+                            data-tip="Take this file off the pad"
                             onClick={() => dropFile(f)}
                           >
                             <Icon name="lucide:x" />

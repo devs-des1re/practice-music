@@ -729,7 +729,7 @@ export function LibraryPanel() {
             <span class="empty-title">Your library is empty</span>
             <span>Import audio files or download a song to start practising.</span>
             <button
-              class="krate-button krate-button-primary krate-button-sm"
+              class="krate-button krate-button-secondary krate-button-sm"
               type="button"
               disabled={importing().running}
               onClick={chooseFiles}
@@ -752,7 +752,7 @@ export function LibraryPanel() {
             <span class="empty-title">This playlist is empty</span>
             <span>Import songs straight into it, or right-click a song in All songs to add it.</span>
             <button
-              class="krate-button krate-button-primary krate-button-sm"
+              class="krate-button krate-button-secondary krate-button-sm"
               type="button"
               disabled={importing().running}
               onClick={chooseFiles}
@@ -815,7 +815,7 @@ export function LibraryPanel() {
                     data-keys="Enter"
                     onClick={() => loadSong(s.id)}
                   >
-                    <Icon name="lucide:play" />
+                    <Icon name="lucide:arrow-right-to-line" />
                   </button>
                 </span>
               </div>

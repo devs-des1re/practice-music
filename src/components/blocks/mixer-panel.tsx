@@ -617,7 +617,7 @@ export function MixerPanel() {
             data-command="mixer.clear"
             onClick={() => guard(() => ResetMeters())}
           >
-            <Icon name="lucide:eraser" />
+            <Icon name="lucide:lightbulb-off" />
           </button>
           <button
             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -957,6 +957,7 @@ export function MixerPanel() {
               class="krate-button krate-button-ghost krate-button-icon krate-button-sm inspector-close"
               type="button"
               aria-label="Close channel settings"
+              data-tip="Close channel settings"
               onClick={() => showInspector(false)}
             >
               <Icon name="lucide:x" />
@@ -1240,7 +1241,7 @@ export function MixerPanel() {
                 </div>
               </div>
               <Link class="krate-button krate-button-secondary" href="/latency">
-                <Icon name="lucide:timer" />
+                <Icon name="lucide:gauge" />
                 Latency tools
               </Link>
             </Section>

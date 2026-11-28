@@ -89,7 +89,7 @@ export const KEYMAP: Command[] = [
     id: "player.tab",
     scope: "workspace",
     group: "Song speed and sound",
-    label: "Sections, beat grid or tempo tab",
+    label: "Sections, beat grid or speed tab",
     keys: ["V"],
   },
   { id: "player.detect", scope: "workspace", group: "Song speed and sound", label: "Detect the tempo", keys: ["D"] },
@@ -122,7 +122,13 @@ export const KEYMAP: Command[] = [
     show: "Shift+1 to 9",
   },
   { id: "metro.large", scope: "workspace", group: "Metronome", label: "Large display", keys: ["F"] },
-  { id: "metro.view", scope: "workspace", group: "Metronome", label: "Click, time or setup view", keys: ["Shift+V"] },
+  {
+    id: "metro.view",
+    scope: "workspace",
+    group: "Metronome",
+    label: "Tempo, beats or options view",
+    keys: ["Shift+V"],
+  },
   { id: "metro.silent", scope: "workspace", group: "Metronome", label: "Edit silent bars", keys: ["Shift+B"] },
 
   { id: "mixer.previous", scope: "workspace", group: "Mixer", label: "Previous channel", keys: ["Alt+Left"] },

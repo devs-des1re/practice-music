@@ -441,7 +441,7 @@ export default function SettingsPage() {
             </h1>
             <div class="actions">
               <Link class="krate-button krate-button-secondary" href="/latency">
-                <Icon name="lucide:timer" />
+                <Icon name="lucide:gauge" />
                 Latency tools
               </Link>
             </div>
@@ -509,7 +509,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("appearance")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:sliders-horizontal" />
+                  <Icon name="lucide:palette" />
                   Appearance
                 </span>
               </button>
@@ -564,7 +564,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("backup")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:save" />
+                  <Icon name="lucide:archive-restore" />
                   Backup
                 </span>
               </button>
@@ -773,6 +773,7 @@ export default function SettingsPage() {
                             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
                             type="button"
                             aria-label={"Remove " + f}
+                            data-tip="Stop watching this folder"
                             onClick={() => removeFolder(f, i)}
                           >
                             <Icon name="lucide:x" />

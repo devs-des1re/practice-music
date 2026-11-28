@@ -207,9 +207,9 @@ export function MetronomeDeck() {
       },
       DIVIDER,
       { label: large() ? "Standard display" : "Large display", onSelect: () => toggleLarge() },
-      { label: "Click view", disabled: view() === "play", onSelect: () => setView("play") },
-      { label: "Time and accents", disabled: view() === "time", onSelect: () => setView("time") },
-      { label: "Setup", disabled: view() === "setup", onSelect: () => setView("setup") },
+      { label: "Tempo view", disabled: view() === "play", onSelect: () => setView("play") },
+      { label: "Beats and accents", disabled: view() === "time", onSelect: () => setView("time") },
+      { label: "Options", disabled: view() === "setup", onSelect: () => setView("setup") },
     ]);
   }
 
@@ -405,7 +405,7 @@ export function MetronomeDeck() {
               data-active={view() === "play" ? "true" : "false"}
               onClick={() => setView("play")}
             >
-              Click
+              Tempo
             </button>
             <button
               class="segment"
@@ -413,7 +413,7 @@ export function MetronomeDeck() {
               data-active={view() === "time" ? "true" : "false"}
               onClick={() => setView("time")}
             >
-              Time
+              Beats
             </button>
             <button
               class="segment"
@@ -421,7 +421,7 @@ export function MetronomeDeck() {
               data-active={view() === "setup" ? "true" : "false"}
               onClick={() => setView("setup")}
             >
-              Setup
+              Options
             </button>
           </div>
           <button
@@ -669,7 +669,7 @@ export function MetronomeDeck() {
             <LiveText class="setup-summary" text={silentText()} />
             <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={editSilentBars}>
               <Icon name="lucide:pencil" />
-              Edit
+              Set silent bars
             </button>
           </div>
         </div>
@@ -718,14 +718,14 @@ export function MetronomeDeck() {
               type="button"
               onClick={() => chooseSound("all")}
             >
-              One file for all
+              Same sound for all
             </button>
             <button
               class="krate-button krate-button-secondary krate-button-sm"
               type="button"
               onClick={() => resetSound("all")}
             >
-              Reset all
+              Reset all sounds
             </button>
           </div>
         </div>
