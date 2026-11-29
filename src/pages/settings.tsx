@@ -3,6 +3,7 @@ import { openFile, openFolder, saveFile } from "@krate/app/dialog";
 import { LowLatencyDevices } from "../../api/audio.go";
 import { Engine, GetSettings, RestartEngine, SaveSettings } from "../../api/host.go";
 import { ExportSettings, ImportSettings } from "../../api/transfer.go";
+import { LogSummary, OpenLogFolder } from "../../api/logs.go";
 import { Panel, PanelHead, PanelBody } from "../components/ui/panel";
 import { Field } from "../components/ui/field";
 import { Select } from "../components/ui/select";
@@ -142,6 +143,49 @@ export default function SettingsPage() {
   });
   const [transferInfo, setTransferInfo] = createSignal("");
   const [transferNotes, setTransferNotes] = createSignal("");
+  const [savedLog, setSavedLog] = createSignal("");
+  const [savedLogAbout, setSavedLogAbout] = createSignal("");
+  const [savedLogStatus, setSavedLogStatus] = createSignal("");
+  createEffect(() => {
+    if (section() === "logs") void refreshLog();
+  });
+
+  async function refreshLog() {
+    try {
+      const info = await LogSummary();
+      setSavedLog(info.lines.join("\n"));
+      setSavedLogAbout(
+        info.error ||
+          "Saved in " + info.folder + ", using " + Math.ceil(info.bytes / 1024) + " KB. Old lines are dropped.",
+      );
+      requestAnimationFrame(() => {
+        const view = document.querySelector(".log-view");
+        if (view) view.scrollTop = view.scrollHeight;
+      });
+    } catch (e) {
+      logFailure("could not read the log", e);
+      setSavedLogStatus(describe(e));
+    }
+  }
+
+  async function openLogs() {
+    setSavedLogStatus("");
+    try {
+      await OpenLogFolder();
+    } catch (e) {
+      logFailure("could not open the log folder", e);
+      setSavedLogStatus(describe(e));
+    }
+  }
+
+  async function copyLog() {
+    try {
+      await navigator.clipboard.writeText(savedLog());
+      setSavedLogStatus("Copied the lines shown here.");
+    } catch {
+      setSavedLogStatus("Could not copy. Select the text and copy it.");
+    }
+  }
 
   const saving = { running: false, again: false };
 
@@ -194,6 +238,7 @@ export default function SettingsPage() {
       import: () => void importAll(),
       reset: () => void resetPreferences(),
       updates: () => void CheckForUpdate().catch((e) => logger.warn("update check failed", e)),
+      logs: () => void openLogs(),
     };
     actions[name]?.();
   }
@@ -579,6 +624,17 @@ export default function SettingsPage() {
                 <span class="rail-label">
                   <Icon name="lucide:circle-arrow-up" />
                   Updates
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-active={section() === "logs" ? "true" : "false"}
+                onClick={() => setSection("logs")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:scroll-text" />
+                  Logs
                 </span>
               </button>
             </aside>
@@ -1068,6 +1124,38 @@ export default function SettingsPage() {
                     />
                     <UpdateCheck />
                   </div>
+                </Panel>
+              </div>
+
+              <div class="pane" showIf={section() === "logs"}>
+                <Panel>
+                  <PanelHead title="Logs">
+                    <button
+                      class="krate-button krate-button-secondary krate-button-sm"
+                      type="button"
+                      onClick={refreshLog}
+                    >
+                      <Icon name="lucide:refresh-cw" />
+                      Refresh
+                    </button>
+                  </PanelHead>
+                  <PanelBody>
+                    <LiveText class="field-hint" text={savedLogAbout()} />
+                    <div class="detail-actions">
+                      <button class="krate-button krate-button-secondary" type="button" onClick={openLogs}>
+                        <Icon name="lucide:folder-open" />
+                        Open log folder
+                      </button>
+                      <button class="krate-button krate-button-secondary" type="button" onClick={copyLog}>
+                        <Icon name="lucide:copy" />
+                        Copy lines
+                      </button>
+                    </div>
+                    <div role="status" showIf={!!savedLogStatus()}>
+                      <LiveText class="field-hint" text={savedLogStatus()} />
+                    </div>
+                    <LiveText class="log-view" text={savedLog()} />
+                  </PanelBody>
                 </Panel>
               </div>
 

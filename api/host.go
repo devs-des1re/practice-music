@@ -51,6 +51,7 @@ func configDir() string {
 
 func boot() {
 	bootOnce.Do(func() {
+		startLogging(configDir())
 		home, _ := os.UserHomeDir()
 		store = settings.NewStore(configDir(), home)
 		bootMedia(configDir())

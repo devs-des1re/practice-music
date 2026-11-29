@@ -55,6 +55,7 @@ type Info struct {
 	Environment string
 	OS          string
 	Arch        string
+	Log         string
 }
 
 type Target struct {
@@ -216,7 +217,11 @@ func EventEnvelope(id string, c Crash, info Info, now time.Time) ([]byte, error)
 	payload["tags"] = map[string]string{"where": c.Context, "os": info.OS, "arch": info.Arch}
 	payload["contexts"] = map[string]any{"os": map[string]string{"name": info.OS}}
 	payload["exception"] = map[string]any{"values": []any{exception}}
-	payload["extra"] = map[string]string{"where": c.Context, "stack": c.Stack}
+	extra := map[string]string{"where": c.Context, "stack": c.Stack}
+	if info.Log != "" {
+		extra["log"] = info.Log
+	}
+	payload["extra"] = extra
 	return envelope(id, "event", payload, now)
 }
 

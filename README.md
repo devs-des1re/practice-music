@@ -82,13 +82,19 @@ The check protects against a damaged or swapped download, but the installers are
 
 ## Bug reports
 
-If something goes wrong, PracticeMusic shows what happened and offers to send a report. Nothing is sent unless you press Send report. A report holds your note, the error and its stack trace, the page you were on, the app version and your operating system. Your user folder and any access tokens are removed first, and you can read the details before sending. File and song names can appear in an error message.
+If something goes wrong, PracticeMusic shows what happened and offers to send a report. Nothing is sent unless you press Send report. A report holds your note, the error and its stack trace, the page you were on, the app version and your operating system, plus recent log lines if you tick that box. Your user folder and any access tokens are removed first, and you can read the details before sending. File and song names can appear in an error message.
 
 Reports go to a [Rustrak](https://rustrak.dev) server. Release builds take its address from the `RUSTRAK_DSN` repository variable when a version tag is built. A build without an address offers to copy the details instead. To try reports from a local run, put your DSN in `.env`:
 
 ```sh
 RUSTRAK_DSN=
 ```
+
+## Logs
+
+PracticeMusic keeps its own log in a `logs` folder inside its config folder, so you can see what happened after the app has closed. It holds startup and engine messages, errors from the screen, and the details of a crash from the last run. The files are limited to about 4 MB in total and old lines are dropped. Settings, Logs shows the latest lines and opens the folder.
+
+Logs stay on your computer. A bug report includes the last lines only if you tick that box, with your user folder and access tokens removed. File and song names can appear in them.
 
 ## Getting started
 

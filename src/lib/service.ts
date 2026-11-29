@@ -1,4 +1,5 @@
 import { StartAudio } from "../../api/audio.go";
+import { ScreenLog } from "../../api/logs.go";
 import { AUTO_RETRIES, describeError, isOffline, isRefusal, retryDelayMs } from "./errors";
 import { logger } from "./logger";
 import { noteCrash } from "./crash";
@@ -79,6 +80,7 @@ async function attempt(automatic: boolean): Promise<boolean> {
     const attempts = serviceShared().state.attempts + 1;
     const message = describeError(e);
     logger.warn("audio did not start: " + message);
+    keepInLog("warn", "audio did not start", e);
     if (automatic && attempts >= AUTO_RETRIES) {
       publish({ audio: "paused", message, attempts, retryAt: 0 });
       return false;
@@ -142,6 +144,11 @@ export function reportOnline() {
   window.dispatchEvent(new CustomEvent(REFRESH_EVENT));
 }
 
+function keepInLog(level: string, context: string, reason: unknown) {
+  const detail = reason instanceof Error ? reason.stack || reason.message : describeError(reason);
+  void Promise.resolve(ScreenLog(level, context + ": " + detail)).catch(() => undefined);
+}
+
 export function handleError(e: unknown, show: (message: string) => void) {
   if (e instanceof ReportedError) return;
   if (isOffline(e)) {
@@ -160,8 +167,10 @@ export function logFailure(context: string, e: unknown) {
   }
   if (isRefusal(e)) {
     logger.warn(context + ": " + describeError(e));
+    keepInLog("warn", context, e);
     return;
   }
   logger.error(context, e);
+  keepInLog("error", context, e);
   noteCrash(context, e);
 }

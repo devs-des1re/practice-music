@@ -348,6 +348,7 @@ export const KEYMAP: Command[] = [
   { id: "settings.export", scope: "settings", group: "Settings", label: "Export settings", keys: ["Ctrl+E"] },
   { id: "settings.import", scope: "settings", group: "Settings", label: "Import settings", keys: ["Ctrl+O"] },
   { id: "settings.reset", scope: "settings", group: "Settings", label: "Reset preferences", keys: ["Shift+0"] },
+  { id: "settings.logs", scope: "settings", group: "Settings", label: "Open the log folder", keys: ["G"] },
 
   { id: "latency.audio", scope: "latency", group: "Latency tools", label: "Start or stop audio", keys: ["A"] },
   { id: "latency.press", scope: "latency", group: "Latency tools", label: "Send a test click", keys: ["Space"] },

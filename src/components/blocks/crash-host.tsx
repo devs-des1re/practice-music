@@ -12,14 +12,17 @@ export function CrashHost() {
   const [crashDetails, setCrashDetails] = createSignal("");
   const [crashStage, setCrashStage] = createSignal("checking");
   const [crashStatus, setCrashStatus] = createSignal("");
+  const [crashLog, setCrashLog] = createSignal("");
 
   const noteBox = () => document.getElementById("pm-crash-note") as HTMLTextAreaElement | null;
+  const logChoice = () => document.getElementById("pm-crash-log") as HTMLInputElement | null;
 
   async function describeCrash(crash: Crash) {
     try {
       const draft = await PrepareReport(crash);
       if (openCrash() !== crash) return;
       setCrashDetails(draft.details);
+      setCrashLog(draft.log);
       setCrashStage(draft.canSend ? "ready" : "unavailable");
     } catch {
       if (openCrash() !== crash) return;
@@ -34,7 +37,7 @@ export function CrashHost() {
     setCrashStage("sending");
     setCrashStatus("Sending the report.");
     try {
-      await SendReport(crash, noteBox()?.value || "");
+      await SendReport(crash, noteBox()?.value || "", !!logChoice()?.checked);
       setCrashStage("sent");
       setCrashStatus("Report sent. Thank you.");
     } catch (e) {
@@ -61,9 +64,12 @@ export function CrashHost() {
       setCrashLine(crashSummary(crash));
       setCrashDetails("");
       setCrashStatus("");
+      setCrashLog("");
       setCrashStage("checking");
       const box = noteBox();
       if (box) box.value = "";
+      const choice = logChoice();
+      if (choice) choice.checked = false;
       setCrashVisible(true);
       void describeCrash(crash);
     });
@@ -104,8 +110,13 @@ export function CrashHost() {
             What were you doing? (optional)
           </label>
           <textarea id="pm-crash-note" class="krate-input pm-crash-note" rows={4} maxLength={NOTE_LIMIT} />
+          <label class="pm-crash-choice">
+            <input id="pm-crash-log" type="checkbox" />
+            <span>Also send the last lines of the log file. They can include file and song names.</span>
+          </label>
           <p class="pm-modal-message">
-            Nothing is sent unless you press Send report. It sends your note and the error details below.
+            Nothing is sent unless you press Send report. It sends your note, the error details below, and the log lines
+            only if you tick the box.
           </p>
         </div>
         <p class="pm-modal-message" showIf={crashStage() === "unavailable"}>
@@ -114,6 +125,10 @@ export function CrashHost() {
         <details class="pm-crash-details">
           <summary>Error details</summary>
           <LiveText class="pm-crash-text" text={crashDetails()} />
+        </details>
+        <details class="pm-crash-details" data-hidden={crashLog() ? "false" : "true"}>
+          <summary>Log lines</summary>
+          <LiveText class="pm-crash-text" text={crashLog()} />
         </details>
         <div role="status" showIf={!!crashStatus()}>
           <LiveText class="pm-crash-status" text={crashStatus()} />

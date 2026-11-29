@@ -19,6 +19,7 @@ const reportTimeout = 20 * time.Second
 type ReportDraft struct {
 	CanSend bool   `json:"canSend"`
 	Details string `json:"details"`
+	Log     string `json:"log"`
 }
 
 func reportAddress() (string, report.Info) {
@@ -38,11 +39,14 @@ func tidyCrash(crash report.Crash) report.Crash {
 func PrepareReport(crash report.Crash) ReportDraft {
 	address, info := reportAddress()
 	_, err := report.ParseDSN(address)
-	return ReportDraft{CanSend: err == nil, Details: report.Describe(tidyCrash(crash), info)}
+	return ReportDraft{CanSend: err == nil, Details: report.Describe(tidyCrash(crash), info), Log: recentLogForReport()}
 }
 
-func SendReport(crash report.Crash, note string) error {
+func SendReport(crash report.Crash, note string, includeLog bool) error {
 	address, info := reportAddress()
+	if includeLog {
+		info.Log = recentLogForReport()
+	}
 	target, err := report.ParseDSN(address)
 	if err != nil {
 		return refusal.New("this copy of PracticeMusic is not set up to send reports")

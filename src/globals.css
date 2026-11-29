@@ -962,8 +962,40 @@ input[type="number"].krate-input {
   overflow-y: auto;
 }
 
-.pm-crash-field[data-hidden="true"] {
+.pm-crash-field[data-hidden="true"],
+.pm-crash-details[data-hidden="true"] {
   display: none;
+}
+
+.pm-crash-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.pm-crash-choice input {
+  margin-top: 0.2rem;
+  accent-color: var(--color-accent);
+}
+
+.log-view {
+  min-height: 8rem;
+  max-height: 26rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: auto;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .pm-crash-note {
