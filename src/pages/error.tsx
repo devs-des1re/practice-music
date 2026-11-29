@@ -19,6 +19,7 @@ export default function PageError(props: { error?: Error; reset?: () => void }) 
           Try again
         </button>
         <a class="krate-button krate-button-secondary" href="/">
+          <Icon name="lucide:arrow-left" />
           Back to the workspace
         </a>
       </div>

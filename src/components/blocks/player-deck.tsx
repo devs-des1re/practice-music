@@ -761,9 +761,9 @@ export function PlayerDeck(props: PlayerDeckProps) {
       </div>
 
       <footer class="deck-foot">
-        <div class="foot-tabs tabs">
+        <div class="segmented foot-tabs">
           <button
-            class="tab"
+            class="segment"
             type="button"
             data-active={side() === "sections" ? "true" : "false"}
             onClick={() => setSide("sections")}
@@ -771,7 +771,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             Sections
           </button>
           <button
-            class="tab"
+            class="segment"
             type="button"
             data-active={side() === "grid" ? "true" : "false"}
             onClick={() => setSide("grid")}
@@ -779,7 +779,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             Beat grid
           </button>
           <button
-            class="tab"
+            class="segment"
             type="button"
             data-active={side() === "practice" ? "true" : "false"}
             onClick={() => setSide("practice")}

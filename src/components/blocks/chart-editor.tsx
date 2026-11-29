@@ -288,6 +288,7 @@ export function ChartEditor() {
         </label>
         <span class="chart-space" />
         <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={cancel}>
+          <Icon name="lucide:x" />
           Cancel
         </button>
         <button class="krate-button krate-button-primary krate-button-sm" type="button" onClick={save}>

@@ -578,7 +578,7 @@ export function DrumSetup(props: { shown: boolean }) {
                 </div>
                 <div class="drum-kit-box" showIf={!!drumStatus().kit.phase}>
                   <LiveText class="field-hint" text={drumView().kitProgress} />
-                  <progress class="drum-progress" max="100" aria-label="Kit progress" value={drumView().kitPercent} />
+                  <progress class="progress" max="100" aria-label="Kit progress" value={drumView().kitPercent} />
                   <button
                     class="krate-button krate-button-secondary krate-button-sm"
                     type="button"
@@ -624,7 +624,7 @@ export function DrumSetup(props: { shown: boolean }) {
 
               <LiveText class="field-hint" text={drumView().load} />
               <progress
-                class="drum-progress"
+                class="progress"
                 max="100"
                 aria-label="Loading sounds"
                 showIf={drumStatus().load.state === "loading"}
@@ -721,6 +721,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   type="button"
                   onClick={() => setDrumLearning("")}
                 >
+                  <Icon name="lucide:x" />
                   Cancel
                 </button>
               </div>

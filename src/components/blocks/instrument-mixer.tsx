@@ -278,7 +278,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
           <div role="status">
             <LiveText class="instrument-progress-text" text={partBarText()} />
           </div>
-          <progress class="instrument-progress" max="100" value={String(partBar())} aria-label="Separation progress" />
+          <progress class="progress" max="100" value={String(partBar())} aria-label="Separation progress" />
           <div id="pm-ready-bar" class="ready-bar" data-hidden={jobHere() ? "false" : "true"} aria-hidden="true" />
           <button
             class="krate-button krate-button-secondary krate-button-sm"
@@ -297,13 +297,15 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
               type="button"
               onClick={() => void partGuard(() => PauseSeparationQueue(!parts().queuePaused))}
             >
-              {parts().queuePaused ? "Resume queue" : "Pause after this song"}
+              <Icon name="lucide:list-ordered" />
+              <LiveText class="button-text" text={parts().queuePaused ? "Resume queue" : "Pause after this song"} />
             </button>
             <button
               class="krate-button krate-button-ghost krate-button-sm"
               type="button"
               onClick={() => void partGuard(() => ClearSeparationQueue())}
             >
+              <Icon name="lucide:list-x" />
               Clear queue
             </button>
           </div>
@@ -317,6 +319,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
                   aria-label={"Remove " + item.title + " from the queue"}
                   onClick={() => void partGuard(() => RemoveQueuedSeparation(item.songId))}
                 >
+                  <Icon name="lucide:x" />
                   Remove
                 </button>
               </li>
@@ -401,6 +404,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-command="mixer.no-drums"
             onClick={() => applyMix(drumless(partNames(), partMix()))}
           >
+            <Icon name="lucide:volume-x" />
             No drums
           </button>
           <button
@@ -411,6 +415,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-tip="Hear only the drums, to learn the part"
             onClick={() => applyMix(drumsOnly(partNames(), partMix()))}
           >
+            <Icon name="lucide:drum" />
             Drums only
           </button>
           <button

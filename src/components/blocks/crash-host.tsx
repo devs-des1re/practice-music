@@ -5,6 +5,7 @@ import { PrepareReport, SendReport } from "../../../api/reports.go";
 import { NOTE_LIMIT, closeCrash, crashSummary, openCrash, subscribeCrash, type Crash } from "../../lib/crash";
 import { describeError } from "../../lib/errors";
 import { logFailure } from "../../lib/service";
+import { Toggle } from "../ui/toggle";
 
 export function CrashHost() {
   const [crashVisible, setCrashVisible] = createSignal(false);
@@ -110,13 +111,16 @@ export function CrashHost() {
             What were you doing? (optional)
           </label>
           <textarea id="pm-crash-note" class="krate-input pm-crash-note" rows={4} maxLength={NOTE_LIMIT} />
-          <label class="pm-crash-choice">
-            <input id="pm-crash-log" type="checkbox" />
-            <span>Also send the last lines of the log file. They can include file and song names.</span>
-          </label>
+          <Toggle
+            id="pm-crash-log"
+            label="Also send the last lines of the log file"
+            hint="They can include file and song names."
+            checked={false}
+            onChange={() => undefined}
+          />
           <p class="pm-modal-message">
             Nothing is sent unless you press Send report. It sends your note, the error details below, and the log lines
-            only if you tick the box.
+            only if you switch them on.
           </p>
         </div>
         <p class="pm-modal-message" showIf={crashStage() === "unavailable"}>
@@ -135,6 +139,7 @@ export function CrashHost() {
         </div>
         <div class="pm-modal-actions">
           <button class="krate-button krate-button-secondary" type="button" onClick={() => closeCrash()}>
+            <Icon name="lucide:x" />
             Close
           </button>
           <button

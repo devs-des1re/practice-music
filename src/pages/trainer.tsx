@@ -507,19 +507,19 @@ export default function TrainerPage() {
             <aside class="trainer-setup" aria-label="What to practise">
               <section class="rules-section">
                 <h2 class="setup-title">Practise</h2>
-                <div class="trainer-modes" role="group" aria-label="Kind of practice">
+                <div class="segmented full" role="group" aria-label="Kind of practice">
                   <button
-                    class="krate-button krate-button-secondary krate-button-sm"
+                    class="segment"
                     type="button"
-                    aria-pressed={trainerForm().mode === "timing" ? "true" : "false"}
+                    data-active={trainerForm().mode === "timing" ? "true" : "false"}
                     onClick={() => update({ mode: "timing" })}
                   >
                     My timing
                   </button>
                   <button
-                    class="krate-button krate-button-secondary krate-button-sm"
+                    class="segment"
                     type="button"
-                    aria-pressed={trainerForm().mode === "chart" ? "true" : "false"}
+                    data-active={trainerForm().mode === "chart" ? "true" : "false"}
                     onClick={() => update({ mode: "chart" })}
                   >
                     A chart
@@ -822,6 +822,7 @@ export default function TrainerPage() {
                     type="button"
                     onClick={clearHistory}
                   >
+                    <Icon name="lucide:trash-2" />
                     Clear
                   </button>
                 </div>

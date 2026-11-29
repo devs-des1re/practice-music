@@ -20,6 +20,7 @@ import { describeProgram, type RuleSummary } from "../../lib/rule-describe";
 import { checkMerged, newPart, type Proposal, type Snapshot } from "../../lib/rule-merge";
 import { showToast, toastLine } from "../../lib/toast";
 import { openSettings } from "../../lib/go";
+import { Toggle } from "../ui/toggle";
 
 const TRIES = 3;
 const TURNS = 10;
@@ -259,14 +260,12 @@ export function RuleWriter() {
             }
           }}
         />
-        <label class="trainer-skip">
-          <input
-            type="checkbox"
-            checked={shareRules()}
-            onChange={(e: Event) => setShareRules((e.target as HTMLInputElement).checked)}
-          />
-          Let it see and change my current rules
-        </label>
+        <Toggle
+          id="ai-share-rules"
+          label="Let it see and change my current rules"
+          checked={shareRules()}
+          onChange={(on) => setShareRules(on)}
+        />
         <div class="writer-row writer-actions" data-busy={aiBusy() ? "true" : "false"}>
           <button class="krate-button krate-button-primary krate-button-sm writer-write" type="button" onClick={write}>
             <Icon name="lucide:sparkles" />

@@ -35,6 +35,7 @@ import { subscribePrefs } from "../../lib/prefs";
 import type { AudioState, MixerBoard, MixerMaster, MixerStrip, SceneInfo, SceneStatus } from "../../lib/types";
 import { toastLine } from "../../lib/toast";
 import { openSettings } from "../../lib/go";
+import { Toggle } from "../ui/toggle";
 
 const emptyMaster: MixerMaster = {
   main: 0,
@@ -1198,16 +1199,12 @@ export function MixerPanel() {
 
           <div class="inspector-body" showIf={tab() === "routing"}>
             <Section title="Master limiter" open={isOpen("limiter")} onToggle={() => toggleSection("limiter")}>
-              <label class="check-row">
-                <input
-                  type="checkbox"
-                  checked={board().master.limiter}
-                  onChange={(e: Event) =>
-                    patchMaster((m) => ({ ...m, limiter: (e.target as HTMLInputElement).checked }))
-                  }
-                />
-                Limiter on
-              </label>
+              <Toggle
+                id="master-limiter"
+                label="Limiter on"
+                checked={board().master.limiter}
+                onChange={(on) => patchMaster((m) => ({ ...m, limiter: on }))}
+              />
               <ParamRow
                 label="Ceiling"
                 ariaLabel="Limiter ceiling"
@@ -1235,7 +1232,7 @@ export function MixerPanel() {
                 onClick={() => openSettings("audio")}
               >
                 <Icon name="lucide:settings" />
-                Change in Settings
+                Change or measure in Settings
               </button>
             </Section>
 
@@ -1258,14 +1255,6 @@ export function MixerPanel() {
                   <LiveText class="mono" text={latMonitor()} />
                 </div>
               </div>
-              <button
-                class="krate-button krate-button-secondary krate-button-sm"
-                type="button"
-                onClick={() => openSettings("audio")}
-              >
-                <Icon name="lucide:gauge" />
-                Measure latency in Settings
-              </button>
             </Section>
           </div>
         </aside>

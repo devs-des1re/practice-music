@@ -17,14 +17,19 @@ export function Section(props: SectionProps) {
           <span class="section-title">{props.title}</span>
         </button>
         <label class="section-switch" showIf={!!props.onSwitch}>
-          <input
-            type="checkbox"
-            checked={!!props.switchOn}
-            onChange={(e: Event) => {
-              if (props.onSwitch) props.onSwitch((e.target as HTMLInputElement).checked);
-            }}
-          />
           <span>{props.switchLabel || "On"}</span>
+          <span class="toggle">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!!props.switchOn}
+              onChange={(e: Event) => {
+                if (props.onSwitch) props.onSwitch((e.target as HTMLInputElement).checked);
+              }}
+            />
+            <span class="toggle-track" />
+            <span class="toggle-thumb" />
+          </span>
         </label>
       </div>
       <div class="section-body">{props.children}</div>

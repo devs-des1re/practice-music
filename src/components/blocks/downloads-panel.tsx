@@ -223,6 +223,7 @@ export function DownloadsPanel() {
                     type="button"
                     onClick={() => cancelJob(j)}
                   >
+                    <Icon name="lucide:x" />
                     Cancel
                   </button>
                 )}

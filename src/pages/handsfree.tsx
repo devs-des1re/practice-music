@@ -508,10 +508,10 @@ export default function HandsFreePage() {
             <LiveText class="field-hint" text={recordText()} />
           </div>
 
-          <nav class="block-categories" aria-label="Kinds of block">
+          <nav class="segmented block-categories" aria-label="Kinds of block">
             {categoryList().map((category) => (
               <button
-                class="block-category"
+                class="segment block-category"
                 type="button"
                 key={category.id}
                 data-active={chosenCategory() === category.id ? "true" : "false"}
@@ -551,6 +551,7 @@ export default function HandsFreePage() {
                 <div class="test-pad">
                   <Select label="Pad to hit" value={testPad()} options={testPads()} onChange={setTestPad} />
                   <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={hitPad}>
+                    <Icon name="lucide:drum" />
                     Hit it
                   </button>
                 </div>
@@ -567,6 +568,7 @@ export default function HandsFreePage() {
                     type="button"
                     onClick={() => HandsFreeClearLog().catch((e) => fail("could not clear", e))}
                   >
+                    <Icon name="lucide:list-x" />
                     Clear
                   </button>
                 </div>
