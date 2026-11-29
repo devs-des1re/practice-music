@@ -488,6 +488,12 @@ svg {
   color: var(--color-danger);
 }
 
+.krate-button-destructive.krate-button-icon {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .krate-button[data-on="true"] {
   background-color: var(--color-button-strong);
   border-color: var(--color-text-dim);
@@ -940,14 +946,14 @@ input[type="number"].krate-input {
 }
 
 .pm-modal-confirm[data-danger="true"] {
-  background-color: var(--color-danger);
+  background-color: var(--color-danger-soft);
   border-color: var(--color-danger);
-  color: var(--color-solid-ink);
+  color: var(--color-danger);
 }
 
-.pm-modal-confirm[data-danger="true"]:hover {
-  background-color: var(--color-danger-hover);
-  border-color: var(--color-danger-hover);
+.pm-modal-confirm[data-danger="true"]:hover:not(:disabled) {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
   color: var(--color-solid-ink);
 }
 

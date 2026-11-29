@@ -289,7 +289,7 @@ export function ChartEditor() {
         <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={cancel}>
           Cancel
         </button>
-        <button class="krate-button krate-button-default krate-button-sm" type="button" onClick={save}>
+        <button class="krate-button krate-button-primary krate-button-sm" type="button" onClick={save}>
           <Icon name="lucide:save" />
           Save chart
         </button>
@@ -331,7 +331,7 @@ export function ChartEditor() {
           Clear bar
         </button>
         <button
-          class="krate-button krate-button-ghost krate-button-sm"
+          class="krate-button krate-button-destructive krate-button-sm"
           type="button"
           onClick={() => barAction("remove")}
         >

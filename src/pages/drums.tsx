@@ -542,7 +542,7 @@ export default function DrumsPage() {
               Drums
             </h1>
             <div class="actions">
-              <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={restoreAll}>
+              <button class="krate-button krate-button-destructive krate-button-sm" type="button" onClick={restoreAll}>
                 <Icon name="lucide:rotate-ccw" />
                 Reset drum settings
               </button>
@@ -703,7 +703,11 @@ export default function DrumsPage() {
                           onChange={(v) => editDrums((s) => ({ ...s, overheads: Number(v) }))}
                         />
                       </Field>
-                      <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={removeKit}>
+                      <button
+                        class="krate-button krate-button-destructive krate-button-sm"
+                        type="button"
+                        onClick={removeKit}
+                      >
                         <Icon name="lucide:trash-2" />
                         Remove downloaded kit
                       </button>
@@ -892,7 +896,7 @@ export default function DrumsPage() {
                 <header class="panel-head">
                   <h2 class="panel-title">{drumView().padLabel}</h2>
                   <button
-                    class="krate-button krate-button-ghost krate-button-sm"
+                    class="krate-button krate-button-destructive krate-button-sm"
                     type="button"
                     onClick={() => restorePad(drumSelected())}
                   >
@@ -959,7 +963,7 @@ export default function DrumsPage() {
                             {fileName(f)}
                           </span>
                           <button
-                            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+                            class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
                             type="button"
                             aria-label={"Remove " + fileName(f)}
                             data-tip="Take this file off the pad"

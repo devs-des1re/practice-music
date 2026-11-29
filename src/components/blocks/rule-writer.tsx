@@ -402,7 +402,7 @@ export function RuleWriter() {
         </label>
         <LiveText class="field-hint" text={keyNote() ? keyNote() + ". It is not put in backups or logs." : ""} />
         <div class="writer-row">
-          <button class="krate-button krate-button-default krate-button-sm" type="submit">
+          <button class="krate-button krate-button-primary krate-button-sm" type="submit">
             Save
           </button>
           <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={testModel}>
@@ -416,7 +416,7 @@ export function RuleWriter() {
             Close
           </button>
           <button
-            class="krate-button krate-button-ghost krate-button-sm"
+            class="krate-button krate-button-destructive krate-button-sm"
             type="button"
             data-hidden={modelForm().id ? "false" : "true"}
             onClick={removeModel}
@@ -455,7 +455,7 @@ export function RuleWriter() {
           Let it see and change my current rules
         </label>
         <div class="writer-row writer-actions" data-busy={aiBusy() ? "true" : "false"}>
-          <button class="krate-button krate-button-default krate-button-sm writer-write" type="button" onClick={write}>
+          <button class="krate-button krate-button-primary krate-button-sm writer-write" type="button" onClick={write}>
             <Icon name="lucide:sparkles" />
             Write the blocks
           </button>
@@ -498,7 +498,7 @@ export function RuleWriter() {
         </ul>
         <LiveText class="field-warn" text={armedWarning()} />
         <div class="writer-row">
-          <button class="krate-button krate-button-default krate-button-sm writer-add" type="button" onClick={accept}>
+          <button class="krate-button krate-button-primary krate-button-sm writer-add" type="button" onClick={accept}>
             <Icon name="lucide:check" />
             Add to my rules
           </button>

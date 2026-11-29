@@ -820,7 +820,7 @@ export default function SettingsPage() {
                             {f}
                           </span>
                           <button
-                            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+                            class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
                             type="button"
                             aria-label={"Remove " + f}
                             data-tip="Stop watching this folder"

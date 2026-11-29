@@ -700,7 +700,7 @@ export function MetronomeDeck() {
                   <Icon name="lucide:folder-open" />
                 </button>
                 <button
-                  class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+                  class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
                   type="button"
                   aria-label={"Reset " + r.label}
                   data-tip="Back to built-in"
@@ -721,7 +721,7 @@ export function MetronomeDeck() {
               Same sound for all
             </button>
             <button
-              class="krate-button krate-button-secondary krate-button-sm"
+              class="krate-button krate-button-destructive krate-button-sm"
               type="button"
               onClick={() => resetSound("all")}
             >

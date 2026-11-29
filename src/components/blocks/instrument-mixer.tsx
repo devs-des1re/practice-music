@@ -492,7 +492,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             Drums only
           </button>
           <button
-            class="krate-button krate-button-ghost krate-button-sm"
+            class="krate-button krate-button-destructive krate-button-sm"
             type="button"
             data-tip="Every instrument at 0 dB, nothing muted"
             onClick={() => applyMix(flatParts(partNames().length))}
@@ -517,7 +517,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
           </button>
           <span class="instrument-bar-space" />
           <button
-            class="krate-button krate-button-ghost krate-button-sm"
+            class="krate-button krate-button-destructive krate-button-sm"
             type="button"
             disabled={!parts().song.ready}
             onClick={() => void removeParts()}

@@ -811,7 +811,7 @@ export function LibraryPanel() {
             <Icon name="lucide:pencil" />
           </button>
           <button
-            class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+            class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
             type="button"
             aria-label="Delete playlist"
             data-tip="Delete the open playlist"
@@ -850,7 +850,7 @@ export function LibraryPanel() {
               <Icon name="lucide:pencil" />
             </button>
             <button
-              class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+              class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
               type="button"
               aria-label="Delete playlist"
               data-tip="Delete the open playlist"
@@ -1099,7 +1099,7 @@ export function LibraryPanel() {
             Edit
           </button>
           <button
-            class="krate-button krate-button-secondary krate-button-sm"
+            class="krate-button krate-button-destructive krate-button-sm"
             type="button"
             aria-haspopup="menu"
             onClick={(e: MouseEvent) => openBulkMenu(e, removeItems)}

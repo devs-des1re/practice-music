@@ -663,7 +663,7 @@ export function MixerPanel() {
               <Icon name="lucide:lightbulb-off" />
             </button>
             <button
-              class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
+              class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
               type="button"
               aria-label="Reset the mixer"
               data-tip="Reset every channel"

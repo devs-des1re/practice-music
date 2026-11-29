@@ -483,7 +483,7 @@ export default function TrainerPage() {
             <LiveText class="rules-saved" text={stageText()} />
             <span class="rules-space" />
             <button
-              class="krate-button krate-button-default trainer-run"
+              class="krate-button krate-button-primary trainer-run"
               type="button"
               data-command="trainer.toggle"
               data-tip="Start or stop practice"
@@ -579,7 +579,11 @@ export default function TrainerPage() {
                     <Icon name="lucide:pencil" />
                     Edit
                   </button>
-                  <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={deleteChart}>
+                  <button
+                    class="krate-button krate-button-destructive krate-button-sm"
+                    type="button"
+                    onClick={deleteChart}
+                  >
                     <Icon name="lucide:trash-2" />
                     Delete
                   </button>
@@ -842,7 +846,11 @@ export default function TrainerPage() {
               <section class="rules-section">
                 <div class="rules-log-head">
                   <h2 class="setup-title">Earlier practice</h2>
-                  <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={clearHistory}>
+                  <button
+                    class="krate-button krate-button-destructive krate-button-sm"
+                    type="button"
+                    onClick={clearHistory}
+                  >
                     Clear
                   </button>
                 </div>

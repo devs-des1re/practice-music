@@ -292,7 +292,7 @@ export default function PackagesPage() {
                   )}
                   {card.item.canRemove && card.state !== "busy" && (
                     <button
-                      class="krate-button krate-button-ghost krate-button-sm"
+                      class="krate-button krate-button-destructive krate-button-sm"
                       type="button"
                       onClick={() => removePackage(card.item.id)}
                     >
