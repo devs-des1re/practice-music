@@ -18,6 +18,7 @@ use crate::protocol::{ProtoError, event_frame};
 use crate::ring::FrameRing;
 use crate::routing;
 use crate::tape;
+use crate::timeline::Timeline;
 #[cfg(windows)]
 use crate::wasapi_backend::{self, Mode, StartConfig, WasapiStream};
 
@@ -60,6 +61,7 @@ pub struct Shared {
     pub controls: Controls,
     pub params: ParamTable,
     pub meters: Meters,
+    pub timeline: Arc<Timeline>,
     pub capture: OnceLock<Link>,
     pub monitor: OnceLock<Link>,
     pub tape: Arc<FrameRing>,
@@ -90,6 +92,7 @@ impl Shared {
             controls: Controls::new(),
             params: ParamTable::new(),
             meters: Meters::new(),
+            timeline: Arc::default(),
             capture: OnceLock::new(),
             monitor: OnceLock::new(),
             tape: Arc::new(FrameRing::gated(2, rate as usize * tape::SECONDS_BUFFERED)),
@@ -378,6 +381,10 @@ fn start_shared(params: &Params, events: Sender<String>) -> Result<AudioHandle, 
         .build_output_stream::<f32, _, _>(
             config,
             move |data: &mut [f32], info: &OutputCallbackInfo| {
+                let stamps = info.timestamp();
+                cb_shared
+                    .timeline
+                    .set_output_delay(stamps.playback.saturating_duration_since(stamps.callback));
                 let started = dsp.process(&cb_shared, data);
                 let frames = (data.len() / usize::from(channels)) as u32;
                 cb_shared.note_callback(frames);

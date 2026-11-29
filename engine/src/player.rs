@@ -5,6 +5,7 @@ use crate::sounds::builtin_click;
 use crate::parts::MAX_PARTS;
 use crate::stem_mix::{Deck, Stems};
 use crate::stretch::Stretcher;
+use crate::timeline::SongAnchor;
 
 pub enum Command {
     Load(Arc<Vec<f32>>),
@@ -308,6 +309,20 @@ impl PlayerCore {
 
     pub fn set_guide_subdivision(&mut self, subdivision: u32) {
         self.follower.set_subdivision(subdivision);
+    }
+
+    pub fn song_anchor(&self) -> Option<SongAnchor> {
+        if !self.playing || self.track.is_none() || self.count_in.is_some() {
+            return None;
+        }
+        Some(SongAnchor {
+            position: self.estimated_position(),
+            speed: if self.stretched { self.speed } else { 1.0 },
+            loops: self.loops,
+            looping: self
+                .loop_enabled
+                .then_some((self.loop_start as f64, self.loop_end as f64)),
+        })
     }
 
     pub fn guiding(&self) -> bool {

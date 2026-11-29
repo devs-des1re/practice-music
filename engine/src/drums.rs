@@ -1,8 +1,10 @@
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use crate::fx::db_to_lin;
 use crate::midi::Message;
+use crate::timeline::Timeline;
 
 pub const MAX_PADS: usize = 24;
 const VOICES: usize = 64;
@@ -133,6 +135,7 @@ struct HubState {
     config: Option<Arc<Config>>,
     retired_kit: Option<Arc<Kit>>,
     retired_configs: Vec<Arc<Config>>,
+    timeline: Option<Arc<Timeline>>,
 }
 
 const RETIRED: usize = 3;
@@ -143,6 +146,24 @@ pub struct Hub {
 }
 
 impl Hub {
+    pub fn follow(&self, timeline: Arc<Timeline>) {
+        if let Ok(mut state) = self.state.lock() {
+            state.timeline = Some(timeline);
+        }
+    }
+
+    pub fn time_at(&self, when: Instant) -> serde_json::Value {
+        let timeline = self
+            .state
+            .lock()
+            .ok()
+            .and_then(|state| state.timeline.clone());
+        match timeline {
+            Some(timeline) => timeline.describe(when),
+            None => serde_json::json!({ "song": null, "click": null }),
+        }
+    }
+
     pub fn attach(&self, sender: Sender<DrumCommand>, rate: u32) {
         if let Ok(mut state) = self.state.lock() {
             if let Some(config) = &state.config {

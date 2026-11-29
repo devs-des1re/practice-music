@@ -30,6 +30,7 @@ mod split;
 mod stretch;
 mod tape;
 mod tempo;
+mod timeline;
 #[cfg(windows)]
 mod wasapi_backend;
 

@@ -123,8 +123,12 @@ pub fn open(name: &str, hub: Arc<Hub>, events: Sender<String>) -> Result<Link, S
                 let Some(message) = parse(bytes) else {
                     return;
                 };
+                let arrived = Instant::now();
                 hub.send(DrumCommand::Midi(message));
-                if let Some(data) = report.describe(message, Instant::now()) {
+                if let Some(mut data) = report.describe(message, arrived) {
+                    if matches!(message, Message::Hit { .. }) {
+                        data["time"] = hub.time_at(arrived);
+                    }
                     let _ = events.send(event_frame("midi", data));
                 }
             },

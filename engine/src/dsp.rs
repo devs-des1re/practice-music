@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use crate::audio::{Inbox, Shared};
 use crate::click::Renderer;
 use crate::drums::Sampler;
@@ -7,6 +9,7 @@ use crate::mixer::{
 use crate::player::PlayerCore;
 use crate::ring::DriftReader;
 use crate::routing::{MAX_CAPTURE_CHANNELS, add_pair};
+use crate::timeline::Anchor;
 
 pub struct Dsp {
     renderer: Renderer,
@@ -91,6 +94,16 @@ impl Dsp {
         while let Ok(command) = self.inbox.drums.try_recv() {
             self.sampler.apply(command);
         }
+        let written = Instant::now();
+        shared.timeline.publish(
+            Anchor {
+                heard: written + shared.timeline.output_delay(),
+                rate: self.rate,
+                song: self.player.song_anchor(),
+                click: self.renderer.anchor().filter(|_| !self.player.guiding()),
+            },
+            written,
+        );
         data.fill(0.0);
         let channels = self.channels;
         let total = data.len() / channels;
@@ -337,6 +350,32 @@ mod tests {
             peak(&muted[4800 * 2..]) < 1e-6,
             "the click fader still applies"
         );
+    }
+
+    #[test]
+    fn each_block_records_where_the_song_and_click_are_when_it_is_heard() {
+        let (mut dsp, shared) = rig(2);
+        shared
+            .timeline
+            .set_output_delay(std::time::Duration::from_millis(10));
+        shared.controls.set_bpm(120.0);
+        shared.controls.set_running(true);
+        let track: Vec<f32> = vec![0.1; 48_000 * 4];
+        shared
+            .player_tx
+            .send(Command::Load(Arc::new(track)))
+            .unwrap();
+        shared.player_tx.send(Command::Play).unwrap();
+        run(&mut dsp, &shared, 48_000, 2);
+        let before = std::time::Instant::now();
+        let heard = before + std::time::Duration::from_millis(10);
+        run(&mut dsp, &shared, 480, 2);
+        let time = shared.timeline.describe(heard);
+        let beat = time["click"]["beat"].as_f64().unwrap();
+        assert!((beat - 2.0).abs() < 0.02, "beat {beat}");
+        let ms = time["song"]["ms"].as_f64().unwrap();
+        assert!((ms - 1000.0).abs() < 10.0, "ms {ms}");
+        assert_eq!(time["click"]["msPerBeat"], 500.0);
     }
 
     #[test]

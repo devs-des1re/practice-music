@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use crate::guide::{Cue, MAX_CUES};
 use crate::sounds::{self, ROLE_ACCENT, ROLE_BEAT, ROLE_POLY, ROLE_SUB, ROLES};
+use crate::timeline::ClickAnchor;
 
 pub const MIN_BPM: f64 = 20.0;
 pub const MAX_BPM: f64 = 400.0;
@@ -277,6 +278,7 @@ pub struct Renderer {
     next_beat: f64,
     next_beat_frame: u64,
     beat_index: u64,
+    beat_length: f64,
     bar_start: f64,
     bar_length: f64,
     poly_next: u32,
@@ -316,6 +318,7 @@ impl Renderer {
             next_beat: 0.0,
             next_beat_frame: 0,
             beat_index: 0,
+            beat_length: 0.0,
             bar_start: 0.0,
             bar_length: 0.0,
             poly_next: 0,
@@ -404,6 +407,7 @@ impl Renderer {
     pub fn start(&mut self) {
         self.running = true;
         self.beat_index = 0;
+        self.beat_length = self.frames_per_beat();
         self.next_beat = self.clock as f64;
         self.next_beat_frame = self.clock;
         self.ev_head = 0;
@@ -456,6 +460,18 @@ impl Renderer {
 
     pub fn trigger_now(&mut self, id: u64) {
         self.pending_trigger = Some(id);
+    }
+
+    pub fn anchor(&self) -> Option<ClickAnchor> {
+        if !self.running || self.beat_length <= 0.0 {
+            return None;
+        }
+        let ahead = (self.next_beat - self.clock as f64) / self.beat_length;
+        Some(ClickAnchor {
+            beat: self.beat_index as f64 - ahead,
+            frames_per_beat: self.beat_length,
+            beats_per_bar: self.beats_per_bar,
+        })
     }
 
     pub fn beat_counter(&self) -> u64 {
@@ -588,6 +604,7 @@ impl Renderer {
         }
         self.events[self.ev_head..self.ev_len].sort_by_key(|e| e.frame);
         self.beat_index += 1;
+        self.beat_length = fpb;
         self.next_beat += fpb;
         self.next_beat_frame = self.next_beat.round() as u64;
     }

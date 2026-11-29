@@ -5,11 +5,35 @@ import (
 	"encoding/json"
 )
 
+type SongTime struct {
+	Ms    float64 `json:"ms"`
+	Speed float64 `json:"speed"`
+	Loops int64   `json:"loops"`
+}
+
+type ClickTime struct {
+	Beat        float64 `json:"beat"`
+	MsPerBeat   float64 `json:"msPerBeat"`
+	BeatsPerBar int     `json:"beatsPerBar"`
+}
+
+type Timing struct {
+	Song  *SongTime  `json:"song"`
+	Click *ClickTime `json:"click"`
+}
+
 type MidiFrame struct {
 	Seq   uint64 `json:"seq"`
 	Kind  string `json:"kind"`
 	Note  int    `json:"note"`
 	Value int    `json:"value"`
+	Time  Timing `json:"time"`
+}
+
+func (s *Supervisor) Timeline(ctx context.Context) (Timing, error) {
+	var out Timing
+	err := s.Call(ctx, "timeline", nil, &out)
+	return out, err
 }
 
 type MidiPorts struct {

@@ -382,6 +382,10 @@ fn render_loop(
             continue;
         }
         let queued = buffer_frames - frames;
+        let delay_ns = queued as f64 / f64::from(rate) * 1e9 + stream_latency_ns;
+        shared
+            .timeline
+            .set_output_delay(Duration::from_nanos(delay_ns.max(0.0) as u64));
         let started = dsp.process(&shared, &mut scratch[..frames * channels]);
         encoding.convert(&scratch[..frames * channels], &mut bytes[..frames * block]);
         if render

@@ -256,6 +256,8 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
         }
         "record_stop" => require_greeted(session).and_then(|_| record_api::stop(session)),
         "midi_ports" => require_greeted(session).and_then(|_| midi_api::ports(session)),
+        "timeline" => require_greeted(session)
+            .map(|_| session.drums.time_at(std::time::Instant::now())),
         "midi_open" => {
             require_greeted(session).and_then(|_| midi_api::open(session, &request.params))
         }
@@ -335,6 +337,7 @@ fn audio_start(session: &mut Session, params: &Value) -> Result<Value, ProtoErro
     session
         .drums
         .attach(handle.shared.drum_tx.clone(), handle.shared.rate);
+    session.drums.follow(Arc::clone(&handle.shared.timeline));
     session.audio = Some(handle);
     Ok(info)
 }
