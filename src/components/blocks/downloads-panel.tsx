@@ -14,7 +14,6 @@ import {
   ToolsInfo,
 } from "../../../api/downloads.go";
 import { FoldButton } from "../ui/fold-button";
-import { Notice } from "../ui/notice";
 import { StatusDot } from "../ui/status-dot";
 import { jobTone } from "../../lib/format";
 import { askConfirm, askForm } from "../../lib/modal";
@@ -22,6 +21,8 @@ import { currentPrefs } from "../../lib/prefs";
 import { DOWNLOAD_CHOICES, downloadDefault } from "../../lib/prefs-model";
 import { handleError, logFailure } from "../../lib/service";
 import type { Job, ToolsState } from "../../lib/types";
+import { toastLine, toastState } from "../../lib/toast";
+import { LiveText } from "../ui/live-text";
 
 const CHOICE_KEY = "pm.download.choice";
 
@@ -42,19 +43,34 @@ const emptyTools: ToolsState = {
   libraryDir: "",
 };
 
+function toolNeedText(state: ToolsState): string {
+  if (state.ytDlp.source === "missing") return "Downloading needs yt-dlp, which is not installed.";
+  if (!state.ffmpeg) return "MP3 conversion and video merging need ffmpeg, which was not found.";
+  if (!state.deno) return "Some YouTube downloads may fail without Deno.";
+  return "";
+}
+
 export function DownloadsPanel() {
   const [jobs, setJobs] = createSignal<Job[]>([]);
   const [tools, setTools] = createSignal<ToolsState>(emptyTools);
-  const [error, setError] = createSignal("");
-  const [info, setInfo] = createSignal("");
+  const [toolNeed, setToolNeed] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Downloads", "downloads-error", text);
+  const setInfo = (text: string) => toastLine("success", "Downloads", "downloads-note", text);
 
   createEffect(() => {
     const next = DownloadList();
     if (next) setJobs(next);
   });
   createEffect(() => {
+    setToolNeed(toolNeedText(tools()));
+  });
+  createEffect(() => {
     const next = ToolsInfo();
     if (next) setTools(next);
+  });
+
+  createEffect(() => {
+    toastState("ytdlp", "error", "yt-dlp", ytError());
   });
 
   onMount(() => {
@@ -182,36 +198,12 @@ export function DownloadsPanel() {
         </div>
       </header>
 
-      <div class="panel-notices">
-        <div showIf={!!error()}>
-          <Notice tone="bad" text={error()} />
-        </div>
-        <div showIf={!!info() && !error()}>
-          <Notice tone="ok" text={info()} />
-        </div>
-        <div showIf={tools().ytDlp.source === "missing"}>
-          <Notice
-            tone="warn"
-            title="yt-dlp is not installed"
-            text="Install it below. The release is checked against its SHA-256 before use."
-          />
-        </div>
-        <div showIf={!tools().ffmpeg}>
-          <Notice tone="warn" title="ffmpeg was not found" text="MP3 conversion and video merging need ffmpeg." />
-        </div>
-        <div showIf={!!tools().ffmpeg && !tools().deno}>
-          <Notice
-            tone="warn"
-            title="Deno is not installed"
-            text="YouTube needs it before yt-dlp can download. Some YouTube downloads may fail without it."
-          />
-        </div>
-        <div class="detail-actions" showIf={!tools().ffmpeg || !tools().deno}>
-          <Link class="krate-button krate-button-secondary krate-button-sm" href="/packages">
-            <Icon name="lucide:package" />
-            Open Packages
-          </Link>
-        </div>
+      <div class="dl-needs" data-hidden={toolNeed() ? "false" : "true"}>
+        <LiveText class="field-hint" text={toolNeed()} />
+        <Link class="krate-button krate-button-secondary krate-button-sm" href="/packages">
+          <Icon name="lucide:package" />
+          Open Packages
+        </Link>
       </div>
 
       <div class="dl-body">
@@ -296,9 +288,6 @@ export function DownloadsPanel() {
             <span class="kv-value mono" title={libDir()}>
               {libDir()}
             </span>
-          </div>
-          <div showIf={!!ytError()}>
-            <Notice tone="bad" title="yt-dlp" text={ytError()} />
           </div>
           <div class="detail-actions">
             <button

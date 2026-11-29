@@ -22,7 +22,6 @@ import {
 import { Waveform } from "./waveform";
 import { FoldButton } from "../ui/fold-button";
 import { Select } from "../ui/select";
-import { Notice } from "../ui/notice";
 import { LiveText } from "../ui/live-text";
 import { NumberInput } from "../ui/number-input";
 import { askConfirm, askForm, askText } from "../../lib/modal";
@@ -36,6 +35,7 @@ import { neighbour } from "../../lib/queue";
 import { pressedCommand } from "../../lib/keymap";
 import { handleError, logFailure } from "../../lib/service";
 import type { PlayerState, Section } from "../../lib/types";
+import { say, toastLine } from "../../lib/toast";
 
 const SNAPS = [
   { value: "beat", label: "Snap to beats" },
@@ -60,8 +60,8 @@ export interface PlayerDeckProps {
 export function PlayerDeck(props: PlayerDeckProps) {
   const [st, setSt] = createSignal<PlayerState>(emptyPlayer);
   const [peaks, setPeaks] = createSignal<number[]>([]);
-  const [error, setError] = createSignal("");
-  const [info, setInfo] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Player", "player-error", text);
+  const setInfo = (text: string) => toastLine("success", "Player", "player-note", text);
   const [snap, setSnap] = createSignal<SnapMode>("beat");
   const [gridText, setGridText] = createSignal("No beat grid yet");
   const [showGrid, setShowGrid] = createSignal(true);
@@ -208,7 +208,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
     if (!st().loaded) return;
     const id = neighbour(st().songId, 1);
     if (!id) {
-      setInfo("That is the last song in the list.");
+      say("info", "Player", "That is the last song in the list.", "player-note");
       return;
     }
     setInfo("");
@@ -693,15 +693,6 @@ export function PlayerDeck(props: PlayerDeckProps) {
         </div>
         <FoldButton />
       </header>
-
-      <div class="panel-notices" showIf={!!error() || !!info()}>
-        <div showIf={!!error()}>
-          <Notice tone="bad" text={error()} />
-        </div>
-        <div showIf={!!info() && !error()}>
-          <Notice tone="ok" text={info()} />
-        </div>
-      </div>
 
       <div class="timeline-bar">
         <div class="tp-song">

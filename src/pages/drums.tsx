@@ -18,18 +18,16 @@ import { AudioStream } from "../../api/audio.go";
 import { GetMixer, SetMixerStrip } from "../../api/session.go";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { pressedCommand } from "../lib/keymap";
-import { ServiceNotice } from "../components/blocks/service-notice";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { Panel, PanelHead, PanelBody } from "../components/ui/panel";
 import { Field } from "../components/ui/field";
 import { Select } from "../components/ui/select";
 import { Toggle } from "../components/ui/toggle";
-import { Notice } from "../components/ui/notice";
 import { StatusDot } from "../components/ui/status-dot";
 import { LiveText } from "../components/ui/live-text";
 import { ParamRow } from "../components/ui/param-row";
@@ -67,6 +65,7 @@ import {
   type HitLine,
 } from "../lib/drums-model";
 import type { DrumInfo, DrumSettings, DrumState, MidiFrame, MixerStrip } from "../lib/types";
+import { closeToast, toastLine, toastState, type ToastAction } from "../lib/toast";
 
 const DRUM_STRIP = 6;
 const HIT_LINES = 8;
@@ -228,6 +227,38 @@ export default function DrumsPage() {
     setDrumInfo(found);
     setDrumDraft(drumCopy(found.settings));
     setDrumStrips((await GetMixer()).strips);
+  }
+
+  createEffect(() => {
+    toastLine("error", "Drums", "drum-error", drumError());
+  });
+  createEffect(() => {
+    toastState("drum-settings", "warning", "Drum settings", drumInfo()?.notice || "");
+  });
+  createEffect(() => {
+    toastState("drum-kit", "error", "Drum kit", drumStatus().kit.error || "");
+  });
+  createEffect(() => {
+    toastState("drum-load", "warning", "Drum sounds", drumStatus().load.error || "");
+  });
+  createEffect(() => {
+    const view = drumView();
+    toastState("drum-silent", "warning", "Your drums are silent", view.silent, silentActions(view.silentFix));
+  });
+  createEffect(() => {
+    const twice = [{ id: "listen", label: "Turn Listen off", keepOpen: true, run: () => stopListening() }];
+    toastState("drum-listen", "warning", "You hear your drums twice", drumView().banner, twice);
+  });
+  onCleanup(() => {
+    for (const key of ["drum-settings", "drum-kit", "drum-load", "drum-silent", "drum-listen"]) closeToast(key);
+  });
+
+  function silentActions(fix: string): ToastAction[] {
+    const button = (label: string, run: () => void) => [{ id: fix, label, main: true, keepOpen: true, run }];
+    if (fix === "choose") return button("Use MuldjordKit", () => editDrums((s) => ({ ...s, kit: "muldjord" })));
+    if (fix === "download") return button("Download MuldjordKit", () => void downloadKit());
+    if (fix === "enable") return button("Switch drum sounds on", () => editDrums((s) => ({ ...s, enabled: true })));
+    return [];
   }
 
   onMount(() => {
@@ -528,12 +559,11 @@ export default function DrumsPage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="drums" />
       <Topbar />
-      <ServiceNotice />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page drum-page">
           <header class="page-head">
@@ -548,51 +578,6 @@ export default function DrumsPage() {
               </button>
             </div>
           </header>
-
-          <div showIf={!!drumInfo()?.notice}>
-            <Notice tone="warn" title="Drum settings" text={drumInfo()?.notice || ""} />
-          </div>
-          <div showIf={!!drumError()}>
-            <Notice tone="bad" text={drumError()} />
-          </div>
-          <div class="drum-banner" showIf={!!drumView().silent}>
-            <Notice tone="warn" title="Your drums are silent" text={drumView().silent} />
-            <button
-              class="krate-button krate-button-primary krate-button-sm"
-              type="button"
-              showIf={drumView().silentFix === "choose"}
-              onClick={() => editDrums((s) => ({ ...s, kit: "muldjord" }))}
-            >
-              <Icon name="lucide:drum" />
-              Use MuldjordKit
-            </button>
-            <button
-              class="krate-button krate-button-primary krate-button-sm"
-              type="button"
-              showIf={drumView().silentFix === "download"}
-              onClick={downloadKit}
-            >
-              <Icon name="lucide:download" />
-              Download MuldjordKit
-            </button>
-            <button
-              class="krate-button krate-button-primary krate-button-sm"
-              type="button"
-              showIf={drumView().silentFix === "enable"}
-              onClick={() => editDrums((s) => ({ ...s, enabled: true }))}
-            >
-              <Icon name="lucide:power" />
-              Switch drum sounds on
-            </button>
-          </div>
-
-          <div class="drum-banner" showIf={!!drumView().banner}>
-            <Notice tone="warn" text={drumView().banner} />
-            <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={stopListening}>
-              <Icon name="lucide:volume-x" />
-              Turn Listen off
-            </button>
-          </div>
 
           <p class="empty" showIf={!drumDraft() && !drumError()}>
             Loading drum settings
@@ -679,9 +664,6 @@ export default function DrumsPage() {
                         Cancel
                       </button>
                     </div>
-                    <div showIf={!!drumStatus().kit.error}>
-                      <Notice tone="bad" text={drumStatus().kit.error} />
-                    </div>
                     <div class="drum-kit-box" showIf={drumStatus().kit.installed && !drumStatus().kit.phase}>
                       <Field label="Room microphones" htmlFor="drum-room" hint="More sounds bigger and further away.">
                         <Select
@@ -723,9 +705,6 @@ export default function DrumsPage() {
                     showIf={drumStatus().load.state === "loading"}
                     value={drumView().loadPercent}
                   />
-                  <div showIf={!!drumStatus().load.error}>
-                    <Notice tone="warn" text={drumStatus().load.error} />
-                  </div>
 
                   <LevelRow
                     id="drum-level-db"
@@ -822,7 +801,7 @@ export default function DrumsPage() {
                 <PanelHead title="Pads" />
                 <PanelBody>
                   <div class="drum-learn" showIf={!!drumLearning()}>
-                    <Notice tone="info" text={drumView().learn} />
+                    <LiveText class="field-hint" text={drumView().learn} />
                     <button
                       class="krate-button krate-button-secondary krate-button-sm"
                       type="button"

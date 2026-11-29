@@ -1,5 +1,6 @@
 import { onMount } from "@krate/runtime";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { logFailure } from "../lib/service";
 
 export default function PageError(props: { error?: Error; reset?: () => void }) {
@@ -22,6 +23,7 @@ export default function PageError(props: { error?: Error; reset?: () => void }) 
         </a>
       </div>
       <CrashHost />
+      <ToastHost />
     </section>
   );
 }

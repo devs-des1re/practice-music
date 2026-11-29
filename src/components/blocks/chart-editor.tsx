@@ -26,6 +26,7 @@ import {
 } from "../../lib/chart-edit";
 import { drawGrid, readColors, surfaceOf } from "../../lib/lane-draw";
 import type { LaneInfo } from "../../lib/trainer-view";
+import { toastLine } from "../../lib/toast";
 
 interface Draft {
   chart: ChartData | null;
@@ -45,7 +46,7 @@ export function ChartEditor() {
   const [draftGrid, setDraftGrid] = createSignal("4");
   const [barLabel, setBarLabel] = createSignal("");
   const [offText, setOffText] = createSignal("");
-  const [editorError, setEditorError] = createSignal("");
+  const setEditorError = (text: string) => toastLine("error", "Chart editor", "chart-error", text);
   const draft: Draft = {
     chart: null,
     saved: "",
@@ -351,7 +352,6 @@ export function ChartEditor() {
         arrows and Space.
       </p>
       <LiveText class="field-warn" text={offText()} />
-      <LiveText class="chart-error" text={editorError()} />
     </div>
   );
 }

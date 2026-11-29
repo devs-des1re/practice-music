@@ -8,13 +8,11 @@ import { Panel, PanelHead, PanelBody } from "../components/ui/panel";
 import { Field } from "../components/ui/field";
 import { Select } from "../components/ui/select";
 import { Toggle } from "../components/ui/toggle";
-import { Notice } from "../components/ui/notice";
 import { Readout } from "../components/ui/readout";
 import { StatusDot } from "../components/ui/status-dot";
 import { LiveText } from "../components/ui/live-text";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { UpdateCheck } from "../components/blocks/update-settings";
 import { CheckForUpdate } from "../../api/updates.go";
 import { pressedCommand } from "../lib/keymap";
@@ -31,8 +29,10 @@ import { logFailure } from "../lib/service";
 import { askConfirm } from "../lib/modal";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
+import { closeToast, toastLine, toastState } from "../lib/toast";
 
 interface LowDevice {
   id: string;
@@ -105,7 +105,7 @@ export default function SettingsPage() {
   const [engine, setEngine] = createSignal<EngineStatus>(emptyEngine);
   const [deviceList, setDeviceList] = createSignal<DeviceList>(emptyDevices);
   const [devicesLoaded, setDevicesLoaded] = createSignal(false);
-  const [devicesError, setDevicesError] = createSignal("");
+  const setDevicesError = (text: string) => toastLine("warning", "Device list unavailable", "settings-devices", text);
   const [devicesLoading, setDevicesLoading] = createSignal(false);
   createEffect(() => {
     const next = Engine();
@@ -128,15 +128,15 @@ export default function SettingsPage() {
   });
   const [lowDevices, setLowDevices] = createSignal<LowDevice[]>([]);
   const [draft, setDraft] = createSignal<AppSettings | null>(null);
-  const [notice, setNotice] = createSignal("");
+  const setNotice = (text: string) => toastLine("warning", "Settings were reset", "settings-reset", text);
   const [error, setError] = createSignal("");
   const [section, setSection] = createSignal("audio");
   const [stateText, setStateText] = createSignal("Connecting");
   createEffect(() => {
     setStateText(stateLabel(engine().state));
   });
-  const [transferInfo, setTransferInfo] = createSignal("");
-  const [transferNotes, setTransferNotes] = createSignal("");
+  const setTransferInfo = (text: string) => toastLine("success", "Backup", "backup-result", text);
+  const setTransferNotes = (text: string) => toastLine("warning", "Check these", "backup-notes", text);
   const [savedLog, setSavedLog] = createSignal("");
   const [savedLogAbout, setSavedLogAbout] = createSignal("");
   const [savedLogStatus, setSavedLogStatus] = createSignal("");
@@ -194,6 +194,20 @@ export default function SettingsPage() {
     show(doc.settings);
     setNotice(doc.notice);
   }
+
+  createEffect(() => {
+    toastLine("error", "Settings", "settings-error", error());
+  });
+  createEffect(() => {
+    const stopped = !!draft() && engine().state !== "running";
+    toastState(
+      "settings-engine",
+      "warning",
+      "The audio engine is not running",
+      stopped ? "Device lists fill in once it is up, and saved choices are kept." : "",
+    );
+  });
+  onCleanup(() => closeToast("settings-engine"));
 
   onMount(() => {
     reload().catch((e) => {
@@ -466,11 +480,11 @@ export default function SettingsPage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="settings" />
       <Topbar />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page settings-page">
           <header class="page-head">
@@ -485,22 +499,6 @@ export default function SettingsPage() {
               </Link>
             </div>
           </header>
-
-          <div showIf={!!notice()}>
-            <Notice tone="warn" title="Settings were reset" text={notice()} />
-          </div>
-          <div showIf={!!error()}>
-            <Notice tone="bad" text={error()} />
-          </div>
-          <div showIf={!!devicesError()}>
-            <Notice tone="warn" title="Device list unavailable" text={devicesError()} />
-          </div>
-          <div showIf={engine().state !== "running"}>
-            <Notice
-              tone="warn"
-              text="The audio engine is not running. Device lists fill in once it is up, and saved choices are kept."
-            />
-          </div>
 
           <p class="empty" showIf={!draft() && !error()}>
             Loading settings
@@ -753,12 +751,8 @@ export default function SettingsPage() {
                       <Readout label="Process" value={engine().pid ? String(engine().pid) : "-"} />
                       <Readout label="Restarts" value={String(engine().restarts || 0)} />
                     </div>
-                    <div showIf={!!engine().lastError}>
-                      <Notice
-                        tone={engine().state === "failed" ? "bad" : "warn"}
-                        title="Last engine error"
-                        text={engine().lastError || ""}
-                      />
+                    <div class="engine-problem" data-hidden={engine().lastError ? "false" : "true"}>
+                      <LiveText class="field-warn" text={"Last engine error: " + (engine().lastError || "")} />
                     </div>
                   </div>
                   <div class="scroll" showIf={devicesLoaded() && deviceList().devices.length > 0}>
@@ -1164,12 +1158,6 @@ export default function SettingsPage() {
                         <Icon name="lucide:rotate-ccw" />
                         Reset preferences
                       </button>
-                    </div>
-                    <div showIf={!!transferInfo()}>
-                      <Notice tone="ok" text={transferInfo()} />
-                    </div>
-                    <div showIf={!!transferNotes()}>
-                      <Notice tone="warn" title="Check these" text={transferNotes()} />
                     </div>
                   </PanelBody>
                 </Panel>

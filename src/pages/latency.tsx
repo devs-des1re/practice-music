@@ -1,7 +1,6 @@
 import { createSignal, createEffect, createMemo, onMount, onCleanup } from "@krate/runtime";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { pressedCommand } from "../lib/keymap";
 import { Devices, GetSettings, SaveSettings } from "../../api/host.go";
 import {
@@ -21,16 +20,17 @@ import { Field } from "../components/ui/field";
 import { Select } from "../components/ui/select";
 import { Readout } from "../components/ui/readout";
 import { RunGlyph } from "../components/ui/glyphs";
-import { Notice } from "../components/ui/notice";
 import { emptyDevices } from "../lib/devices";
 import { formatMs } from "../lib/format";
 import type { AudioState, DeviceList, LatencyState, LoopbackResult } from "../lib/types";
 import { NumberInput } from "../components/ui/number-input";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { logFailure } from "../lib/service";
+import { closeToast, toastLine, toastState } from "../lib/toast";
 
 const emptyAudio: AudioState = {
   running: false,
@@ -104,7 +104,7 @@ export default function LatencyPage() {
   const [snap, setSnap] = createSignal<LatencyState>(emptyLatency);
   const [offset, setOffset] = createSignal(0);
   const [uiError, setUiError] = createSignal(-1);
-  const [error, setError] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Latency", "latency-error", text);
   const [busy, setBusy] = createSignal(false);
   const [batch, setBatch] = createSignal(false);
   const [bpm, setBpm] = createSignal(120);
@@ -167,6 +167,17 @@ export default function LatencyPage() {
       setError(describe(e));
     }
   }
+
+  createEffect(() => {
+    toastState("latency-audio", "error", "Audio output problem", audio().error || "");
+  });
+  createEffect(() => {
+    toastState("latency-mode", "warning", "Output mode changed", audio().notice || "");
+  });
+  onCleanup(() => {
+    closeToast("latency-audio");
+    closeToast("latency-mode");
+  });
 
   onMount(() => {
     GetSettings()
@@ -300,8 +311,6 @@ export default function LatencyPage() {
     audio().periodMs ? audio().periodMs.toFixed(2) + " ms (" + audio().periodFrames + " frames)" : "-",
   );
   const lateText = createMemo(() => String(lateWakes()));
-  const notice = createMemo(() => audio().notice || "");
-  const audioError = createMemo(() => audio().error || "");
   const loopSummary = createMemo(() => {
     const r = loop();
     if (!r) return "";
@@ -330,11 +339,11 @@ export default function LatencyPage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ShortcutsHost scope="latency" />
       <ContextHost />
       <TooltipHost />
       <Topbar />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page latency-page">
           <header class="page-head">
@@ -349,17 +358,6 @@ export default function LatencyPage() {
               </button>
             </div>
           </header>
-
-          <div showIf={!!error()}>
-            <Notice tone="bad" text={error()} />
-          </div>
-          <div showIf={!!audioError()}>
-            <Notice tone="bad" title="Audio output problem" text={audioError()} />
-          </div>
-
-          <div showIf={!!notice()}>
-            <Notice tone="warn" title="Output mode changed" text={notice()} />
-          </div>
 
           <div class="fill latency-ws">
             <div class="col scroll-col">

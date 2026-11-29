@@ -13,15 +13,14 @@ import {
 } from "../../api/rules.go";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { LiveText } from "../components/ui/live-text";
 import { RuleWriter } from "../components/blocks/rule-writer";
 import { Select } from "../components/ui/select";
-import { Notice } from "../components/ui/notice";
 import { KEYMAP } from "../lib/keymap";
 import { describeError } from "../lib/errors";
 import { logFailure } from "../lib/service";
@@ -31,6 +30,7 @@ import { createWorkspace, loadBlockly, registerBlocks } from "../lib/blockly-set
 import { compileWorkspace, type Compiled, type WorkspaceState } from "../lib/rule-compile";
 import { exampleRule, recordedRule } from "../lib/rule-build";
 import { highlightedBlocks, simulationLines, traceText, type TraceShape } from "../lib/rule-keys";
+import { say, toastLine, toastState } from "../lib/toast";
 
 const SAVE_DELAY_MS = 600;
 
@@ -74,8 +74,8 @@ export default function HandsFreePage() {
   const [ruleRows, setRuleRows] = createSignal<RuleRow[]>([]);
   const [logText, setLogText] = createSignal("");
   const [saveText, setSaveText] = createSignal("Loading the editor");
-  const [problemText, setProblemText] = createSignal("");
-  const [pageError, setPageError] = createSignal("");
+  const setProblemText = (text: string) => toastState("rules-problems", "warning", "Fix these", text);
+  const setPageError = (text: string) => toastLine("error", "Hands-free", "rules-error", text);
   const [recordingNow, setRecordingNow] = createSignal(false);
   const [recordText, setRecordText] = createSignal("");
   const [tryText, setTryText] = createSignal("");
@@ -241,15 +241,16 @@ export default function HandsFreePage() {
       const take = await HandsFreeRecord(false);
       setRecordingNow(false);
       if (!take.pattern) {
-        setRecordText("No hits were heard, so nothing was added.");
+        setRecordText("");
+        say("warning", "Hands-free", "No hits were heard, so nothing was added.", "rules-record");
         return;
       }
       editor.take = take.hits;
       const count = editor.workspace.getBlocksByType("rule", false).length + 1;
       append(recordedRule(JSON.parse(take.pattern), count, nextFreeY(), newId));
-      setRecordText(
-        "Added a rule from " + take.hits.length + " hits. Loosen or tighten each step, then choose what it does.",
-      );
+      setRecordText("");
+      const added = "Added a rule from " + take.hits.length + " hits. ";
+      say("success", "Hands-free", added + "Loosen or tighten each step, then choose what it does.", "rules-record");
     } catch (e) {
       fail("recording a pattern failed", e);
     }
@@ -429,11 +430,11 @@ export default function HandsFreePage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="handsfree" />
       <Topbar />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page rules-page">
           <header class="rules-bar">
@@ -480,16 +481,8 @@ export default function HandsFreePage() {
             </button>
           </header>
 
-          <div class="rules-notices" data-hidden={pageError() || problemText() || recordText() ? "false" : "true"}>
-            <div showIf={!!pageError()}>
-              <Notice tone="bad" text={pageError()} />
-            </div>
-            <div showIf={!!problemText()}>
-              <Notice tone="warn" title="Fix these" text={problemText()} />
-            </div>
-            <div showIf={!!recordText()}>
-              <Notice tone="info" text={recordText()} />
-            </div>
+          <div class="rules-recording" data-hidden={recordText() ? "false" : "true"} role="status">
+            <LiveText class="field-hint" text={recordText()} />
           </div>
 
           <nav class="block-categories" aria-label="Kinds of block">

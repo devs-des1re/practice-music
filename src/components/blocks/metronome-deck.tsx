@@ -16,7 +16,6 @@ import { Field } from "../ui/field";
 import { FoldButton } from "../ui/fold-button";
 import { Select } from "../ui/select";
 import { RunGlyph } from "../ui/glyphs";
-import { Notice } from "../ui/notice";
 import { LiveText } from "../ui/live-text";
 import { NumberInput } from "../ui/number-input";
 import { askConfirm, askForm } from "../../lib/modal";
@@ -28,6 +27,7 @@ import { SUBDIVISIONS, accentLabel, barCaption, cleanBpm, cycleAccent, polyLabel
 import { pressedCommand } from "../../lib/keymap";
 import { handleError, onRefresh, startAudioForUser, logFailure } from "../../lib/service";
 import type { AudioState, MetronomeSetup } from "../../lib/types";
+import { toastLine } from "../../lib/toast";
 
 const emptyCfg: MetronomeSetup = {
   bpm: 120,
@@ -87,7 +87,7 @@ export function MetronomeDeck() {
   const [cfg, setCfg] = createSignal<MetronomeSetup>(emptyCfg);
   const [audio, setAudio] = createSignal<AudioState>(emptyAudio);
   const [shown, setShown] = createSignal({ beat: -1, bar: 0, level: 2, silent: false });
-  const [error, setError] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Metronome", "metronome-error", text);
   const [bpmText, setBpmText] = createSignal("120");
   const [volumeShown, setVolumeShown] = createSignal(50);
   const [subShown, setSubShown] = createSignal(55);
@@ -438,12 +438,6 @@ export function MetronomeDeck() {
           <FoldButton />
         </div>
       </header>
-
-      <div class="panel-notices" showIf={!!error()}>
-        <div>
-          <Notice tone="bad" text={error()} />
-        </div>
-      </div>
 
       <div class="metro-body" showIf={view() === "play"}>
         <div class="metro-top">

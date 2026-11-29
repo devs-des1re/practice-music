@@ -69,6 +69,8 @@ type InstrumentState struct {
 	QueuePaused   bool                `json:"queuePaused"`
 	Problem       string              `json:"problem"`
 	ProblemSongID int64               `json:"problemSongId"`
+	Finished      int                 `json:"finished"`
+	FinishedTitle string              `json:"finishedTitle"`
 	Song          SongInstruments     `json:"song"`
 }
 
@@ -652,6 +654,9 @@ func separate(ctx context.Context, cancel context.CancelFunc, work separationRun
 		}
 		if err != nil && !cancelled {
 			s.Problem, s.ProblemSongID = "Could not separate "+work.song.Title+": "+err.Error(), work.song.ID
+		}
+		if err == nil {
+			s.Finished, s.FinishedTitle = s.Finished+1, work.song.Title
 		}
 		saveQueueLocked()
 	})

@@ -5,8 +5,7 @@ import { KEYMAP, chordOf } from "../../lib/keymap";
 import { eventFor, footswitchKey, ruleKeyName, wantsKey } from "../../lib/rule-keys";
 import { safeShortcut } from "../../lib/rule-blocks";
 import { logFailure } from "../../lib/service";
-
-const MESSAGE_MS = 5000;
+import { say } from "../../lib/toast";
 
 interface CueShared {
   context: AudioContext | null;
@@ -65,15 +64,10 @@ function pressShortcut(command: string) {
 
 export function HandsFreeStatus() {
   const [armedNow, setArmedNow] = createSignal(false);
-  const [ruleMessage, setRuleMessage] = createSignal("");
-  const [ruleTone, setRuleTone] = createSignal("info");
-  const listening = { keys: [] as string[], held: new Set<string>(), timer: 0 };
+  const listening = { keys: [] as string[], held: new Set<string>() };
 
   function show(text: string, tone: string) {
-    window.clearTimeout(listening.timer);
-    setRuleTone(tone || "info");
-    setRuleMessage(text);
-    listening.timer = window.setTimeout(() => setRuleMessage(""), MESSAGE_MS);
+    say(tone === "good" ? "success" : tone === "bad" ? "error" : "info", "Hands-free", text, "rule-message");
   }
 
   createEffect(() => {
@@ -133,7 +127,6 @@ export function HandsFreeStatus() {
     onCleanup(() => {
       window.removeEventListener("keydown", down, true);
       window.removeEventListener("keyup", up, true);
-      window.clearTimeout(listening.timer);
     });
   });
 
@@ -162,9 +155,6 @@ export function HandsFreeStatus() {
       >
         <Icon name="lucide:octagon-x" />
       </button>
-      <div class="rule-message" role="status" data-tone={ruleTone()} data-hidden={ruleMessage() ? "false" : "true"}>
-        <LiveText class="rule-message-text" text={ruleMessage()} />
-      </div>
     </div>
   );
 }

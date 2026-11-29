@@ -5,10 +5,10 @@ import { EnqueueDownload } from "../../../api/downloads.go";
 import { OpenBrowser, BrowserGo, CloseBrowser, BrowserState } from "../../../api/browser.go";
 import { Select } from "../ui/select";
 import { FoldButton } from "../ui/fold-button";
-import { Notice } from "../ui/notice";
 import { normaliseAddress } from "../../lib/format";
 import { handleError, logFailure } from "../../lib/service";
 import type { BrowserInfo } from "../../lib/types";
+import { toastLine } from "../../lib/toast";
 
 const HOME = "https://duckduckgo.com/";
 
@@ -36,8 +36,8 @@ export function BrowserPanel(props: BrowserPanelProps) {
   const [pane, setPane] = createSignal<BrowserInfo>({ open: false, view: "", url: "", error: "" });
   const [format, setFormat] = createSignal("mp3");
   const [quality, setQuality] = createSignal("best");
-  const [error, setError] = createSignal("");
-  const [info, setInfo] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Browser", "browser-error", text);
+  const setInfo = (text: string) => toastLine("success", "Browser", "browser-note", text);
 
   createEffect(() => {
     const next = BrowserState();
@@ -160,15 +160,6 @@ export function BrowserPanel(props: BrowserPanelProps) {
                 if (e.key === "Enter") go(address());
               }}
             />
-          </div>
-        </div>
-
-        <div class="panel-notices">
-          <div showIf={!!error()}>
-            <Notice tone="bad" text={error()} />
-          </div>
-          <div showIf={!!info() && !error()}>
-            <Notice tone="ok" text={info()} />
           </div>
         </div>
 

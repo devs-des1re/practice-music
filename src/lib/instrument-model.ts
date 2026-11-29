@@ -61,6 +61,8 @@ export interface PartState {
   queuePaused: boolean;
   problem: string;
   problemSongId: number;
+  finished: number;
+  finishedTitle: string;
   song: PartSong;
 }
 
@@ -131,6 +133,8 @@ export function noParts(): PartState {
     queuePaused: false,
     problem: "",
     problemSongId: 0,
+    finished: 0,
+    finishedTitle: "",
     song: {
       songId: 0,
       ready: false,

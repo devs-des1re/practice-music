@@ -19,7 +19,6 @@ import {
 import { Meter, PeakReadout } from "./meter";
 import { Fader } from "../ui/fader";
 import { NumberInput } from "../ui/number-input";
-import { Notice } from "../ui/notice";
 import { LiveText } from "../ui/live-text";
 import { Toggle } from "../ui/toggle";
 import { Select } from "../ui/select";
@@ -46,7 +45,6 @@ import {
   megabytes,
   noParts,
   partLabel,
-  partProblem,
   partView,
   percentOf,
   readySpans,
@@ -55,6 +53,7 @@ import {
   type PartView,
   type SeparationChoices,
 } from "../../lib/instrument-model";
+import { toastLine } from "../../lib/toast";
 
 const PART_MARKS = [12, 0, -12, -24, -36, -48, -60];
 
@@ -87,8 +86,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
   const [partSongSeconds, setPartSongSeconds] = createSignal(0);
   const [partStep, setPartStep] = createSignal(0.5);
   const [partChosen, setPartChosen] = createSignal("");
-  const [partError, setPartError] = createSignal("");
-  const [partNote, setPartNote] = createSignal("");
+  const setPartError = (text: string) => toastLine("error", "Instruments", "instrument-error", text);
   const [partBar, setPartBar] = createSignal(0);
   const [partBarText, setPartBarText] = createSignal("");
   const [partEstimate, setPartEstimate] = createSignal("");
@@ -154,10 +152,6 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
         }),
       );
     });
-  });
-
-  createEffect(() => {
-    setPartNote(partProblem(parts(), partSongId()));
   });
 
   createEffect(() => {
@@ -314,15 +308,6 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
 
   return (
     <div class="instruments" data-hidden={props.shown ? "false" : "true"}>
-      <div class="panel-notices" showIf={!!partError() || !!partNote()}>
-        <div showIf={!!partError()}>
-          <Notice tone="bad" text={partError()} />
-        </div>
-        <div showIf={!!partNote() && !partError()}>
-          <Notice tone="bad" text={partNote()} />
-        </div>
-      </div>
-
       <div class="separation-strip" data-hidden={parts().job.running || parts().queue.length > 0 ? "false" : "true"}>
         <div class="separation-now" data-hidden={parts().job.running ? "false" : "true"}>
           <div role="status">

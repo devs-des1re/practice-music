@@ -13,13 +13,12 @@ import {
 } from "../../api/externals.go";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { Panel, PanelHead, PanelBody } from "../components/ui/panel";
-import { Notice } from "../components/ui/notice";
 import { askConfirm } from "../lib/modal";
 import { describeError } from "../lib/errors";
 import { logFailure, onRefresh } from "../lib/service";
@@ -35,11 +34,12 @@ import {
   type PackageCard,
 } from "../lib/packages-model";
 import type { PackageBoard, PackageInfo } from "../lib/types";
+import { toastLine, toastState } from "../lib/toast";
 
 export default function PackagesPage() {
   const [packageList, setPackageList] = createSignal<PackageCard<PackageInfo>[]>([]);
   const [featureList, setFeatureList] = createSignal<FeatureRow[]>([]);
-  const [packageError, setPackageError] = createSignal("");
+  const setPackageError = (text: string) => toastLine("error", "Packages", "package-error", text);
   const seen = { key: "", items: [] as PackageInfo[] };
 
   function drawProgress() {
@@ -54,6 +54,7 @@ export default function PackagesPage() {
   function showBoard(board: PackageBoard) {
     if (!board || !board.items || board.items.length === 0) return;
     seen.items = board.items;
+    for (const item of board.items) toastState("package-" + item.id, "error", item.name, item.error || "");
     const key = structureKey(board.items, board.features);
     if (key !== seen.key) {
       seen.key = key;
@@ -154,11 +155,11 @@ export default function PackagesPage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="packages" />
       <Topbar />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page packages-page">
           <header class="page-head">
@@ -177,9 +178,6 @@ export default function PackagesPage() {
             Things PracticeMusic can use that are installed separately. Nothing is downloaded until you ask, and every
             download is checked against a known checksum before it is used.
           </p>
-          <div showIf={!!packageError()}>
-            <Notice tone="bad" text={packageError()} />
-          </div>
 
           <Panel hue="library">
             <PanelHead title="What you can do" />
@@ -230,11 +228,6 @@ export default function PackagesPage() {
                   {card.item.downloads && <dd class="package-path">{card.item.downloads}</dd>}
                 </dl>
                 {card.item.hint && <p class="field-hint">{card.item.hint}</p>}
-                {card.item.error && (
-                  <p class="field-warn" role="alert">
-                    {card.item.error}
-                  </p>
-                )}
                 {card.state === "busy" && (
                   <div class="package-progress">
                     <div class="package-meter">

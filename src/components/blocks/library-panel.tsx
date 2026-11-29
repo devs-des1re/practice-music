@@ -23,7 +23,6 @@ import { PlayerOpen, PlayerPlay, PlayerStream } from "../../../api/player.go";
 import { Menu, type MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
 import { FoldButton } from "../ui/fold-button";
-import { Notice } from "../ui/notice";
 import { formatDurationMs } from "../../lib/format";
 import { askConfirm, askForm, askText } from "../../lib/modal";
 import { splitTags, tagChanges } from "../../lib/tags";
@@ -44,13 +43,14 @@ import {
 } from "../../lib/selection";
 import { pressedCommand } from "../../lib/keymap";
 import { Instruments, QueueSeparation } from "../../../api/instruments.go";
-import { CancelSongPack, DismissSongPack, ExportSongPack, ImportSongPack, PackStream } from "../../../api/packs.go";
-import { packDefaultName, packText } from "../../lib/pack-model";
+import { ExportSongPack, ImportSongPack } from "../../../api/packs.go";
+import { packDefaultName } from "../../lib/pack-model";
 import { panelShown } from "../../lib/workspace";
 import { handleError, onRefresh, logFailure, startAudioForUser } from "../../lib/service";
 import { currentPrefs, subscribePrefs } from "../../lib/prefs";
 import { AudioStream } from "../../../api/audio.go";
 import type { ImportProgress, Playlist, Song, TagCount } from "../../lib/types";
+import { say, toastLine } from "../../lib/toast";
 
 const emptyImport: ImportProgress = { running: false, total: 0, done: 0, current: "", errors: [] };
 
@@ -67,19 +67,9 @@ export function LibraryPanel() {
   const [loadedId, setLoadedId] = createSignal(0);
   const [loadingId, setLoadingId] = createSignal(0);
   const [thumbs, setThumbs] = createSignal<Record<number, string>>({});
-  const [error, setError] = createSignal("");
-  const [info, setInfo] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Library", "library-error", text);
+  const setInfo = (text: string) => toastLine("success", "Library", "library-note", text);
   const [importing, setImporting] = createSignal<ImportProgress>(emptyImport);
-  const [packBusy, setPackBusy] = createSignal(false);
-  const [packLine, setPackLine] = createSignal("");
-  const [packTone, setPackTone] = createSignal("info");
-  createEffect(() => {
-    const status = PackStream();
-    if (!status) return;
-    setPackBusy(status.running);
-    setPackLine(packText(status));
-    setPackTone(status.error ? "bad" : status.notes && status.notes.length > 0 ? "warn" : "info");
-  });
   const [ready, setReady] = createSignal(false);
   const [artwork, setArtwork] = createSignal(true);
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -397,7 +387,7 @@ export function LibraryPanel() {
       return;
     }
     if (chosenIds().length === 0) {
-      setInfo("Select a song first. Press J, then use the arrow keys.");
+      say("info", "Library", "Select a song first. Press J, then use the arrow keys.", "library-note");
       return;
     }
     setInfo("");
@@ -504,7 +494,13 @@ export function LibraryPanel() {
       if (!files || files.length === 0) return;
       const pack = files.find((file) => file.toLowerCase().endsWith(".pmsong"));
       if (pack) {
-        if (files.length > 1) setInfo("Song packs are opened one at a time, so only the first pack was opened.");
+        if (files.length > 1)
+          say(
+            "info",
+            "Library",
+            "Song packs are opened one at a time, so only the first pack was opened.",
+            "library-note",
+          );
         await ImportSongPack(pack);
         return;
       }
@@ -726,36 +722,6 @@ export function LibraryPanel() {
           <FoldButton />
         </div>
       </header>
-
-      <div class="pack-status" data-hidden={packLine() ? "false" : "true"} data-tone={packTone()} role="status">
-        <LiveText class="pack-status-text" text={packLine()} />
-        <button
-          class="krate-button krate-button-secondary krate-button-sm"
-          type="button"
-          onClick={() => void guard(() => (packBusy() ? CancelSongPack() : DismissSongPack()))}
-        >
-          {packBusy() ? "Cancel" : "Close"}
-        </button>
-      </div>
-
-      <div class="panel-notices" showIf={!!error() || !!info() || importing().running || importing().errors.length > 0}>
-        <div showIf={!!error()}>
-          <Notice tone="bad" text={error()} />
-        </div>
-        <div showIf={!!info() && !error()}>
-          <Notice tone="ok" text={info()} />
-        </div>
-        <div showIf={importing().running}>
-          <Notice
-            tone="info"
-            title="Importing"
-            text={importing().done + " of " + importing().total + ": " + importing().current}
-          />
-        </div>
-        <div showIf={!importing().running && importing().errors.length > 0}>
-          <Notice tone="warn" title="Some files were not imported" text={importing().errors.join("; ")} />
-        </div>
-      </div>
 
       <div class="lib-toolbar">
         <div class="search-box">

@@ -22,7 +22,6 @@ import { NumberInput } from "../ui/number-input";
 import { Section } from "../ui/section";
 import { Select } from "../ui/select";
 import { FoldButton } from "../ui/fold-button";
-import { Notice } from "../ui/notice";
 import { LiveText } from "../ui/live-text";
 import { Menu, type MenuItem } from "../ui/menu";
 import { askConfirm, askText } from "../../lib/modal";
@@ -35,6 +34,7 @@ import { formatClock } from "../../lib/waveform";
 import { handleError, onRefresh, logFailure } from "../../lib/service";
 import { subscribePrefs } from "../../lib/prefs";
 import type { AudioState, MixerBoard, MixerMaster, MixerStrip, SceneInfo, SceneStatus } from "../../lib/types";
+import { toastLine } from "../../lib/toast";
 
 const emptyMaster: MixerMaster = {
   main: 0,
@@ -126,8 +126,8 @@ export function MixerPanel() {
   const [latMode, setLatMode] = createSignal("-");
   const [latInputs, setLatInputs] = createSignal("no input device chosen");
   const [latMonitor, setLatMonitor] = createSignal("on the main output");
-  const [error, setError] = createSignal("");
-  const [info, setInfo] = createSignal("");
+  const setError = (text: string) => toastLine("error", "Mixer", "mixer-error", text);
+  const setInfo = (text: string) => toastLine("success", "Mixer", "mixer-note", text);
   const [selected, setSelected] = createSignal(0);
   const [tab, setTab] = createSignal("channel");
   const [inspectorTitle, setInspectorTitle] = createSignal("Channel");
@@ -687,15 +687,6 @@ export function MixerPanel() {
           <FoldButton />
         </div>
       </header>
-
-      <div class="panel-notices" showIf={!!error() || !!info()}>
-        <div showIf={!!error()}>
-          <Notice tone="bad" text={error()} />
-        </div>
-        <div showIf={!!info() && !error()}>
-          <Notice tone="ok" text={info()} />
-        </div>
-      </div>
 
       <InstrumentMixer shown={mixerView() === "instruments"} />
 

@@ -27,6 +27,7 @@ import { programBlocks } from "../../lib/rule-build";
 import { compileWorkspace } from "../../lib/rule-compile";
 import { describeProgram, type RuleSummary } from "../../lib/rule-describe";
 import { checkMerged, newPart, type Proposal, type Snapshot } from "../../lib/rule-merge";
+import { showToast, toastLine } from "../../lib/toast";
 
 const TRIES = 3;
 const TURNS = 10;
@@ -66,8 +67,10 @@ export function RuleWriter() {
   const [wishText, setWishText] = createSignal("");
   const [shareRules, setShareRules] = createSignal(true);
   const [aiBusy, setAiBusy] = createSignal(false);
-  const [aiStatus, setAiStatus] = createSignal("");
-  const [aiProblem, setAiProblem] = createSignal("");
+  const setAiProblem = (text: string) => toastLine("error", "Write with AI", "writer-error", text);
+  const setAiDone = (text: string) => toastLine("success", "Write with AI", "writer-state", text);
+  const setAiStatus = (text: string) =>
+    showToast({ key: "writer-state", title: "Write with AI", text, sticky: true, signature: text, fresh: true });
   const [aiQuestion, setAiQuestion] = createSignal("");
   const [aiNote, setAiNote] = createSignal("");
   const [summaries, setSummaries] = createSignal<RuleSummary[]>([]);
@@ -122,7 +125,7 @@ export function RuleWriter() {
       setAiProblem("");
       showModels(found as unknown as ModelDocument);
       setSetupOpen(false);
-      setAiStatus("Model saved.");
+      setAiDone("Model saved.");
       return true;
     } catch (e) {
       report("the model was not saved", e);
@@ -135,9 +138,9 @@ export function RuleWriter() {
     setAiBusy(true);
     setAiStatus("Testing the model...");
     try {
-      setAiStatus(await AssistantTest(chosenModel()));
+      setAiDone(await AssistantTest(chosenModel()));
     } catch (e) {
-      setAiStatus("");
+      setAiDone("");
       report("the model test failed", e);
     }
     setAiBusy(false);
@@ -232,13 +235,13 @@ export function RuleWriter() {
         try {
           const proposal = await proposalFrom(reply, now);
           setWishText("");
-          setAiStatus("");
+          setAiDone("");
           if (proposal) showProposal(proposal, now);
           break;
         } catch (e) {
           if (attempt === TRIES) {
             talk.turns = before;
-            setAiStatus("");
+            setAiDone("");
             setAiProblem(
               "The model's answers could not be turned into blocks. The last problem: " +
                 describeError(e) +
@@ -253,7 +256,7 @@ export function RuleWriter() {
     } catch (e) {
       if (run !== talk.run) return;
       talk.turns = before;
-      setAiStatus("");
+      setAiDone("");
       setAiProblem(describeError(e));
     }
     setAiBusy(false);
@@ -270,7 +273,7 @@ export function RuleWriter() {
     talk.run += 1;
     talk.turns = [];
     setAiBusy(false);
-    setAiStatus("Cancelled.");
+    toastLine("info", "Write with AI", "writer-state", "Cancelled.");
     AssistantCancel().catch((e) => report("could not cancel", e));
   }
 
@@ -284,7 +287,7 @@ export function RuleWriter() {
       return;
     }
     forgetProposal();
-    setAiStatus("Added. Check the blocks, and press Ctrl+Z on the blocks to undo.");
+    setAiDone("Added. Check the blocks, and press Ctrl+Z on the blocks to undo.");
   }
 
   onMount(() => {
@@ -479,8 +482,6 @@ export function RuleWriter() {
               : "Add a model first."
           }
         />
-        <LiveText class="writer-status" text={aiStatus()} />
-        <LiveText class="chart-error" text={aiProblem()} />
         <LiveText class="writer-question" text={aiQuestion()} />
       </section>
 

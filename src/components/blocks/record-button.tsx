@@ -1,26 +1,15 @@
-import { createSignal, createEffect, onCleanup } from "@krate/runtime";
+import { createSignal, createEffect } from "@krate/runtime";
 import { RecordingStream, StartRecording, StopRecording } from "../../../api/recording.go";
 import { LiveText } from "../ui/live-text";
 import { finishedNote, noTake, takeLabel, type TakeState } from "../../lib/recording-model";
 import { describeError, isOffline } from "../../lib/errors";
 import { ReportedError, logFailure, startAudioForUser } from "../../lib/service";
-
-const NOTE_MS = 8000;
+import { closeToast, say } from "../../lib/toast";
 
 export function RecordButton() {
   const [take, setTake] = createSignal<TakeState>(noTake());
   const [takeBusy, setTakeBusy] = createSignal(false);
-  const [takeMessage, setTakeMessage] = createSignal("");
-  const [takeBad, setTakeBad] = createSignal(false);
   let seenFinish = -1;
-  let hideTimer = 0;
-
-  function showTakeNote(text: string, bad: boolean) {
-    window.clearTimeout(hideTimer);
-    setTakeBad(bad);
-    setTakeMessage(text);
-    if (text) hideTimer = window.setTimeout(() => setTakeMessage(""), NOTE_MS);
-  }
 
   createEffect(() => {
     const next = RecordingStream();
@@ -28,13 +17,16 @@ export function RecordButton() {
     const note = finishedNote(seenFinish, next);
     seenFinish = next.finish;
     setTake(next);
-    if (note) showTakeNote(note.text, note.bad);
+    if (!note) return;
+    let tone: "success" | "warning" | "error" = "success";
+    if (note.bad) tone = next.saved ? "warning" : "error";
+    say(tone, next.saved ? "Recording saved" : "Recording not saved", note.text, "recording");
   });
 
   async function toggleTake() {
     if (takeBusy()) return;
     setTakeBusy(true);
-    showTakeNote("", false);
+    closeToast("recording-error");
     try {
       if (take().active) {
         await StopRecording();
@@ -44,14 +36,12 @@ export function RecordButton() {
       }
     } catch (e) {
       logFailure("recording failed", e);
-      if (!(e instanceof ReportedError) && !isOffline(e)) showTakeNote(describeError(e), true);
-      else if (e instanceof ReportedError) showTakeNote(e.message, true);
+      if (isOffline(e)) return;
+      say("error", "Recording failed", e instanceof ReportedError ? e.message : describeError(e), "recording-error");
     } finally {
       setTakeBusy(false);
     }
   }
-
-  onCleanup(() => window.clearTimeout(hideTimer));
 
   return (
     <div class="record">
@@ -73,18 +63,6 @@ export function RecordButton() {
         </span>
         <LiveText class="record-label" text={takeLabel(take())} />
       </button>
-      <div class="record-note" role="status" data-bad={takeBad() ? "true" : "false"} showIf={!!takeMessage()}>
-        <LiveText class="record-note-text" text={takeMessage()} />
-        <button
-          class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
-          type="button"
-          aria-label="Dismiss"
-          data-tip="Dismiss"
-          onClick={() => showTakeNote("", false)}
-        >
-          <Icon name="lucide:x" />
-        </button>
-      </div>
     </div>
   );
 }

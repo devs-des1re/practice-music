@@ -19,9 +19,9 @@ import {
 import { TrainerCancelSheet, TrainerReadSheet } from "../../api/sheet.go";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { ChartEditor } from "../components/blocks/chart-editor";
 import { TooltipHost } from "../components/ui/tooltip";
@@ -29,7 +29,6 @@ import { LiveText } from "../components/ui/live-text";
 import { Select } from "../components/ui/select";
 import { NumberInput } from "../components/ui/number-input";
 import { Toggle } from "../components/ui/toggle";
-import { Notice } from "../components/ui/notice";
 import { askConfirm } from "../lib/modal";
 import { describeError } from "../lib/errors";
 import { logFailure } from "../lib/service";
@@ -56,6 +55,7 @@ import {
   type RecordShape,
   type TotalShape,
 } from "../lib/trainer-view";
+import { toastLine } from "../lib/toast";
 
 interface Setup {
   mode: string;
@@ -149,7 +149,7 @@ export default function TrainerPage() {
   const [historyRows, setHistoryRows] = createSignal<{ key: string; text: string }[]>([]);
   const [offsetNow, setOffsetNow] = createSignal(0);
   const [calibrationText, setCalibrationText] = createSignal("");
-  const [trainerError, setTrainerError] = createSignal("");
+  const setTrainerError = (text: string) => toastLine("error", "Trainer", "trainer-error", text);
   const [chartWarning, setChartWarning] = createSignal("");
   const [chartSummary, setChartSummary] = createSignal("");
   const [editingChart, setEditingChart] = createSignal(false);
@@ -468,11 +468,11 @@ export default function TrainerPage() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <ShortcutsHost scope="trainer" />
       <Topbar />
-      <UpdateNotice />
       <div class="viewport">
         <main class="page trainer-page">
           <header class="rules-bar">
@@ -501,12 +501,6 @@ export default function TrainerPage() {
               </span>
             </button>
           </header>
-
-          <div class="rules-notices" data-hidden={trainerError() ? "false" : "true"}>
-            <div showIf={!!trainerError()}>
-              <Notice tone="bad" text={trainerError()} />
-            </div>
-          </div>
 
           <div class="trainer-body" data-editing={editingChart() ? "true" : "false"}>
             <aside class="trainer-setup" aria-label="What to practise">

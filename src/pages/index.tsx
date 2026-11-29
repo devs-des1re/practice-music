@@ -1,9 +1,7 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
-import { UpdateNotice } from "../components/blocks/update-notice";
 import { chordOf, commandFor, popupOpen, pressedCommand } from "../lib/keymap";
-import { ServiceNotice } from "../components/blocks/service-notice";
 import { PlayerDeck } from "../components/blocks/player-deck";
 import { MetronomeDeck } from "../components/blocks/metronome-deck";
 import { LibraryPanel } from "../components/blocks/library-panel";
@@ -34,6 +32,7 @@ import {
 import { defaultPanels, loadPanels, savePanels, type PanelKey, type PanelSet } from "../lib/workspace";
 import { ModalHost } from "../components/blocks/modal-host";
 import { CrashHost } from "../components/blocks/crash-host";
+import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 
@@ -369,6 +368,7 @@ export default function Workspace() {
     <div class="screen">
       <ModalHost />
       <CrashHost />
+      <ToastHost />
       <ContextHost />
       <TooltipHost />
       <Topbar
@@ -377,8 +377,6 @@ export default function Workspace() {
         onPreset={applyPreset}
         onReset={resetLayout}
       />
-      <ServiceNotice />
-      <UpdateNotice />
       <main class="ws">
         <div
           class="ws-stage"
