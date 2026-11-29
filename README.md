@@ -35,7 +35,7 @@ In place so far:
 - A metronome click that follows the loaded song on its own beat grid, through speed changes, loops and skips
 - Mixer with song, click and input channels, EQ, compressor, meters, a master limiter, and separate main and monitor mixes
 - Metronome with accents, subdivisions, polyrhythms, silent bars, custom sounds and a large beat display
-- Scenes that restore routing, levels and metronome settings, and settings export and import
+- Scenes that restore routing, levels and metronome settings, and a backup that includes drum settings and your own drum sounds
 - One workstation workspace where every panel can be dragged by its header, docked against another panel's edge, resized with the dividers and collapsed to a header bar or a side rail; the layout is remembered, and the Layout menu switches between a practice and a mixing arrangement
 - Transport bar with play, stop, previous and next song, loop, a time and bar display, and speed, pitch and volume sliders, above a waveform timeline with a time ruler and clickable section flags
 - Console style mixer with a colour coded channel strip per source, a live level inside each fader with peak readouts, a Listen button that sends a channel to your speakers, pan, mute, solo, a headphone monitor send, a master section with its own limiter, and an adjustable inspector for EQ, compressor and routing
@@ -170,7 +170,11 @@ Connect your drum module by USB or MIDI, then open Drums in the top bar.
 
 Each pad has its own sound, MIDI notes, volume, pan, pitch, sensitivity and choke group. A pad can play your own WAV, FLAC, OGG, MP3 or AIFF files, with or without a downloaded kit. Add several hits from soft to hard to get velocity layers. The Playing panel sets the velocity curve, the weakest hit that counts and how the hi-hat pedal behaves.
 
-The engine reads the kit's recordings directly. It does not import other SFZ kits. Drum settings are not part of settings export.
+The engine reads the kit's recordings directly. It does not import other SFZ kits.
+
+## Backup
+
+Settings, Backup saves your settings, mixer, metronome, scenes, drum settings and your own drum sound files into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
 
 ## Configuration
 

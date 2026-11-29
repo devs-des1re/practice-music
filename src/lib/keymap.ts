@@ -345,8 +345,8 @@ export const KEYMAP: Command[] = [
   { id: "settings.devices", scope: "settings", group: "Settings", label: "Rescan audio devices", keys: ["R"] },
   { id: "settings.engine", scope: "settings", group: "Settings", label: "Restart the audio engine", keys: ["Shift+E"] },
   { id: "settings.folder", scope: "settings", group: "Settings", label: "Add a library folder", keys: ["A"] },
-  { id: "settings.export", scope: "settings", group: "Settings", label: "Export settings", keys: ["Ctrl+E"] },
-  { id: "settings.import", scope: "settings", group: "Settings", label: "Import settings", keys: ["Ctrl+O"] },
+  { id: "settings.export", scope: "settings", group: "Settings", label: "Export a backup", keys: ["Ctrl+E"] },
+  { id: "settings.import", scope: "settings", group: "Settings", label: "Import a backup", keys: ["Ctrl+O"] },
   { id: "settings.reset", scope: "settings", group: "Settings", label: "Reset preferences", keys: ["Shift+0"] },
   { id: "settings.logs", scope: "settings", group: "Settings", label: "Open the log folder", keys: ["G"] },
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"practice-music/api/drums"
 	"practice-music/api/metronome"
 	"practice-music/api/mixer"
 	"practice-music/api/refusal"
@@ -15,7 +16,7 @@ import (
 
 const (
 	Format      = "practicemusic-settings"
-	Version     = 1
+	Version     = 2
 	MaxBytes    = 2 * 1024 * 1024
 	maxScenes   = 200
 	maxSceneLen = 64 * 1024
@@ -35,6 +36,8 @@ type Bundle struct {
 	Mixer      mixer.Board       `json:"mixer"`
 	Metronome  metronome.Setup   `json:"metronome"`
 	Scenes     []SceneEntry      `json:"scenes"`
+	Drums      *drums.Settings   `json:"drums,omitempty"`
+	Sounds     []SoundFile       `json:"sounds,omitempty"`
 }
 
 type ScenePayload struct {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"practice-music/api/bundle"
+	"practice-music/api/drums"
 	"practice-music/api/logger"
 	"practice-music/api/metronome"
 	"practice-music/api/mixer"
@@ -18,7 +19,32 @@ import (
 type TransferResult struct {
 	Path   string   `json:"path"`
 	Scenes int      `json:"scenes"`
+	Sounds int      `json:"sounds"`
+	Drums  bool     `json:"drums"`
 	Notes  []string `json:"notes"`
+}
+
+func writeBackup(path string, b bundle.Bundle) (int, []string, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return 0, nil, fmt.Errorf("create the folder: %w", err)
+	}
+	handle, err := os.CreateTemp(filepath.Dir(path), ".practicemusic-*")
+	if err != nil {
+		return 0, nil, fmt.Errorf("write the backup: %w", err)
+	}
+	temporary := handle.Name()
+	sounds, notes, err := bundle.Pack(handle, b)
+	if cerr := handle.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(temporary, path)
+	}
+	if err != nil {
+		_ = os.Remove(temporary)
+		return 0, nil, fmt.Errorf("write the backup: %w", err)
+	}
+	return sounds, notes, nil
 }
 
 func ExportSettings(path string) (TransferResult, error) {
@@ -27,8 +53,8 @@ func ExportSettings(path string) (TransferResult, error) {
 	if path == "" || !filepath.IsAbs(path) {
 		return TransferResult{}, refusal.New("choose where to save the export")
 	}
-	if filepath.Ext(path) == "" {
-		path += ".json"
+	if !strings.EqualFold(filepath.Ext(path), ".zip") {
+		path += ".zip"
 	}
 	doc, _, err := store.Load()
 	if err != nil {
@@ -52,18 +78,14 @@ func ExportSettings(path string) (TransferResult, error) {
 	met := copyMetronome(metroState)
 	sessMu.Unlock()
 	b := bundle.Build("PracticeMusic "+Version, doc, m, met, entries, time.Now())
-	data, err := bundle.Encode(b)
+	kitSettings := drumSnapshot()
+	b.Drums = &kitSettings
+	sounds, notes, err := writeBackup(path, b)
 	if err != nil {
 		return TransferResult{}, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return TransferResult{}, fmt.Errorf("create the folder: %w", err)
-	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		return TransferResult{}, fmt.Errorf("write the export: %w", err)
-	}
-	logger.Infof("settings exported to %s", path)
-	return TransferResult{Path: path, Scenes: len(entries), Notes: []string{}}, nil
+	logger.Infof("backup written to %s with %d drum sounds", path, sounds)
+	return TransferResult{Path: path, Scenes: len(entries), Sounds: sounds, Drums: true, Notes: notes}, nil
 }
 
 func knownDevices() map[string]bool {
@@ -84,17 +106,11 @@ func ImportSettings(path string) (TransferResult, error) {
 	if path == "" || !filepath.IsAbs(path) {
 		return TransferResult{}, refusal.New("choose the file to import")
 	}
-	f, err := os.Open(path)
-	if err != nil {
-		return TransferResult{}, refusal.New("that file cannot be opened")
-	}
-	defer f.Close()
 	home, _ := os.UserHomeDir()
-	b, err := bundle.Decode(f, home)
+	b, notes, err := bundle.Open(path, filepath.Join(configDir(), "sounds", "restored"), home)
 	if err != nil {
 		return TransferResult{}, err
 	}
-	notes := []string{}
 	incoming := b.Settings
 	if known := knownDevices(); known != nil {
 		var dropped []string
@@ -119,6 +135,15 @@ func ImportSettings(path string) (TransferResult, error) {
 	} else if len(b.Scenes) > 0 {
 		notes = append(notes, "The library is not available, so scenes were not imported.")
 	}
+	if b.Drums != nil {
+		incoming := *b.Drums
+		if _, err := storeDrums(func(drums.Settings) (drums.Settings, error) { return incoming, nil }); err != nil {
+			notes = append(notes, fmt.Sprintf("The drum settings were not fully applied: %v", err))
+		}
+		if incoming.Kit == drums.KitMuldjord && kitRoot() == "" {
+			notes = append(notes, "The drum settings use the MuldjordKit recordings, which are not installed on this computer.")
+		}
+	}
 	sessMu.Lock()
 	mixState = mixer.Normalize(b.Mixer)
 	metroState = metronome.Normalize(b.Metronome)
@@ -135,6 +160,6 @@ func ImportSettings(path string) (TransferResult, error) {
 	ActiveScene.Set(SceneStatus{})
 	SessionEpoch.Update(func(n int) int { return n + 1 })
 	bumpScenes()
-	logger.Infof("settings imported from %s (%d scenes)", path, imported)
-	return TransferResult{Path: path, Scenes: imported, Notes: notes}, nil
+	logger.Infof("backup imported from %s (%d scenes, drums %t)", path, imported, b.Drums != nil)
+	return TransferResult{Path: path, Scenes: imported, Sounds: len(b.Sounds), Drums: b.Drums != nil, Notes: notes}, nil
 }

@@ -421,27 +421,27 @@ export default function SettingsPage() {
     }
   }
 
+  function backupContents(scenes: number, hasDrums: boolean, sounds: number) {
+    const parts = ["settings", "mixer", "metronome", scenes + (scenes === 1 ? " scene" : " scenes")];
+    if (hasDrums) parts.push("drum settings");
+    if (sounds > 0) parts.push(sounds + (sounds === 1 ? " drum sound" : " drum sounds"));
+    return parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
+  }
+
   async function exportAll() {
     setError("");
     setTransferInfo("");
     setTransferNotes("");
     try {
       const target = await saveFile({
-        title: "Export settings",
-        name: "practicemusic-settings.json",
-        filters: [{ name: "PracticeMusic settings", patterns: ["*.json"] }],
+        title: "Export backup",
+        name: "practicemusic-backup.zip",
+        filters: [{ name: "PracticeMusic backup", patterns: ["*.zip"] }],
       });
       if (!target) return;
       const res = await ExportSettings(target);
-      setTransferInfo(
-        "Exported settings, mixer, metronome and " +
-          res.scenes +
-          " scene" +
-          (res.scenes === 1 ? "" : "s") +
-          " to " +
-          res.path +
-          ".",
-      );
+      setTransferInfo("Saved " + backupContents(res.scenes, res.drums, res.sounds) + " to " + res.path + ".");
+      setTransferNotes(res.notes.join(" "));
     } catch (e) {
       logFailure("export failed", e);
       setError(describe(e));
@@ -454,15 +454,13 @@ export default function SettingsPage() {
     setTransferNotes("");
     try {
       const files = await openFile({
-        title: "Import settings",
-        filters: [{ name: "PracticeMusic settings", patterns: ["*.json"] }],
+        title: "Import backup",
+        filters: [{ name: "PracticeMusic backup or older export", patterns: ["*.zip", "*.json"] }],
       });
       if (!files || files.length === 0) return;
       const res = await ImportSettings(files[0]);
       await reload();
-      setTransferInfo(
-        "Imported settings, mixer, metronome and " + res.scenes + " scene" + (res.scenes === 1 ? "" : "s") + ".",
-      );
+      setTransferInfo("Restored " + backupContents(res.scenes, res.drums, res.sounds) + ".");
       setTransferNotes(res.notes.join(" "));
     } catch (e) {
       logFailure("import failed", e);
@@ -1163,14 +1161,18 @@ export default function SettingsPage() {
                 <Panel hue="browser">
                   <PanelHead title="Backup" />
                   <PanelBody>
+                    <p class="field-hint">
+                      A backup holds your settings, mixer, metronome, scenes, drum settings and your own drum sound
+                      files. It does not hold songs. Older settings exports can still be imported.
+                    </p>
                     <div class="detail-actions">
                       <button class="krate-button krate-button-secondary" type="button" onClick={exportAll}>
                         <Icon name="lucide:download" />
-                        Export settings
+                        Export backup
                       </button>
                       <button class="krate-button krate-button-secondary" type="button" onClick={importAll}>
                         <Icon name="lucide:upload" />
-                        Import settings
+                        Import backup
                       </button>
                       <button class="krate-button krate-button-destructive" type="button" onClick={resetPreferences}>
                         <Icon name="lucide:rotate-ccw" />
