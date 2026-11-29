@@ -165,6 +165,14 @@ On one desktop with an AMD Radeon RX 7600, a 3 minute test song took about 40 se
 
 It has been tried on Windows. The macOS and Linux builds have not been tested on real machines.
 
+## Song packs
+
+Split songs on your fastest computer and practise on any other. Select songs in the library, choose Export as a song pack, and copy the `.pmsong` file across. On the other computer, press Import and choose it. A pack holds each song file, its separated parts and instrument mix, its beat grid, its saved sections and its tags. Opening it needs no separation engine or models.
+
+Songs from a pack are saved in a `Song packs` folder inside your first library folder. Packs are large, because the parts are stored as full quality audio: about 250 MB for a four minute song with six parts, and about twice that with split drums, before compression. Silent stretches compress well.
+
+Playing separated parts holds them in memory. By calculation, a four minute song uses about 250 MB with six parts and about 500 MB with split drums. This has not been measured on a low memory laptop.
+
 ## Recording
 
 Press Record in the top bar, play, then press it again. PracticeMusic records its main output: the song, the click, the drum sounds and any input you are listening to, after the master fader and limiter. Anything you only send to the monitor mix is not included, and a main fader at off records silence.

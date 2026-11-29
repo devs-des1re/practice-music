@@ -185,7 +185,7 @@ func (c Cache) Commit(before Source, frames int64, parts []string, model string)
 		return err
 	}
 	folder := c.Folder(before.Path)
-	saved := c.savedMix(before.Path)
+	saved := c.SavedMix(before.Path)
 	old := folder + ".old"
 	_ = os.RemoveAll(old)
 	had := false
@@ -287,7 +287,7 @@ func CleanMix(mix []Channel, count int) []Channel {
 	return out
 }
 
-func (c Cache) savedMix(path string) map[string]Channel {
+func (c Cache) SavedMix(path string) map[string]Channel {
 	out := map[string]Channel{}
 	data, err := os.ReadFile(filepath.Join(c.Folder(path), mixName))
 	if err != nil {
@@ -314,7 +314,7 @@ func (c Cache) savedMix(path string) map[string]Channel {
 }
 
 func (c Cache) Mix(path string, parts []string) []Channel {
-	saved := c.savedMix(path)
+	saved := c.SavedMix(path)
 	out := FlatMix(len(parts))
 	for i, name := range parts {
 		channel, ok := saved[name]
@@ -327,7 +327,7 @@ func (c Cache) Mix(path string, parts []string) []Channel {
 }
 
 func (c Cache) SaveMix(path string, parts []string, mix []Channel) error {
-	saved := c.savedMix(path)
+	saved := c.SavedMix(path)
 	for i, name := range parts {
 		if i < len(mix) && ValidPart(name) {
 			saved[name] = CleanChannel(mix[i])

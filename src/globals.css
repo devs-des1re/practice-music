@@ -5736,3 +5736,37 @@ input.param-row-value {
 .instrument-prompt .instrument-step.instrument-setup {
   gap: var(--space-2);
 }
+
+.pack-status {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.pack-status[data-hidden="true"] {
+  display: none;
+}
+
+.pack-status[data-tone="warn"] {
+  border-color: var(--color-warning);
+}
+
+.pack-status[data-tone="bad"] {
+  border-color: var(--color-danger);
+}
+
+.pack-status-text {
+  flex: 1;
+  min-width: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

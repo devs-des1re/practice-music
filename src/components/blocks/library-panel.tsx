@@ -1,5 +1,5 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
-import { openFile } from "@krate/app/dialog";
+import { openFile, saveFile } from "@krate/app/dialog";
 import {
   Songs,
   SetSongMeta,
@@ -44,6 +44,8 @@ import {
 } from "../../lib/selection";
 import { pressedCommand } from "../../lib/keymap";
 import { Instruments, QueueSeparation } from "../../../api/instruments.go";
+import { CancelSongPack, DismissSongPack, ExportSongPack, ImportSongPack, PackStream } from "../../../api/packs.go";
+import { packDefaultName, packText } from "../../lib/pack-model";
 import { panelShown } from "../../lib/workspace";
 import { handleError, onRefresh, logFailure, startAudioForUser } from "../../lib/service";
 import { currentPrefs, subscribePrefs } from "../../lib/prefs";
@@ -68,6 +70,16 @@ export function LibraryPanel() {
   const [error, setError] = createSignal("");
   const [info, setInfo] = createSignal("");
   const [importing, setImporting] = createSignal<ImportProgress>(emptyImport);
+  const [packBusy, setPackBusy] = createSignal(false);
+  const [packLine, setPackLine] = createSignal("");
+  const [packTone, setPackTone] = createSignal("info");
+  createEffect(() => {
+    const status = PackStream();
+    if (!status) return;
+    setPackBusy(status.running);
+    setPackLine(packText(status));
+    setPackTone(status.error ? "bad" : status.notes && status.notes.length > 0 ? "warn" : "info");
+  });
   const [ready, setReady] = createSignal(false);
   const [artwork, setArtwork] = createSignal(true);
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -238,6 +250,7 @@ export function LibraryPanel() {
       label: ids.length === 1 ? "Split into instruments" : "Split " + countText(ids.length) + " into instruments",
       onSelect: () => void queueSplit(ids),
     });
+    items.push({ label: "Export as a song pack", onSelect: () => void exportPack(ids) });
     if (playlistId()) {
       items.push({ label: "", separator: true });
       items.push(...moveItems(ids));
@@ -249,6 +262,18 @@ export function LibraryPanel() {
     items.push({ label: "", separator: true });
     items.push(...removeItems(ids));
     return items;
+  }
+
+  async function exportPack(ids: number[]) {
+    await guard(async () => {
+      const chosen = songs().filter((song) => ids.includes(song.id));
+      const target = await saveFile({
+        title: "Export a song pack",
+        name: packDefaultName(chosen.map((song) => song.title)),
+        filters: [{ name: "PracticeMusic song pack", patterns: ["*.pmsong"] }],
+      });
+      if (target) await ExportSongPack(ids, target);
+    });
   }
 
   async function queueSplit(ids: number[]) {
@@ -458,8 +483,9 @@ export function LibraryPanel() {
         multiple: true,
         filters: [
           {
-            name: "Audio and video",
+            name: "Audio, video and song packs",
             patterns: [
+              "*.pmsong",
               "*.mp3",
               "*.m4a",
               "*.aac",
@@ -475,7 +501,14 @@ export function LibraryPanel() {
           },
         ],
       });
-      if (files && files.length > 0) await ImportFiles(files, target);
+      if (!files || files.length === 0) return;
+      const pack = files.find((file) => file.toLowerCase().endsWith(".pmsong"));
+      if (pack) {
+        if (files.length > 1) setInfo("Song packs are opened one at a time, so only the first pack was opened.");
+        await ImportSongPack(pack);
+        return;
+      }
+      await ImportFiles(files, target);
     });
   }
 
@@ -693,6 +726,17 @@ export function LibraryPanel() {
           <FoldButton />
         </div>
       </header>
+
+      <div class="pack-status" data-hidden={packLine() ? "false" : "true"} data-tone={packTone()} role="status">
+        <LiveText class="pack-status-text" text={packLine()} />
+        <button
+          class="krate-button krate-button-secondary krate-button-sm"
+          type="button"
+          onClick={() => void guard(() => (packBusy() ? CancelSongPack() : DismissSongPack()))}
+        >
+          {packBusy() ? "Cancel" : "Close"}
+        </button>
+      </div>
 
       <div class="panel-notices" showIf={!!error() || !!info() || importing().running || importing().errors.length > 0}>
         <div showIf={!!error()}>
