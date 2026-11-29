@@ -1,6 +1,5 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
 import { HandsFreeKey, HandsFreePanic, HandsFreeSetArmed, HandsFreeStream } from "../../../api/rules.go";
-import { LiveText } from "../ui/live-text";
 import { KEYMAP, chordOf } from "../../lib/keymap";
 import { eventFor, footswitchKey, ruleKeyName, wantsKey } from "../../lib/rule-keys";
 import { safeShortcut } from "../../lib/rule-blocks";
@@ -100,6 +99,13 @@ export function HandsFreeStatus() {
   }
 
   onMount(() => {
+    const asked = (e: Event) => {
+      const wanted = (e as CustomEvent<string>).detail;
+      if (wanted === "arm") toggleArmed();
+      else if (wanted === "panic") stopRules();
+    };
+    window.addEventListener("pm:handsfree", asked);
+    onCleanup(() => window.removeEventListener("pm:handsfree", asked));
     const typing = (target: EventTarget | null) =>
       target instanceof HTMLTextAreaElement ||
       (target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button"].includes(target.type));
@@ -132,29 +138,17 @@ export function HandsFreeStatus() {
 
   return (
     <div class="handsfree-status">
-      <button
-        class="krate-button krate-button-ghost krate-button-sm arm-button"
-        type="button"
-        aria-pressed={armedNow() ? "true" : "false"}
-        data-on={armedNow() ? "true" : "false"}
-        data-tip={armedNow() ? "Hands-free is armed. Click to stop listening." : "Arm hands-free rules"}
-        data-command="app.arm"
-        onClick={toggleArmed}
+      <Link
+        class="krate-button krate-button-ghost krate-button-sm handsfree-link"
+        href="/handsfree"
+        data-armed={armedNow() ? "true" : "false"}
+        data-tip={armedNow() ? "Hands-free is armed and listening" : "Hands-free rules"}
+        data-command="app.handsfree"
       >
         <Icon name="lucide:hand" />
-        <LiveText class="arm-label" text={armedNow() ? "Armed" : "Hands-free"} />
-      </button>
-      <button
-        class="krate-button krate-button-ghost krate-button-icon krate-button-sm stop-rules"
-        type="button"
-        data-on={armedNow() ? "true" : "false"}
-        aria-label="Stop every rule"
-        data-tip="Stop every rule that is running"
-        data-command="app.panic"
-        onClick={stopRules}
-      >
-        <Icon name="lucide:octagon-x" />
-      </button>
+        Hands-free
+        <span class="armed-dot" role="img" aria-label={armedNow() ? "Armed" : "Not armed"} />
+      </Link>
     </div>
   );
 }

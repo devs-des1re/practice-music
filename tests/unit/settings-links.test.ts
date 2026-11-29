@@ -21,7 +21,11 @@ test("every link into Settings names a section that exists", () => {
       found++;
       assert.ok(sections.has(wanted), file + " links to " + wanted);
     }
-    for (const [, wanted] of text.matchAll(/"app\.[a-z]+": "([a-z]+)"/g)) assert.ok(sections.has(wanted), wanted);
+    const shortcuts = text.match(/const SETTINGS_LINKS[^}]*\}/)?.[0] || "";
+    for (const [, wanted] of shortcuts.matchAll(/: "([a-z]+)"/g)) {
+      found++;
+      assert.ok(sections.has(wanted), file + " links to " + wanted);
+    }
   }
   assert.ok(found > 6);
 });

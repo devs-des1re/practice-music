@@ -31,6 +31,7 @@ import { compileWorkspace, type Compiled, type WorkspaceState } from "../lib/rul
 import { exampleRule, recordedRule } from "../lib/rule-build";
 import { highlightedBlocks, simulationLines, traceText, type TraceShape } from "../lib/rule-keys";
 import { say, toastLine, toastState } from "../lib/toast";
+import { Toggle } from "../components/ui/toggle";
 
 const SAVE_DELAY_MS = 600;
 
@@ -78,6 +79,7 @@ export default function HandsFreePage() {
   const setPageError = (text: string) => toastLine("error", "Hands-free", "rules-error", text);
   const [recordingNow, setRecordingNow] = createSignal(false);
   const [recordText, setRecordText] = createSignal("");
+  const [armedHere, setArmedHere] = createSignal(false);
   const [tryText, setTryText] = createSignal("");
   const [testPad, setTestPad] = createSignal("kick");
   const [testPads, setTestPads] = createSignal<{ value: string; label: string }[]>([]);
@@ -227,6 +229,10 @@ export default function HandsFreePage() {
     const block = exampleRule(newId);
     block.y = nextFreeY();
     append(block);
+  }
+
+  function askHandsFree(wanted: string) {
+    window.dispatchEvent(new CustomEvent("pm:handsfree", { detail: wanted }));
   }
 
   async function toggleRecording() {
@@ -380,6 +386,7 @@ export default function HandsFreePage() {
     if (!state) return;
     editor.traces = (state.rules || []) as TraceShape[];
     editor.armed = !!state.armed;
+    setArmedHere(!!state.armed);
     showRules();
     setLogText(
       (state.log || [])
@@ -437,48 +444,64 @@ export default function HandsFreePage() {
       <Topbar />
       <div class="viewport">
         <main class="page rules-page">
-          <header class="rules-bar">
-            <h1 class="page-title">
-              <Icon name="lucide:hand" />
-              Hands-free
-            </h1>
-            <LiveText class="rules-saved" text={saveText()} />
-            <span class="rules-space" />
-            <button
-              class="krate-button krate-button-secondary krate-button-sm writer-toggle"
-              type="button"
-              aria-pressed={writerOpen() ? "true" : "false"}
-              data-tip="Describe a rule and let your own AI model write the blocks"
-              onClick={toggleWriter}
-            >
-              <Icon name="lucide:bot" />
-              Write with AI
-            </button>
-            <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={addExample}>
-              <Icon name="lucide:sparkles" />
-              Add example
-            </button>
-            <button
-              class="krate-button krate-button-secondary krate-button-sm"
-              type="button"
-              data-on={recordingNow() ? "true" : "false"}
-              onClick={toggleRecording}
-            >
-              <Icon name="lucide:circle-dot" />
-              {recordingNow() ? "Stop recording" : "Record a pattern"}
-            </button>
-            <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={tryRules}>
-              <Icon name="lucide:flask-conical" />
-              Try on that playing
-            </button>
-            <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={importRules}>
-              <Icon name="lucide:upload" />
-              Import
-            </button>
-            <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={exportRules}>
-              <Icon name="lucide:download" />
-              Export
-            </button>
+          <header class="page-head">
+            <div class="page-lead">
+              <h1 class="page-title">
+                <Icon name="lucide:hand" />
+                Hands-free
+              </h1>
+              <LiveText class="page-note" text={saveText()} />
+            </div>
+            <div class="actions">
+              <div class="arm-switch" data-tip="Rules react to your playing while armed" data-command="app.arm">
+                <Toggle id="rules-armed" label="Armed" checked={armedHere()} onChange={() => askHandsFree("arm")} />
+              </div>
+              <button
+                class="krate-button krate-button-secondary krate-button-sm"
+                type="button"
+                data-tip="Stop every rule that is running"
+                data-command="app.panic"
+                onClick={() => askHandsFree("panic")}
+              >
+                <Icon name="lucide:octagon-x" />
+                Stop all
+              </button>
+              <button
+                class="krate-button krate-button-secondary krate-button-sm writer-toggle"
+                type="button"
+                aria-pressed={writerOpen() ? "true" : "false"}
+                data-tip="Describe a rule and let your own AI model write the blocks"
+                onClick={toggleWriter}
+              >
+                <Icon name="lucide:bot" />
+                Write with AI
+              </button>
+              <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={addExample}>
+                <Icon name="lucide:sparkles" />
+                Add example
+              </button>
+              <button
+                class="krate-button krate-button-secondary krate-button-sm"
+                type="button"
+                data-on={recordingNow() ? "true" : "false"}
+                onClick={toggleRecording}
+              >
+                <Icon name="lucide:circle-dot" />
+                <LiveText class="button-text" text={recordingNow() ? "Stop recording" : "Record a pattern"} />
+              </button>
+              <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={tryRules}>
+                <Icon name="lucide:flask-conical" />
+                Try on that playing
+              </button>
+              <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={importRules}>
+                <Icon name="lucide:upload" />
+                Import
+              </button>
+              <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={exportRules}>
+                <Icon name="lucide:download" />
+                Export
+              </button>
+            </div>
           </header>
 
           <div class="rules-recording" data-hidden={recordText() ? "false" : "true"} role="status">

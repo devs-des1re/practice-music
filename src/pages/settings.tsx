@@ -65,6 +65,26 @@ const GLASS_CHOICES = [
   { value: "off", label: "Off, solid surfaces" },
 ];
 
+const SECTION_CHOICES = [
+  { value: "appearance", label: "General: Appearance" },
+  { value: "updates", label: "General: Updates" },
+  { value: "audio", label: "Sound: Audio" },
+  { value: "drums", label: "Sound: Drums" },
+  { value: "metronome", label: "Sound: Metronome" },
+  { value: "mixer", label: "Sound: Mixer" },
+  { value: "player", label: "Practice: Player" },
+  { value: "trainer", label: "Practice: Trainer" },
+  { value: "instruments", label: "Practice: Instruments" },
+  { value: "library", label: "Library: Library" },
+  { value: "downloads", label: "Library: Downloads" },
+  { value: "packages", label: "Add-ons: Packages" },
+  { value: "ai", label: "Add-ons: AI models" },
+  { value: "backup", label: "System: Backup" },
+  { value: "logs", label: "System: Logs" },
+  { value: "engine", label: "System: Audio engine" },
+  { value: "reset", label: "System: Reset" },
+];
+
 const TOOLTIP_DELAYS = [
   { value: "200", label: "Short" },
   { value: "450", label: "Normal" },
@@ -204,6 +224,11 @@ export default function SettingsPage() {
     setNotice(doc.notice);
   }
 
+  createEffect(() => {
+    const wanted = section();
+    const picker = document.getElementById("settings-picker") as HTMLSelectElement | null;
+    if (picker) picker.value = wanted;
+  });
   createEffect(() => {
     toastLine("error", "Settings", "settings-error", error());
   });
@@ -509,6 +534,20 @@ export default function SettingsPage() {
               <Icon name="lucide:settings" />
               Settings
             </h1>
+            <div class="actions section-picker">
+              <select
+                id="settings-picker"
+                class="krate-native-select"
+                aria-label="Settings section"
+                onChange={(e: Event) => setSection((e.target as HTMLSelectElement).value)}
+              >
+                {SECTION_CHOICES.map((choice) => (
+                  <option key={choice.value} value={choice.value}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </header>
 
           <p class="empty" showIf={!draft() && !error()}>

@@ -40,131 +40,126 @@ export function Topbar(props: TopbarProps) {
 
   return (
     <header class="topbar" data-menu={menu() ? "open" : "closed"}>
-      <Link class="brand" href="/">
+      <div class="brand">
         <img class="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
         <span class="brand-name">PracticeMusic</span>
-      </Link>
-
-      <nav class="nav-tabs" aria-label="Panels" showIf={!!props.panels}>
-        <button
-          class="tab"
-          type="button"
-          aria-pressed={props.panels && props.panels.library ? "true" : "false"}
-          data-tip="Show or hide the library"
-          data-command="workspace.library"
-          onClick={() => toggle("library")}
-        >
-          <Icon name="lucide:library-big" />
-          <span>Library</span>
-        </button>
-        <button
-          class="tab"
-          type="button"
-          aria-pressed={props.panels && props.panels.mixer ? "true" : "false"}
-          data-tip="Show or hide the mixer"
-          data-command="workspace.mixer"
-          onClick={() => toggle("mixer")}
-        >
-          <Icon name="lucide:sliders-vertical" />
-          <span>Mixer</span>
-        </button>
-        <button
-          class="tab"
-          type="button"
-          aria-pressed={props.panels && props.panels.downloads ? "true" : "false"}
-          data-tip="Show or hide downloads"
-          data-command="workspace.downloads"
-          onClick={() => toggle("downloads")}
-        >
-          <Icon name="lucide:download" />
-          <span>Downloads</span>
-        </button>
-        <button
-          class="tab"
-          type="button"
-          aria-pressed={props.panels && props.panels.browser ? "true" : "false"}
-          data-tip="Show or hide the browser"
-          data-command="workspace.browser"
-          onClick={() => toggle("browser")}
-        >
-          <Icon name="lucide:globe" />
-          <span>Browser</span>
-        </button>
-      </nav>
-
-      <Link class="krate-button krate-button-secondary krate-button-sm back-link" href="/" showIf={!props.panels}>
-        <Icon name="lucide:arrow-left" />
-        Workspace
-      </Link>
-
-      <div class="topbar-spacer" />
-
-      <div class="topbar-tools">
-        <RecordButton />
-        <HandsFreeStatus />
-        <Link
-          class="krate-button krate-button-ghost krate-button-icon rules-link"
-          href="/handsfree"
-          aria-label="Hands-free rules"
-          data-tip="Hands-free rules"
-          data-command="app.handsfree"
-        >
-          <Icon name="lucide:workflow" />
-        </Link>
-        <Link
-          class="krate-button krate-button-ghost krate-button-icon rules-link"
-          href="/trainer"
-          aria-label="Drum trainer"
-          data-tip="Drum trainer"
-          data-command="app.trainer"
-        >
-          <Icon name="lucide:target" />
-        </Link>
-        <button
-          class="krate-button krate-button-ghost krate-button-sm layout-button"
-          type="button"
-          aria-haspopup="menu"
-          aria-label="Layout"
-          showIf={!!props.panels}
-          data-tip="Workspace layouts"
-          onClick={openLayout}
-        >
-          <Icon name="lucide:layout-template" />
-          <span>Layout</span>
-          <span class="layout-chevron">
-            <Icon name="lucide:chevron-down" />
-          </span>
-        </button>
-        <button
-          class="krate-button krate-button-ghost krate-button-icon"
-          type="button"
-          aria-label="Keyboard shortcuts"
-          data-tip="Keyboard shortcuts"
-          data-command="app.help"
-          onClick={shortcuts}
-        >
-          <Icon name="lucide:keyboard" />
-        </button>
-        <Link
-          class="krate-button krate-button-ghost krate-button-icon"
-          href="/settings"
-          aria-label="Settings"
-          data-tip="Settings"
-          data-command="app.settings"
-        >
-          <Icon name="lucide:settings" />
-        </Link>
-        <button
-          class="krate-button krate-button-ghost krate-button-icon menu-toggle"
-          type="button"
-          aria-label="Menu"
-          data-tip="Show or hide the menu"
-          showIf={!!props.panels}
-          onClick={() => setMenu(!menu())}
-        >
-          <Icon name="lucide:menu" />
-        </button>
       </div>
+
+      <div class="topbar-menu">
+        <nav class="nav-tabs" aria-label="Panels" showIf={!!props.panels}>
+          <button
+            class="tab"
+            type="button"
+            aria-pressed={props.panels && props.panels.library ? "true" : "false"}
+            data-tip="Show or hide the library"
+            data-command="workspace.library"
+            onClick={() => toggle("library")}
+          >
+            <Icon name="lucide:library-big" />
+            <span>Library</span>
+          </button>
+          <button
+            class="tab"
+            type="button"
+            aria-pressed={props.panels && props.panels.mixer ? "true" : "false"}
+            data-tip="Show or hide the mixer"
+            data-command="workspace.mixer"
+            onClick={() => toggle("mixer")}
+          >
+            <Icon name="lucide:sliders-vertical" />
+            <span>Mixer</span>
+          </button>
+          <button
+            class="tab"
+            type="button"
+            aria-pressed={props.panels && props.panels.downloads ? "true" : "false"}
+            data-tip="Show or hide downloads"
+            data-command="workspace.downloads"
+            onClick={() => toggle("downloads")}
+          >
+            <Icon name="lucide:download" />
+            <span>Downloads</span>
+          </button>
+          <button
+            class="tab"
+            type="button"
+            aria-pressed={props.panels && props.panels.browser ? "true" : "false"}
+            data-tip="Show or hide the browser"
+            data-command="workspace.browser"
+            onClick={() => toggle("browser")}
+          >
+            <Icon name="lucide:globe" />
+            <span>Browser</span>
+          </button>
+        </nav>
+
+        <Link class="krate-button krate-button-secondary krate-button-sm back-link" href="/" showIf={!props.panels}>
+          <Icon name="lucide:arrow-left" />
+          Workspace
+        </Link>
+
+        <div class="topbar-spacer" />
+
+        <div class="topbar-tools">
+          <HandsFreeStatus />
+          <Link
+            class="krate-button krate-button-ghost krate-button-sm"
+            href="/trainer"
+            data-tip="Drum trainer"
+            data-command="app.trainer"
+          >
+            <Icon name="lucide:target" />
+            Trainer
+          </Link>
+          <button
+            class="krate-button krate-button-ghost krate-button-sm layout-button"
+            type="button"
+            aria-haspopup="menu"
+            showIf={!!props.panels}
+            data-tip="Workspace layouts"
+            onClick={openLayout}
+          >
+            <Icon name="lucide:layout-template" />
+            <span>Layout</span>
+            <span class="layout-chevron">
+              <Icon name="lucide:chevron-down" />
+            </span>
+          </button>
+          <button
+            class="krate-button krate-button-ghost krate-button-icon"
+            type="button"
+            aria-label="Keyboard shortcuts"
+            data-tip="Keyboard shortcuts"
+            data-command="app.help"
+            onClick={shortcuts}
+          >
+            <Icon name="lucide:keyboard" />
+            <span class="menu-name">Keyboard shortcuts</span>
+          </button>
+          <Link
+            class="krate-button krate-button-ghost krate-button-icon"
+            href="/settings"
+            aria-label="Settings"
+            data-tip="Settings"
+            data-command="app.settings"
+          >
+            <Icon name="lucide:settings" />
+            <span class="menu-name">Settings</span>
+          </Link>
+        </div>
+      </div>
+
+      <RecordButton />
+      <button
+        class="krate-button krate-button-ghost krate-button-icon menu-toggle"
+        type="button"
+        aria-label="Menu"
+        aria-expanded={menu() ? "true" : "false"}
+        data-tip="Show or hide the menu"
+        onClick={() => setMenu(!menu())}
+      >
+        <Icon name="lucide:menu" />
+      </button>
 
       <Menu
         id="layout-menu"

@@ -473,31 +473,34 @@ export default function TrainerPage() {
       <Topbar />
       <div class="viewport">
         <main class="page trainer-page">
-          <header class="rules-bar">
-            <h1 class="page-title">
-              <Icon name="lucide:target" />
-              Trainer
-            </h1>
-            <LiveText class="rules-saved" text={stageText()} />
-            <span class="rules-space" />
-            <button
-              class="krate-button krate-button-primary trainer-run"
-              type="button"
-              data-command="trainer.toggle"
-              data-tip="Start or stop practice"
-              data-hidden={editingChart() ? "true" : "false"}
-              data-on={trainerActive() ? "true" : "false"}
-              onClick={toggleRun}
-            >
-              <span class="trainer-run-start">
-                <Icon name="lucide:play" />
-                Start
-              </span>
-              <span class="trainer-run-stop">
-                <Icon name="lucide:square" />
-                Stop
-              </span>
-            </button>
+          <header class="page-head">
+            <div class="page-lead">
+              <h1 class="page-title">
+                <Icon name="lucide:target" />
+                Trainer
+              </h1>
+              <LiveText class="page-note" text={stageText()} />
+            </div>
+            <div class="actions">
+              <button
+                class="krate-button krate-button-primary krate-button-sm trainer-run"
+                type="button"
+                data-command="trainer.toggle"
+                data-tip="Start or stop practice"
+                data-hidden={editingChart() ? "true" : "false"}
+                data-on={trainerActive() ? "true" : "false"}
+                onClick={toggleRun}
+              >
+                <span class="trainer-run-start">
+                  <Icon name="lucide:play" />
+                  Start
+                </span>
+                <span class="trainer-run-stop">
+                  <Icon name="lucide:square" />
+                  Stop
+                </span>
+              </button>
+            </div>
           </header>
 
           <div class="trainer-body" data-editing={editingChart() ? "true" : "false"}>

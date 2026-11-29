@@ -12,9 +12,12 @@ const PAGE_LINKS: Record<string, string> = {
   "app.settings": '.topbar a[href="/settings"]',
   "app.handsfree": '.topbar a[href="/handsfree"]',
   "app.trainer": '.topbar a[href="/trainer"]',
-  "app.arm": '.topbar [data-command="app.arm"]',
-  "app.panic": '.topbar [data-command="app.panic"]',
   "app.record": '.topbar [data-command="app.record"]',
+};
+
+const HANDSFREE_ASKS: Record<string, string> = {
+  "app.arm": "arm",
+  "app.panic": "panic",
 };
 
 const SETTINGS_LINKS: Record<string, string> = {
@@ -50,7 +53,9 @@ export function ShortcutsHost(props: ShortcutsHostProps) {
         toggle();
         return;
       }
-      if (SETTINGS_LINKS[hit.id]) openSettings(SETTINGS_LINKS[hit.id]);
+      if (HANDSFREE_ASKS[hit.id])
+        window.dispatchEvent(new CustomEvent("pm:handsfree", { detail: HANDSFREE_ASKS[hit.id] }));
+      else if (SETTINGS_LINKS[hit.id]) openSettings(SETTINGS_LINKS[hit.id]);
       else (document.querySelector(PAGE_LINKS[hit.id]) as HTMLElement | null)?.click();
     };
     window.addEventListener("keydown", onKey);
