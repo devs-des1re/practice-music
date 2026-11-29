@@ -21,6 +21,7 @@ The interface is built with Krate Native, the host layer is Go, and the audio ru
 - MIDI timing analysis for e-kits
 - Footswitch and keyboard control, plus saved scenes
 - Hands-free rules built from blocks
+- A drum trainer with charts
 - Right-click menus on the timeline, mixer channels, metronome, songs and text boxes
 
 ## Current state
@@ -50,6 +51,7 @@ In place so far:
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
 - Hands-free rules built from blocks, triggered by your kit, a footswitch, the keyboard or the song
+- A drum trainer that shows early and late hits, scores charts from MIDI, MusicXML or its own grid editor, and has an experimental reader for pictures of sheet music
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
 ## Requirements
@@ -192,7 +194,8 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 | `Alt` and arrows   | Choose a mixer channel and change its level                                   |
 | `J`, `/`, `Ctrl+O` | Go to the song list, search, import                                           |
 | `Ctrl` or `Shift`  | Click songs to pick several, then add, move, edit or delete them together     |
-| `Ctrl+1` to `6`    | Workspace, Drums, Latency tools, Settings, Packages, Hands-free               |
+| `Ctrl+1` to `7`    | Workspace, Drums, Latency tools, Settings, Packages, Hands-free, Trainer      |
+| `Space`, `C`       | On the trainer: start or stop, calibrate                                      |
 | `Ctrl+Shift+H`     | Arm or disarm hands-free rules                                                |
 | `Ctrl+Shift+.`     | Stop every hands-free rule that is running                                    |
 | `Ctrl+Shift+R`     | Start or stop recording, also `F9`                                            |
@@ -229,9 +232,29 @@ Song and instrument changes set to the next beat or next bar of a playing song a
 
 Rules cannot delete anything, and shortcuts that delete, reset, import, export, download or update are not offered to them. Limits stop a rule that loops or fires without end. Rules are saved as data and are never run as code. Export and Import move them between computers, and they are part of the backup.
 
+## Drum trainer
+
+Open the drum trainer in the top bar to see whether you are playing in time. Press `Space` to start and stop. When a hit arrives from your kit, the audio engine times it against where the click or song is as you hear it.
+
+Calibrate once for your kit and headphones: press Calibrate, listen to four clicks, then hit one pad on each of the next sixteen. This takes the delay of your equipment off every hit. It also takes off your own habit of playing early or late during the test, so stay relaxed. Wired headphones work far better than wireless ones.
+
+- **My timing:** play anything to the click, or along to a song that has a beat grid. Each hit shows early or late on its drum's row, measured against beats, 8th notes, triplets or 16th notes.
+- **A chart:** notes scroll towards a line, one row for each drum, and each is marked on time, early, late or missed, with extra hits shown too. Play it with the metronome after a one bar count-in, or along with the loaded song by choosing the song bar where the chart starts. Repeat any bars, leave drums out, and let the speed rise after a good pass.
+- **How strict:** on time means within 45, 30 or 18 ms.
+
+Results show your share of notes on time, how early or late you tend to play and how much you vary, for each drum, with a list of earlier practice. Hands-free rules can start the trainer and read your accuracy.
+
+Get a chart in three ways:
+
+- **Import** a MIDI file or a MusicXML file (`.musicxml`, `.xml` or `.mxl`), which MuseScore can export. Repeats, first and second endings and bar repeat signs are followed. Practice uses the first tempo, flams and other grace notes are not judged, and jumps such as D.S. or coda are not followed.
+- **Write one** in the grid editor, with 8th, 16th, triplet and 32nd note grids and a time signature for each bar. It works with the mouse or the keyboard.
+- **Read a picture** (experimental): with the sheet music reader installed from the Packages page, turn a picture or PDF of printed drum music into a chart. It opens in the editor so you can check it. A two bar sheet drawn by computer was read without mistakes, including a tilted and faded copy. Without a drum clef at the start of the line, nothing was read. Photographs of real pages, handwriting and other notation styles have not been tested, and the reader's support for drum notation is limited.
+
+In a test with hits sent from the screen at fixed intervals, measured times varied by about 2 ms and did not drift. This was not measured with a real e-kit.
+
 ## Backup
 
-Settings, Backup saves your settings, mixer, metronome, scenes, drum settings, your own drum sound files and your hands-free rules into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
+Settings, Backup saves your settings, mixer, metronome, scenes, drum settings, your own drum sound files, your hands-free rules and your trainer charts into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
 
 ## Configuration
 
@@ -256,6 +279,8 @@ The optional drum recordings are [MuldjordKit](https://github.com/sfzinstruments
 Instrument separation uses HT Demucs by Meta. The built-in engine runs the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license, with [tract](https://github.com/sonos/tract) by Sonos.
 
 The fast engine is [stems.cpp](https://github.com/betweentwomidnights/stems.cpp) (MIT), with model files from [thepatch on Hugging Face](https://huggingface.co/thepatch): HT Demucs (MIT), Kim's Mel-Band RoFormer for cleaner vocals (MIT, as stated by its authors) and the aufr33 and jarredou MDX23C drum split model, for which no licence is stated. None of the engines or models are part of the app or the installer. Each one is downloaded only if you choose to.
+
+The experimental picture reader uses [Audiveris](https://github.com/Audiveris/audiveris) (AGPL-3.0), a separate program that is not part of the app or the installer.
 
 The block editor is [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache-2.0), drawn with PracticeMusic's own styles. Its licence is included with the app.
 
