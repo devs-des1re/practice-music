@@ -38,6 +38,7 @@ const emptyTools: ToolsState = {
   },
   ffmpeg: "",
   ffprobe: "",
+  deno: "",
   libraryDir: "",
 };
 
@@ -138,7 +139,9 @@ export function DownloadsPanel() {
       ? "Managed by PracticeMusic"
       : tools().ytDlp.source === "path"
         ? "Found on PATH"
-        : "Not installed",
+        : tools().ytDlp.source === "own"
+          ? "Your own copy"
+          : "Not installed",
   );
   const ffmpegText = createMemo(() => tools().ffmpeg || "Not found");
   const libDir = createMemo(() => tools().libraryDir || "No library folder set");
@@ -194,11 +197,20 @@ export function DownloadsPanel() {
           />
         </div>
         <div showIf={!tools().ffmpeg}>
+          <Notice tone="warn" title="ffmpeg was not found" text="MP3 conversion and video merging need ffmpeg." />
+        </div>
+        <div showIf={!!tools().ffmpeg && !tools().deno}>
           <Notice
             tone="warn"
-            title="ffmpeg was not found"
-            text="MP3 conversion and video merging need ffmpeg on your PATH."
+            title="Deno is not installed"
+            text="YouTube needs it before yt-dlp can download. Some YouTube downloads may fail without it."
           />
+        </div>
+        <div class="detail-actions" showIf={!tools().ffmpeg || !tools().deno}>
+          <Link class="krate-button krate-button-secondary krate-button-sm" href="/packages">
+            <Icon name="lucide:package" />
+            Open Packages
+          </Link>
         </div>
       </div>
 

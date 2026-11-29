@@ -34,6 +34,7 @@ const (
 	SourceManaged Source = "managed"
 	SourcePath    Source = "path"
 	SourceMissing Source = "missing"
+	SourceOwn     Source = "own"
 )
 
 type YtDlpStatus struct {
@@ -55,6 +56,7 @@ type Manager struct {
 	ValidateURL func(*url.URL) error
 	RunVersion  func(ctx context.Context, path string) (string, error)
 	LookPath    func(string) (string, error)
+	Chosen      func() string
 	OnStatus    func(YtDlpStatus)
 	Now         func() time.Time
 
@@ -126,6 +128,11 @@ func (m *Manager) managedPath() string {
 }
 
 func (m *Manager) Locate() (string, Source) {
+	if m.Chosen != nil {
+		if own := m.Chosen(); own != "" {
+			return own, SourceOwn
+		}
+	}
 	if info, err := os.Stat(m.managedPath()); err == nil && !info.IsDir() {
 		return m.managedPath(), SourceManaged
 	}
@@ -133,6 +140,19 @@ func (m *Manager) Locate() (string, Source) {
 		return p, SourcePath
 	}
 	return "", SourceMissing
+}
+
+func (m *Manager) Remove() error {
+	m.mu.Lock()
+	busy := m.busy
+	m.mu.Unlock()
+	if busy {
+		return refusal.New("wait for the install to finish first")
+	}
+	if err := os.Remove(m.managedPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("yt-dlp could not be removed: %w", err)
+	}
+	return nil
 }
 
 func (m *Manager) Status() YtDlpStatus {

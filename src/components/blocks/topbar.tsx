@@ -146,6 +146,15 @@ export function Topbar(props: TopbarProps) {
         </Link>
         <Link
           class="krate-button krate-button-ghost krate-button-icon"
+          href="/packages"
+          aria-label="Packages"
+          data-tip="Packages installed separately"
+          data-command="app.packages"
+        >
+          <Icon name="lucide:package" />
+        </Link>
+        <Link
+          class="krate-button krate-button-ghost krate-button-icon"
           href="/settings"
           aria-label="Settings"
           data-tip="Settings"

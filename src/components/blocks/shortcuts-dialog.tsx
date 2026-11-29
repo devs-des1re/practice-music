@@ -11,6 +11,7 @@ const PAGE_LINKS: Record<string, string> = {
   "app.drums": '.topbar a[href="/drums"]',
   "app.latency": '.topbar a[href="/latency"]',
   "app.settings": '.topbar a[href="/settings"]',
+  "app.packages": '.topbar a[href="/packages"]',
   "app.record": '.topbar [data-command="app.record"]',
 };
 

@@ -22,4 +22,5 @@ export type {
 } from "../../api/session.go";
 export type { SceneInfo } from "../../api/scenes.go";
 export type { TransferResult } from "../../api/transfer.go";
+export type { PackageBoard, PackageInfo, FeatureInfo } from "../../api/externals.go";
 export type { DrumInfo, DrumState, Settings as DrumSettings, MidiFrame } from "../../api/drumkit.go";

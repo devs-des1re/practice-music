@@ -92,6 +92,9 @@ func drumUpdate(change func(*DrumState)) DrumState {
 	next := drumStatus
 	next.Ports = slices.Clone(next.Ports)
 	DrumStream.Set(next)
+	if next.Kit.Phase != "" || next.Kit.Error != "" {
+		touchPackages()
+	}
 	return next
 }
 
@@ -362,6 +365,7 @@ func DrumsKitDownload() error {
 			logger.Warnf("%s", problem)
 		}
 		drumUpdate(func(s *DrumState) { s.Kit = DrumKitState{Installed: installed, Error: problem} })
+		touchPackages()
 		if err == nil {
 			logger.Infof("%s installed", kit.Name)
 			loadDrumKit()

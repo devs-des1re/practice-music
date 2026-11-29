@@ -38,6 +38,7 @@ export const KEYMAP: Command[] = [
   { id: "app.drums", scope: "global", group: "Anywhere", label: "Drums", keys: ["Ctrl+2"] },
   { id: "app.latency", scope: "global", group: "Anywhere", label: "Latency tools", keys: ["Ctrl+3"] },
   { id: "app.settings", scope: "global", group: "Anywhere", label: "Settings", keys: ["Ctrl+4", "Ctrl+,"] },
+  { id: "app.packages", scope: "global", group: "Anywhere", label: "Packages", keys: ["Ctrl+5"] },
   {
     id: "app.record",
     scope: "global",

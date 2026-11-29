@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,7 @@ const (
 type YtdlpRunner struct {
 	Binary    func() (string, error)
 	FFmpegDir func() string
+	JSRuntime func() string
 	OutDir    func() (string, error)
 	Env       []string
 }
@@ -56,6 +58,17 @@ func BuildArgs(job Job, outDir, ffmpegDir string) []string {
 		args = append(args, "-x", "--audio-format", "mp3", "--audio-quality", quality)
 	}
 	return append(args, "--", job.URL)
+}
+
+func WithJSRuntime(args []string, deno string) []string {
+	if deno == "" {
+		return args
+	}
+	at := slices.Index(args, "--")
+	if at < 0 {
+		at = len(args)
+	}
+	return slices.Insert(slices.Clone(args), at, "--js-runtimes", "deno:"+deno)
 }
 
 func formatSpeed(bytesPerSecond float64) string {
@@ -163,7 +176,11 @@ func (r *YtdlpRunner) Run(ctx context.Context, job Job, onProgress func(Progress
 	if r.FFmpegDir != nil {
 		ffmpegDir = r.FFmpegDir()
 	}
-	cmd := exec.CommandContext(ctx, bin, BuildArgs(job, outDir, ffmpegDir)...)
+	args := BuildArgs(job, outDir, ffmpegDir)
+	if r.JSRuntime != nil {
+		args = WithJSRuntime(args, r.JSRuntime())
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
 	configure(cmd)
 	cmd.WaitDelay = 3 * time.Second
 	cmd.Env = append(os.Environ(), r.Env...)

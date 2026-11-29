@@ -54,6 +54,7 @@ func boot() {
 		startLogging(configDir())
 		home, _ := os.UserHomeDir()
 		store = settings.NewStore(configDir(), home)
+		loadPackages(configDir())
 		bootMedia(configDir())
 		recoverTake(filepath.Join(configDir(), "recording.json"))
 		loadSession(configDir())

@@ -78,6 +78,7 @@ func instrumentUpdate(change func(*InstrumentState)) InstrumentState {
 	instrumentMu.Lock()
 	defer instrumentMu.Unlock()
 	change(&instrumentStatus)
+	touchPackages()
 	return publishInstruments()
 }
 

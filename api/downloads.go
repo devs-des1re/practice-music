@@ -8,6 +8,7 @@ import (
 	"github.com/kratejs/krate/packages/native/krate"
 
 	"practice-music/api/downloads"
+	"practice-music/api/packages"
 	"practice-music/api/tools"
 )
 
@@ -15,6 +16,7 @@ type ToolsState struct {
 	YtDlp      tools.YtDlpStatus `json:"ytDlp"`
 	FFmpeg     string            `json:"ffmpeg"`
 	FFprobe    string            `json:"ffprobe"`
+	Deno       string            `json:"deno"`
 	LibraryDir string            `json:"libraryDir"`
 }
 
@@ -35,6 +37,9 @@ func currentTools() ToolsState {
 	t := mediaTools()
 	st.FFmpeg = t.FFmpeg
 	st.FFprobe = t.FFprobe
+	if manager := packageStore(); manager != nil {
+		st.Deno = manager.Program(packages.Deno, packages.Deno)
+	}
 	if dir, err := downloadDir(); err == nil {
 		st.LibraryDir = dir
 	}

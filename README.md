@@ -54,7 +54,6 @@ In place so far:
 
 - Node.js LTS and npm
 - Go (the build uses the Go 1.26.1 toolchain and downloads it automatically when needed)
-- ffmpeg and ffprobe on your PATH
 - Rust stable
 - Windows with the WebView2 runtime, macOS 12 or later with the Xcode command line tools, or Linux with WebKitGTK 4.1 and the ALSA development headers
 
@@ -73,7 +72,25 @@ PracticeMusic is developed and tested on Windows. The macOS and Linux installers
 
 The installers are not signed. Windows may show a SmartScreen warning. macOS will refuse to open the app until you allow it under System Settings, Privacy and Security.
 
-Downloading songs also needs ffmpeg and ffprobe on your PATH.
+Downloading songs also needs ffmpeg, yt-dlp and, for YouTube, Deno. The Packages page installs them for you on Windows.
+
+## Packages
+
+Open Packages in the top bar to see everything PracticeMusic can use that is installed separately, what each one is for, which features need it, where it is, its size and its licence. A feature that is missing something can install it all at once.
+
+Nothing is downloaded until you press Install and confirm. Each file is checked against a SHA-256 that is fixed in the app before it is used, except yt-dlp, which is checked against the checksum list its publisher releases with it. For a computer without internet, download the files elsewhere and use Install from file. For ffmpeg, yt-dlp, Deno and the sheet music reader you can also point PracticeMusic at your own copy.
+
+| Package                                     | Used for                          | Installed by the app on |
+| ------------------------------------------- | --------------------------------- | ----------------------- |
+| ffmpeg and ffprobe                          | Downloads, song details, loudness | Windows                 |
+| yt-dlp                                      | Downloading songs                 | Windows, macOS, Linux   |
+| Deno                                        | YouTube downloads                 | Windows, macOS, Linux   |
+| Fast separation engine (stems.cpp)          | Splitting songs quickly           | Windows, macOS, Linux   |
+| Six instrument, drum split and vocal models | Splitting songs                   | Windows, macOS, Linux   |
+| MuldjordKit                                 | Sampled drum kit                  | Windows, macOS, Linux   |
+| Audiveris                                   | Reading sheet music pictures      | Windows                 |
+
+Where the app cannot install a package, the page says how to get it. The macOS and Linux downloads have not been tried on real machines.
 
 ## Updates
 

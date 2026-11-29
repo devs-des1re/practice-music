@@ -85,6 +85,18 @@ func TestBuildArgsForMp3(t *testing.T) {
 	}
 }
 
+func TestDenoIsHandedToYtDlpBeforeTheAddress(t *testing.T) {
+	base := BuildArgs(Job{URL: "https://x.y/v", Format: "mp3"}, "/out", "")
+	with := WithJSRuntime(base, `C:\tools\deno.exe`)
+	joined := strings.Join(with, " ")
+	if !strings.HasSuffix(joined, `--js-runtimes deno:C:\tools\deno.exe -- https://x.y/v`) {
+		t.Fatalf("%s", joined)
+	}
+	if len(WithJSRuntime(base, "")) != len(base) || len(base) == len(with) {
+		t.Fatal("without Deno nothing is added")
+	}
+}
+
 func TestBuildArgsForMp4(t *testing.T) {
 	joined := strings.Join(BuildArgs(Job{URL: "https://x.y/v", Format: "mp4", Quality: "720"}, "/out", ""), " ")
 	for _, want := range []string{"-S res:720,vcodec:h264,acodec:aac", "--merge-output-format mp4"} {

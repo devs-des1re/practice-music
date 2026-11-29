@@ -16,6 +16,7 @@ import (
 	"practice-music/api/library"
 	"practice-music/api/logger"
 	"practice-music/api/media"
+	"practice-music/api/packages"
 	"practice-music/api/refusal"
 	"practice-music/api/tools"
 )
@@ -53,6 +54,11 @@ func errLibrary() error {
 }
 
 func mediaTools() media.Tools {
+	if manager := packageStore(); manager != nil {
+		if found := manager.Locate(packages.FFmpeg); found.Where != packages.Missing {
+			return media.Tools{FFmpeg: found.Programs["ffmpeg"], FFprobe: found.Programs["ffprobe"]}
+		}
+	}
 	return media.LocateTools(toolsDir)
 }
 
@@ -79,6 +85,7 @@ func bootMedia(dir string) {
 	toolsDir = filepath.Join(dir, "tools")
 	thumbDir = filepath.Join(dir, "thumbs")
 	tm = tools.New(toolsDir)
+	tm.Chosen = chosenYtDlp
 	tm.OnStatus = func(tools.YtDlpStatus) { publishTools() }
 	db, err := library.Open(filepath.Join(dir, "library.db"))
 	if err != nil {
@@ -90,7 +97,7 @@ func bootMedia(dir string) {
 		Binary: func() (string, error) {
 			path, _ := tm.Locate()
 			if path == "" {
-				return "", refusal.New("yt-dlp is not installed. Install it from the Downloads page")
+				return "", refusal.New("yt-dlp is not installed. Install it on the Packages page")
 			}
 			return path, nil
 		},
@@ -101,7 +108,8 @@ func bootMedia(dir string) {
 			}
 			return filepath.Dir(t.FFmpeg)
 		},
-		OutDir: downloadDir,
+		JSRuntime: javascriptRuntime,
+		OutDir:    downloadDir,
 	}
 	dl = downloads.NewManager(libStore{db}, runner, downloads.Options{
 		Concurrency: 2,
