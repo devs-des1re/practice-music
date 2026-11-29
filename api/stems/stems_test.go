@@ -10,9 +10,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"practice-music/api/persist"
 )
 
 func modelRig(t *testing.T, serve string, status int) *Model {
@@ -99,59 +102,65 @@ func TestProgressLinesAreFollowed(t *testing.T) {
 	}
 }
 
-func fakeStems(t *testing.T, folder string, frames int) {
+func fakeStems(t *testing.T, folder string, frames int, parts ...string) {
 	t.Helper()
+	if len(parts) == 0 {
+		parts = Names
+	}
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range Names {
-		if err := os.WriteFile(filepath.Join(folder, name+".wav"), make([]byte, wavHeaderSize+frames*4), 0o644); err != nil {
+	for _, name := range parts {
+		if err := os.WriteFile(PartPath(folder, name), make([]byte, wavHeaderSize+frames*4), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-func TestInstrumentsAreKeptUntilTheSongOrModelChanges(t *testing.T) {
-	cache := Cache{Root: t.TempDir(), Model: "v1"}
+func songFile(t *testing.T) (string, Source) {
+	t.Helper()
 	song := filepath.Join(t.TempDir(), "Song.wav")
 	if err := os.WriteFile(song, []byte("audio"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	before, err := Describe(song)
+	source, err := Describe(song)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := cache.Commit(before, 10); err == nil {
+	return song, source
+}
+
+func TestInstrumentsAreKeptUntilTheSongChanges(t *testing.T) {
+	cache := Cache{Root: t.TempDir()}
+	song, before := songFile(t)
+	if err := cache.Commit(before, 10, Names, "fast:six"); err == nil {
 		t.Fatal("nothing was separated yet")
 	}
 	fakeStems(t, cache.Working(song), 10)
-	if _, ok := cache.Ready(song); ok {
+	if _, ok := cache.Entry(song); ok {
 		t.Fatal("unfinished work must not count")
 	}
-	if err := cache.Commit(before, 10); err != nil {
+	if err := cache.Commit(before, 10, Names, "fast:six"); err != nil {
 		t.Fatal(err)
 	}
-	folder, ok := cache.Ready(song)
-	if !ok || folder != cache.Folder(song) {
-		t.Fatal("expected ready instruments")
+	entry, ok := cache.Entry(song)
+	if !ok || entry.Folder != cache.Folder(song) || entry.Model != "fast:six" || len(entry.Parts) != 6 {
+		t.Fatalf("%+v %v", entry, ok)
 	}
-	if _, ok := (Cache{Root: cache.Root, Model: "v2"}).Ready(song); ok {
-		t.Fatal("another model needs new instruments")
-	}
-	mix := FlatMix()
+	mix := FlatMix(6)
 	mix[0] = Channel{DB: -60, Mute: true}
-	if err := cache.SaveMix(song, mix); err != nil {
+	if err := cache.SaveMix(song, Names, mix); err != nil {
 		t.Fatal(err)
 	}
 	fakeStems(t, cache.Working(song), 10)
-	if err := cache.Commit(before, 10); err != nil || !cache.Mix(song)[0].Mute {
+	if err := cache.Commit(before, 10, Names, "other model"); err != nil || !cache.Mix(song, Names)[0].Mute {
 		t.Fatalf("separating again keeps the mix: %v", err)
 	}
 	later := time.Now().Add(time.Hour)
 	if err := os.Chtimes(song, later, later); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := cache.Ready(song); ok {
+	if _, ok := cache.Entry(song); ok {
 		t.Fatal("a changed song needs new instruments")
 	}
 	fakeStems(t, cache.Working(song), 3)
@@ -162,7 +171,7 @@ func TestInstrumentsAreKeptUntilTheSongOrModelChanges(t *testing.T) {
 	if err := cache.Remove(song); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(folder); !os.IsNotExist(err) {
+	if _, err := os.Stat(entry.Folder); !os.IsNotExist(err) {
 		t.Fatal("expected the instruments to be removed")
 	}
 	if _, err := os.Stat(song); err != nil {
@@ -170,9 +179,117 @@ func TestInstrumentsAreKeptUntilTheSongOrModelChanges(t *testing.T) {
 	}
 }
 
-func TestMixesAreAlwaysSixSensibleChannels(t *testing.T) {
-	out := CleanMix([]Channel{{DB: 99}, {DB: -400, Solo: true}, {DB: math.NaN()}})
+func TestInstrumentsSplitByAnOlderVersionStillWork(t *testing.T) {
+	cache := Cache{Root: t.TempDir()}
+	song, before := songFile(t)
+	folder := cache.Folder(song)
+	fakeStems(t, folder, 10)
+	old := Manifest{Source: before, Model: ModelDigest, Frames: 10}
+	if err := persist.Save(filepath.Join(folder, manifestName), old); err != nil {
+		t.Fatal(err)
+	}
+	if err := persist.Save(filepath.Join(folder, mixName), []Channel{{DB: -3}, {Mute: true}, {}, {Solo: true}, {DB: 99}, {}}); err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := cache.Entry(song)
+	if !ok || !slices.Equal(entry.Parts, Names) {
+		t.Fatalf("%+v %v", entry, ok)
+	}
+	mix := cache.Mix(song, []string{"drums", "bass", "vocals", "guitar"})
+	if mix[0].DB != -3 || !mix[1].Mute || !mix[2].Solo || mix[3].DB != MaxDB {
+		t.Fatalf("%+v", mix)
+	}
+}
+
+func TestAddingTheDrumKitKeepsTheOtherPartsAndFollowsTheDrums(t *testing.T) {
+	cache := Cache{Root: t.TempDir()}
+	song, before := songFile(t)
+	fakeStems(t, cache.Working(song), 10)
+	if err := cache.Commit(before, 10, Names, "fast:six"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.SaveMix(song, []string{"drums", "bass"}, []Channel{{Mute: true}, {DB: -6}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.Seed(song, Names); err != nil {
+		t.Fatal(err)
+	}
+	fakeStems(t, cache.Working(song), 10, KitNames...)
+	all := append(slices.Clone(Names), KitNames...)
+	if err := cache.Commit(before, 10, all, "fast:six"); err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := cache.Entry(song)
+	if !ok || len(entry.Parts) != 13 || !HasKit(entry.Parts) {
+		t.Fatalf("%+v %v", entry, ok)
+	}
+	playable := Playable(entry.Parts)
+	if len(playable) != 12 || slices.Contains(playable, DrumsPart) {
+		t.Fatalf("%v", playable)
+	}
+	mix := cache.Mix(song, playable)
+	for i, name := range playable {
+		want := Channel{}
+		if slices.Contains(KitNames, name) {
+			want.Mute = true
+		}
+		if name == "bass" {
+			want.DB = -6
+		}
+		if mix[i] != want {
+			t.Fatalf("%s: %+v", name, mix[i])
+		}
+	}
+	if err := cache.SaveMix(song, []string{"kick"}, []Channel{{}}); err != nil {
+		t.Fatal(err)
+	}
+	again := cache.Mix(song, []string{"kick", "snare", "drums"})
+	if again[0].Mute || !again[1].Mute || !again[2].Mute {
+		t.Fatalf("%+v", again)
+	}
+}
+
+func TestOnlyKnownPartsAreAccepted(t *testing.T) {
+	for _, bad := range [][]string{{}, {"drums", "drums"}, {"../drums"}, {"banjo"}} {
+		if ValidParts(bad) {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+	if !ValidParts(append(slices.Clone(Names), KitNames...)) || HasKit(Names) {
+		t.Fatal("the full set of parts must be accepted")
+	}
+	if got := Playable(Names); !slices.Equal(got, Names) {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestMixesAreAlwaysSensibleChannels(t *testing.T) {
+	out := CleanMix([]Channel{{DB: 99}, {DB: -400, Solo: true}, {DB: math.NaN()}}, 6)
 	if len(out) != 6 || out[0].DB != MaxDB || out[1].DB != OffDB || !out[1].Solo || out[2].DB != 0 || out[5].DB != 0 {
 		t.Fatalf("%+v", out)
+	}
+}
+
+func TestSpeedsAreLearnedFromFinishedWork(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "speed.json")
+	speeds := LoadSpeeds(path)
+	key := SpeedKey("fast", "auto", false, true, false)
+	if _, known := speeds.Estimate(key, 100); known {
+		t.Fatal("nothing has been measured")
+	}
+	if err := speeds.Note(key, 50, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := speeds.Note(key, 100, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := speeds.Note(key, 9, 1); err != nil {
+		t.Fatal(err)
+	}
+	if got, known := LoadSpeeds(path).Estimate(key, 200); !known || math.Abs(got-150) > 0.01 {
+		t.Fatalf("%v %v", got, known)
+	}
+	if key == SpeedKey("fast", "auto", false, false, false) || key == SpeedKey("fast", "cpu", false, true, false) {
+		t.Fatal("each kind of work is timed on its own")
 	}
 }

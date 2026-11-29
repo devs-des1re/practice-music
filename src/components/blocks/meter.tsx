@@ -30,8 +30,9 @@ interface Frame {
 function levelOf(frame: Frame, which: string): Level {
   if (which === "main") return frame.main;
   if (which === "monitor") return frame.monitor;
-  if (which.startsWith("part")) {
-    const value = frame.stems?.[Number(which.slice(4))] || 0;
+  if (which.startsWith("part:")) {
+    const names = (globalThis as unknown as { __pmParts?: string[] }).__pmParts ?? [];
+    const value = frame.stems?.[names.indexOf(which.slice(5))] || 0;
     return { l: value, r: value, clip: false, gr: 0 };
   }
   return frame.strips[Number(which)] || quiet;

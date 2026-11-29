@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::path::Path;
@@ -99,17 +100,10 @@ pub fn decode_file(path: &str) -> Result<Track, String> {
 }
 
 const ZEROS: usize = 12;
+pub const TAPS_SIDE: usize = ZEROS;
 const PHASES: usize = 1024;
 
-pub fn resample(track: &Track, to: u32) -> Track {
-    if track.rate == to {
-        return Track {
-            rate: to,
-            frames: track.frames.clone(),
-        };
-    }
-    let ratio = f64::from(track.rate) / f64::from(to);
-    let cutoff = (1.0 / ratio).min(1.0);
+fn sinc_table(cutoff: f64) -> Vec<f32> {
     let taps = ZEROS * 2;
     let mut table = vec![0.0f32; PHASES * taps];
     for phase in 0..PHASES {
@@ -139,10 +133,23 @@ pub fn resample(track: &Track, to: u32) -> Track {
             }
         }
     }
-    let in_frames = track.len_frames();
-    let out_frames = ((in_frames as f64) / ratio).floor() as usize;
-    let mut out = vec![0.0f32; out_frames * 2];
-    for n in 0..out_frames {
+    table
+}
+
+pub fn resample_window(
+    slice: &[f32],
+    slice_start: usize,
+    total_frames: usize,
+    from: u32,
+    to: u32,
+    wanted: Range<usize>,
+) -> Vec<f32> {
+    let ratio = f64::from(from) / f64::from(to);
+    let table = sinc_table((1.0 / ratio).min(1.0));
+    let taps = ZEROS * 2;
+    let held = slice.len() / 2;
+    let mut out = vec![0.0f32; wanted.len() * 2];
+    for (place, n) in wanted.enumerate() {
         let t = n as f64 * ratio;
         let base = t.floor() as isize;
         let phase = (((t - base as f64) * PHASES as f64) as usize).min(PHASES - 1);
@@ -151,19 +158,44 @@ pub fn resample(track: &Track, to: u32) -> Track {
         let (mut l, mut r) = (0.0f32, 0.0f32);
         for (k, w) in row.iter().enumerate() {
             let idx = start + k as isize;
-            if idx < 0 || idx as usize >= in_frames {
+            if idx < 0 || idx as usize >= total_frames {
                 continue;
             }
-            let i = idx as usize * 2;
-            l += track.frames[i] * w;
-            r += track.frames[i + 1] * w;
+            let Some(local) = (idx as usize).checked_sub(slice_start) else {
+                continue;
+            };
+            if local >= held {
+                continue;
+            }
+            l += slice[local * 2] * w;
+            r += slice[local * 2 + 1] * w;
         }
-        out[n * 2] = l;
-        out[n * 2 + 1] = r;
+        out[place * 2] = l;
+        out[place * 2 + 1] = r;
     }
+    out
+}
+
+pub fn resample(track: &Track, to: u32) -> Track {
+    if track.rate == to {
+        return Track {
+            rate: to,
+            frames: track.frames.clone(),
+        };
+    }
+    let ratio = f64::from(track.rate) / f64::from(to);
+    let in_frames = track.len_frames();
+    let out_frames = ((in_frames as f64) / ratio).floor() as usize;
     Track {
         rate: to,
-        frames: out,
+        frames: resample_window(
+            &track.frames,
+            0,
+            in_frames,
+            track.rate,
+            to,
+            0..out_frames,
+        ),
     }
 }
 

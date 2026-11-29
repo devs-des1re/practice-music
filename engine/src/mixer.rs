@@ -1,5 +1,5 @@
 use std::f32::consts::FRAC_PI_4;
-use crate::stem_mix;
+use crate::parts::MAX_PARTS;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use crate::fx::{CompSettings, Compressor, Eq3, Limiter, db_to_lin};
@@ -132,7 +132,7 @@ pub struct Meters {
     monitor_clip: AtomicBool,
     main_reduction: AtomicU32,
     monitor_reduction: AtomicU32,
-    stem_peak: [AtomicU32; stem_mix::COUNT],
+    stem_peak: [AtomicU32; MAX_PARTS],
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -148,7 +148,7 @@ pub struct MeterSnapshot {
     pub strips: [Level; STRIPS],
     pub main: Level,
     pub monitor: Level,
-    pub stems: [f32; stem_mix::COUNT],
+    pub stems: [f32; MAX_PARTS],
 }
 
 impl MeterSnapshot {
@@ -187,7 +187,7 @@ impl Meters {
         }
     }
 
-    pub fn note_stems(&self, peaks: [f32; stem_mix::COUNT]) {
+    pub fn note_stems(&self, peaks: [f32; MAX_PARTS]) {
         for (slot, peak) in self.stem_peak.iter().zip(peaks) {
             note(slot, peak);
         }

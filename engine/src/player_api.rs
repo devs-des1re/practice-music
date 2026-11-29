@@ -1,5 +1,5 @@
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
 use std::thread;
 
 use serde_json::{Value, json};
@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use crate::decode;
 use crate::guide::Grid;
 use crate::player::Command;
+use crate::parts::{self, MAX_PARTS, RATE, part_path};
 use crate::protocol::{ProtoError, Session, event_frame};
 use crate::stem_mix::{self, Setting, Stems};
 use crate::tempo;
@@ -63,18 +64,48 @@ pub fn load(session: &mut Session, params: &Value) -> Result<Value, ProtoError> 
     }))
 }
 
+fn text_param(params: &Value, key: &str) -> String {
+    params
+        .get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn part_names(params: &Value) -> Result<Vec<String>, ProtoError> {
+    let names: Vec<String> = params
+        .get("parts")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    stem_mix::check_names(&names).map_err(|m| ProtoError::new("bad_params", m))?;
+    Ok(names)
+}
+
+fn engine_frames(folder: &Path, names: &[String], rate: u32, expected: usize) -> Result<usize, String> {
+    let found = parts::frames_in(&part_path(folder, &names[0]))
+        .map_err(|e| format!("the instruments could not be read: {e}"))?;
+    let frames = (found as f64 * f64::from(rate) / f64::from(RATE)).floor() as usize;
+    fits(frames, expected, rate)?;
+    Ok(frames)
+}
+
+fn fits(frames: usize, expected: usize, rate: u32) -> Result<(), String> {
+    if frames.abs_diff(expected) > rate as usize {
+        return Err("the instruments are not the same length as the song".into());
+    }
+    Ok(())
+}
+
 pub fn stems(session: &mut Session, params: &Value) -> Result<Value, ProtoError> {
     let handle = session.audio.as_ref().ok_or_else(not_started)?;
     let tx = handle.shared.player_tx.clone();
     let rate = handle.shared.rate;
-    let text = |key: &str| {
-        params
-            .get(key)
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
-    let (folder, path) = (text("folder"), text("path"));
+    let (folder, path) = (text_param(params, "folder"), text_param(params, "path"));
     let loaded = session.loaded.as_ref().ok_or_else(no_track)?;
     if loaded.path != path {
         return Err(ProtoError::new("song_changed", "another song is loaded now"));
@@ -86,13 +117,30 @@ pub fn stems(session: &mut Session, params: &Value) -> Result<Value, ProtoError>
         keeper.deliver(ticket, None, |next| tx.send(Command::Stems(next)).is_ok());
         return Ok(json!({ "loading": false }));
     }
+    let names = part_names(params)?;
     let events = session.events.clone().ok_or_else(not_started)?;
+    let report = move |active: bool, error: &str| {
+        let data = json!({ "path": path, "active": active, "error": error });
+        let _ = events.send(event_frame("stems", data));
+    };
+    if params.get("partial").and_then(Value::as_bool) == Some(true) {
+        let blank = engine_frames(Path::new(&folder), &names, rate, expected)
+            .and_then(|frames| Stems::blank(names, frames));
+        match blank {
+            Ok(found) => {
+                if keeper.deliver(ticket, Some(Arc::new(found)), |next| {
+                    tx.send(Command::Stems(next)).is_ok()
+                }) {
+                    report(true, "");
+                }
+            }
+            Err(message) => report(false, &message),
+        }
+        return Ok(json!({ "loading": false }));
+    }
     thread::spawn(move || {
-        let outcome = fitting_stems(Path::new(&folder), rate, expected);
-        let report = |active: bool, error: &str| {
-            let data = json!({ "path": path, "active": active, "error": error });
-            let _ = events.send(event_frame("stems", data));
-        };
+        let outcome = Stems::load(Path::new(&folder), &names, rate)
+            .and_then(|found| fits(found.frames(), expected, rate).map(|()| found));
         match outcome {
             Ok(found) => {
                 if keeper.deliver(ticket, Some(Arc::new(found)), |next| {
@@ -107,33 +155,89 @@ pub fn stems(session: &mut Session, params: &Value) -> Result<Value, ProtoError>
     Ok(json!({ "loading": true }))
 }
 
-fn fitting_stems(folder: &Path, rate: u32, expected: usize) -> Result<Stems, String> {
-    let found = Stems::load(folder, rate)?;
-    if found.frames().abs_diff(expected) > rate as usize {
-        return Err("the instruments are not the same length as the song".into());
+pub fn stems_ready(session: &mut Session, params: &Value) -> Result<Value, ProtoError> {
+    let handle = session.audio.as_ref().ok_or_else(not_started)?;
+    let rate = handle.shared.rate;
+    let (folder, path) = (text_param(params, "folder"), text_param(params, "path"));
+    let loaded = session.loaded.as_ref().ok_or_else(no_track)?;
+    if loaded.path != path {
+        return Err(ProtoError::new("song_changed", "another song is loaded now"));
     }
-    Ok(found)
+    let ranges: Vec<(usize, usize)> = params
+        .get("ranges")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|pair| {
+                    let start = pair.get(0)?.as_u64()?;
+                    let end = pair.get(1)?.as_u64()?;
+                    Some((start as usize, end as usize))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let Some(current) = session.stems.current() else {
+        return Ok(json!({ "taken": false }));
+    };
+    session.stem_ranges.send(RangeJob {
+        stems: current,
+        folder: folder.into(),
+        rate,
+        ranges,
+    });
+    Ok(json!({ "taken": true }))
 }
 
-fn stem_settings(list: &[Value]) -> Result<[Setting; stem_mix::COUNT], ProtoError> {
-    if list.len() != stem_mix::COUNT {
-        return Err(ProtoError::new(
-            "bad_params",
-            "six instrument settings are needed",
-        ));
+pub struct RangeJob {
+    stems: Arc<Stems>,
+    folder: PathBuf,
+    rate: u32,
+    ranges: Vec<(usize, usize)>,
+}
+
+#[derive(Default)]
+pub struct RangeLoader {
+    queue: Option<mpsc::Sender<RangeJob>>,
+}
+
+impl RangeLoader {
+    pub fn send(&mut self, job: RangeJob) {
+        let queue = self.queue.get_or_insert_with(|| {
+            let (tx, rx) = mpsc::channel::<RangeJob>();
+            thread::spawn(move || {
+                for job in rx {
+                    for (start, end) in job.ranges {
+                        if let Err(message) = job.stems.load_range(&job.folder, job.rate, start, end) {
+                            eprintln!("a finished section was not loaded: {message}");
+                        }
+                    }
+                }
+            });
+            tx
+        });
+        let _ = queue.send(job);
     }
-    Ok(std::array::from_fn(|i| {
-        let flag = |key: &str| list[i].get(key).and_then(Value::as_bool).unwrap_or(false);
-        Setting {
-            db: list[i]
-                .get("db")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0)
-                .clamp(-60.0, 12.0) as f32,
-            mute: flag("mute"),
-            solo: flag("solo"),
-        }
-    }))
+}
+
+fn stem_settings(list: &[Value]) -> Result<Vec<Setting>, ProtoError> {
+    if list.len() > MAX_PARTS {
+        return Err(ProtoError::new("bad_params", "there are too many instrument settings"));
+    }
+    Ok(list
+        .iter()
+        .map(|entry| {
+            let flag = |key: &str| entry.get(key).and_then(Value::as_bool).unwrap_or(false);
+            Setting {
+                db: entry
+                    .get("db")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
+                    .clamp(-60.0, 12.0) as f32,
+                mute: flag("mute"),
+                solo: flag("solo"),
+            }
+        })
+        .collect())
 }
 
 pub fn analyze(session: &Session) -> Result<Value, ProtoError> {

@@ -1,19 +1,16 @@
-use std::fs::File;
-use std::io::{self, BufWriter, Write};
-use std::path::{Path, PathBuf};
+use std::io::{self, Write};
+use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use tract_linalg::multithread::{Executor, set_default_executor};
 use tract_onnx::prelude::*;
 
 use crate::decode;
-use crate::tape::{HEADER_BYTES, header, to_pcm};
+use crate::parts::{PartFiles, RATE, SIX, encode};
 
-pub const NAMES: [&str; 6] = ["drums", "bass", "other", "vocals", "guitar", "piano"];
-pub const RATE: u32 = 44_100;
+pub const NAMES: [&str; 6] = SIX;
 pub const SEGMENT: usize = 343_980;
 pub const OVERLAP: usize = SEGMENT / 4;
-pub const HEADROOM: f32 = 0.5;
 const CHANNELS: usize = 2;
 const MAX_SECONDS: u32 = 3600;
 
@@ -118,62 +115,6 @@ where
     Ok(())
 }
 
-pub struct StemFiles {
-    files: Vec<BufWriter<File>>,
-    paths: Vec<PathBuf>,
-    frames: u64,
-    bytes: Vec<u8>,
-}
-
-impl StemFiles {
-    pub fn create(folder: &Path, frames: u64) -> io::Result<Self> {
-        std::fs::create_dir_all(folder)?;
-        let data = u32::try_from(frames * 4).map_err(io::Error::other)?;
-        let mut files = Vec::new();
-        let mut paths = Vec::new();
-        for name in NAMES {
-            let path = folder.join(format!("{name}.wav"));
-            let mut file = BufWriter::new(File::create(&path)?);
-            file.write_all(&header(RATE, data))?;
-            files.push(file);
-            paths.push(path);
-        }
-        Ok(Self {
-            files,
-            paths,
-            frames: 0,
-            bytes: Vec::new(),
-        })
-    }
-
-    pub fn append(&mut self, stems: &[Vec<f32>]) -> io::Result<()> {
-        for (file, samples) in self.files.iter_mut().zip(stems) {
-            self.bytes.clear();
-            for sample in samples {
-                self.bytes
-                    .extend_from_slice(&to_pcm(sample * HEADROOM).to_le_bytes());
-            }
-            file.write_all(&self.bytes)?;
-        }
-        self.frames += (stems.first().map_or(0, Vec::len) / CHANNELS) as u64;
-        Ok(())
-    }
-
-    pub fn finish(mut self) -> io::Result<u64> {
-        for (file, path) in self.files.iter_mut().zip(&self.paths) {
-            file.flush()?;
-            let written = file.get_ref().metadata()?.len();
-            if written != HEADER_BYTES + self.frames * 4 {
-                return Err(io::Error::other(format!(
-                    "{} is incomplete",
-                    path.display()
-                )));
-            }
-        }
-        Ok(self.frames)
-    }
-}
-
 #[derive(Debug, PartialEq)]
 pub struct Job {
     pub model: PathBuf,
@@ -219,7 +160,7 @@ pub fn parse(args: &[String]) -> Result<Job, String> {
     })
 }
 
-fn exit_when_input_closes() {
+pub fn exit_when_input_closes() {
     std::thread::spawn(|| {
         let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
         std::process::exit(3);
@@ -227,7 +168,7 @@ fn exit_when_input_closes() {
 }
 
 #[cfg(windows)]
-fn lower_priority() {
+pub fn lower_priority() {
     use windows::Win32::System::Threading::{
         BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass,
     };
@@ -237,7 +178,7 @@ fn lower_priority() {
 }
 
 #[cfg(not(windows))]
-fn lower_priority() {
+pub fn lower_priority() {
     unsafe extern "C" {
         fn nice(increment: i32) -> i32;
     }
@@ -279,9 +220,11 @@ fn run_job(job: &Job, report: &mut dyn FnMut(Value)) -> Result<u64, String> {
         .into_optimized()
         .and_then(IntoRunnable::into_runnable)
         .map_err(unusable)?;
-    let mut files = StemFiles::create(&job.out, frames as u64)
+    let files = PartFiles::create(&job.out, &NAMES, frames)
         .map_err(|e| format!("could not write the instruments: {e}"))?;
+    report(json!({ "stage": "parts", "parts": files.names(), "frames": frames, "backend": "CPU" }));
     report(json!({ "stage": "separating", "done": 0, "total": total }));
+    let mut written = 0usize;
     split(
         &track.frames,
         &shape,
@@ -292,16 +235,23 @@ fn run_job(job: &Job, report: &mut dyn FnMut(Value)) -> Result<u64, String> {
             Ok(view.iter().copied().collect())
         },
         |done, total, stems| {
-            files
-                .append(stems)
-                .map_err(|e| format!("could not write the instruments: {e}"))?;
-            report(json!({ "stage": "separating", "done": done, "total": total }));
+            let start = written;
+            for (part, samples) in stems.iter().enumerate() {
+                files
+                    .write(part, start, &encode(samples))
+                    .map_err(|e| format!("could not write the instruments: {e}"))?;
+            }
+            written += stems.first().map_or(0, Vec::len) / CHANNELS;
+            report(json!({
+                "stage": "separating", "done": done, "total": total, "ready": [start, written],
+            }));
             Ok(())
         },
     )?;
     files
         .finish()
-        .map_err(|e| format!("could not write the instruments: {e}"))
+        .map_err(|e| format!("could not write the instruments: {e}"))?;
+    Ok(written as u64)
 }
 
 pub fn command(args: &[String]) -> bool {
@@ -400,24 +350,6 @@ mod tests {
         assert!(loudest < 1e-6);
         let wrong = split(&wave(50), &SMALL, |_| Ok(vec![0.0; 3]), |_, _, _| Ok(()));
         assert!(wrong.unwrap_err().contains("wrong amount"));
-    }
-
-    #[test]
-    fn stem_files_are_valid_wav_with_headroom() {
-        let folder = std::env::temp_dir().join(format!("pm-stems-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        let mut files = StemFiles::create(&folder, 3).unwrap();
-        let stems: Vec<Vec<f32>> = (0..6).map(|_| vec![1.6, -1.6, 0.5, 0.5, 0.0, 0.0]).collect();
-        files.append(&stems).unwrap();
-        assert_eq!(files.finish().unwrap(), 3);
-        for name in NAMES {
-            let path = folder.join(format!("{name}.wav"));
-            let track = decode::decode_file(&path.to_string_lossy()).unwrap();
-            assert_eq!((track.rate, track.len_frames()), (RATE, 3), "{name}");
-            assert!((track.frames[0] - 0.8).abs() < 1e-3);
-            assert!((track.frames[2] - 0.25).abs() < 1e-3);
-        }
-        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

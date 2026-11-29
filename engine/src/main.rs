@@ -1,3 +1,4 @@
+mod assemble;
 mod audio;
 mod click;
 mod decode;
@@ -7,6 +8,7 @@ mod drum_loader;
 mod drums;
 mod dsp;
 mod fx;
+mod ggml;
 mod guide;
 mod loopback;
 mod metronome_api;
@@ -14,6 +16,7 @@ mod midi;
 mod midi_api;
 mod mixer;
 mod mixer_api;
+mod parts;
 mod player;
 mod player_api;
 mod protocol;
@@ -23,6 +26,7 @@ mod routing;
 mod separate;
 mod stem_mix;
 mod sounds;
+mod split;
 mod stretch;
 mod tape;
 mod tempo;
@@ -39,8 +43,13 @@ use serde_json::json;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().is_some_and(|a| a == "separate") {
-        return if separate::command(&args[1..]) {
+    if args.first().is_some_and(|a| a == "separate" || a == "split") {
+        let run = if args[0] == "split" {
+            split::command
+        } else {
+            separate::command
+        };
+        return if run(&args[1..]) {
             ExitCode::SUCCESS
         } else {
             ExitCode::FAILURE

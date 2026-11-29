@@ -429,14 +429,6 @@ func separationBusy() bool {
 	return instrumentStatus.Job.Running
 }
 
-func refreshSeparationTools() {
-	instrumentUpdate(func(s *InstrumentState) {
-		if instrumentModel != nil && !s.Downloading {
-			s.ModelReady = instrumentModel.Installed()
-		}
-	})
-}
-
 func chosenYtDlp() string {
 	manager := packageStore()
 	if manager == nil {

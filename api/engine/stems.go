@@ -24,8 +24,12 @@ func DecodeStems(data json.RawMessage) (StemsFrame, error) {
 	return f, err
 }
 
-func (s *Supervisor) PlayerStems(ctx context.Context, folder, path string) error {
-	return s.Call(ctx, "player_stems", map[string]string{"folder": folder, "path": path}, nil)
+func (s *Supervisor) PlayerStems(ctx context.Context, folder, path string, parts []string, partial bool) error {
+	return s.Call(ctx, "player_stems", map[string]any{"folder": folder, "path": path, "parts": parts, "partial": partial}, nil)
+}
+
+func (s *Supervisor) PlayerStemsReady(ctx context.Context, folder, path string, ranges [][2]int64) error {
+	return s.Call(ctx, "player_stems_ready", map[string]any{"folder": folder, "path": path, "ranges": ranges}, nil)
 }
 
 func ToolCommand(ctx context.Context, path string, args ...string) *exec.Cmd {

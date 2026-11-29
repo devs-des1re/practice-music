@@ -45,7 +45,7 @@ In place so far:
 - Volume numbers you can type into, and imports that join the playlist you have open
 - A check for new releases on GitHub that can download and open the installer
 - Recording of the app's main output straight into the library
-- Songs split into six instruments on your computer, each with its own fader, mute, solo and meter
+- Songs split into instruments on your computer, with the drums optionally split into kit pieces, playing while they are made
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
@@ -146,11 +146,21 @@ npm run package
 
 Open the Instruments view in the mixer to split the loaded song into drums, bass, guitar, piano, vocals and everything else. Each part then has its own fader, mute, solo and meter. No drums mutes the drums so you can play them, and Drums only lets you learn the part. Speed, pitch, loops and recording work as usual, and each song remembers its instrument mix.
 
-The first time, PracticeMusic offers to download the model, about 136 MB. Nothing is downloaded until you confirm, and the file is checked against a fixed SHA-256 before it is used. The separation runs on your computer, so your songs are not uploaded.
+There are two engines. Install what you want on the Packages page. Your songs are never uploaded.
 
-- It uses the processor only. On a 6 core desktop, expect it to take about as long as the song.
-- For a short while at the start it needs about 4 GB of free memory.
-- The separated parts take about 250 MB of disk space for a four minute song. Remove instruments in the same view deletes them.
+- **Fast engine** (stems.cpp). Uses your graphics card through Vulkan or Metal when it can, and the processor otherwise. It splits the song in pieces, starting where you are in the song, and the player uses each finished piece while the rest is still being made. Until a piece is ready you hear the original.
+- **Built-in engine.** Runs on the processor only and needs about 4 GB of free memory for a short while at the start. It is the fallback when the fast engine is not installed.
+
+With the fast engine you can also:
+
+- **Split the drums** into kick, snare, toms, hi-hat, ride and crash, plus a "kit rest" part so that together they still sound like the original drums. It can be added later without splitting the rest of the song again. This is the slowest step, often longer than the song. The model for it has no stated licence.
+- **Use cleaner vocals,** where a second, larger model separates the voice first.
+
+Select songs in the library and choose Split into instruments to queue them. One song is split at a time. The queue is kept if you close the app and waits for you to resume it. After a split finishes, PracticeMusic remembers how fast this computer was and shows an estimate next time.
+
+On one desktop with an AMD Radeon RX 7600, a 3 minute test song took about 40 seconds with the fast engine, and the first piece was ready after about 10 seconds. The built-in engine took about 3 minutes on the same computer. The test song was made from drum recordings and computer generated instruments, so your songs may differ.
+
+- The separated parts take about 250 MB of disk space for a four minute song with six parts, and about twice that with split drums. Remove instruments in the same view deletes them.
 - The result is not perfect. Parts can bleed into each other, and the piano is the weakest.
 
 It has been tried on Windows. The macOS and Linux builds have not been tested on real machines.
@@ -213,7 +223,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues are covered in [SECURITY
 
 The optional drum recordings are [MuldjordKit](https://github.com/sfzinstruments/DrumGizmo.MuldjordKit) by Lars Muldjord (drumgizmo.org), SFZ edition by kinwie, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). PracticeMusic mixes the microphone recordings of each hit into one stereo sound when it loads them.
 
-Instrument separation uses HT Demucs by Meta, in the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license. It is downloaded only if you choose to and is not part of the app or the installer. The model runs with [tract](https://github.com/sonos/tract) by Sonos.
+Instrument separation uses HT Demucs by Meta. The built-in engine runs the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license, with [tract](https://github.com/sonos/tract) by Sonos.
+
+The fast engine is [stems.cpp](https://github.com/betweentwomidnights/stems.cpp) (MIT), with model files from [thepatch on Hugging Face](https://huggingface.co/thepatch): HT Demucs (MIT), Kim's Mel-Band RoFormer for cleaner vocals (MIT, as stated by its authors) and the aufr33 and jarredou MDX23C drum split model, for which no licence is stated. None of the engines or models are part of the app or the installer. Each one is downloaded only if you choose to.
 
 ## License
 

@@ -15,17 +15,22 @@ const (
 	StageReading    = "reading"
 	StagePreparing  = "preparing"
 	StageSeparating = "separating"
+	StageParts      = "parts"
 	stageDone       = "done"
 	stageError      = "error"
 	keptErrorBytes  = 2000
 )
 
 type Progress struct {
-	Stage   string `json:"stage"`
-	Done    int    `json:"done"`
-	Total   int    `json:"total"`
-	Frames  int64  `json:"frames"`
-	Message string `json:"message"`
+	Stage   string   `json:"stage"`
+	Done    int      `json:"done"`
+	Total   int      `json:"total"`
+	Frames  int64    `json:"frames"`
+	Message string   `json:"message"`
+	Percent float64  `json:"percent"`
+	Ready   []int64  `json:"ready"`
+	Parts   []string `json:"parts"`
+	Backend string   `json:"backend"`
 }
 
 type tail struct {

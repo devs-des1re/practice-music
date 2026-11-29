@@ -43,6 +43,7 @@ import {
   binName,
 } from "../../lib/selection";
 import { pressedCommand } from "../../lib/keymap";
+import { Instruments, QueueSeparation } from "../../../api/instruments.go";
 import { panelShown } from "../../lib/workspace";
 import { handleError, onRefresh, logFailure, startAudioForUser } from "../../lib/service";
 import { currentPrefs, subscribePrefs } from "../../lib/prefs";
@@ -233,6 +234,10 @@ export function LibraryPanel() {
         : [{ label: "Edit " + countText(ids.length), keys: "F2", onSelect: () => void editMany(ids) }];
     items.push({ label: "", separator: true });
     items.push(...addItems(ids));
+    items.push({
+      label: ids.length === 1 ? "Split into instruments" : "Split " + countText(ids.length) + " into instruments",
+      onSelect: () => void queueSplit(ids),
+    });
     if (playlistId()) {
       items.push({ label: "", separator: true });
       items.push(...moveItems(ids));
@@ -244,6 +249,18 @@ export function LibraryPanel() {
     items.push({ label: "", separator: true });
     items.push(...removeItems(ids));
     return items;
+  }
+
+  async function queueSplit(ids: number[]) {
+    await guard(async () => {
+      const state = await Instruments();
+      const added = await QueueSeparation(ids, state.options);
+      setInfo(
+        added === 0
+          ? "Nothing new to split."
+          : "Added " + countText(added) + " to the separation queue. Watch it under Instruments in the mixer.",
+      );
+    });
   }
 
   function showMenu(items: MenuItem[], x: number, y: number) {

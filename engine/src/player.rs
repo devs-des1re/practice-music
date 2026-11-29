@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use crate::guide::{Cue, Follower, Grid};
 use crate::sounds::builtin_click;
-use crate::stem_mix::{self, Deck, Stems};
+use crate::parts::MAX_PARTS;
+use crate::stem_mix::{Deck, Stems};
 use crate::stretch::Stretcher;
 
 pub enum Command {
@@ -24,7 +25,7 @@ pub enum Command {
     },
     Guide(Option<Grid>),
     Stems(Option<Arc<Stems>>),
-    StemGains([f32; stem_mix::COUNT]),
+    StemGains([f32; MAX_PARTS]),
 }
 
 struct CountIn {
@@ -261,7 +262,7 @@ impl PlayerCore {
         self.loops
     }
 
-    pub fn take_stem_peaks(&mut self) -> [f32; stem_mix::COUNT] {
+    pub fn take_stem_peaks(&mut self) -> [f32; MAX_PARTS] {
         self.deck.take_peaks()
     }
 
@@ -528,10 +529,12 @@ mod tests {
             let mut p = player_with(48000);
             p.apply(Command::Speed(speed));
             p.apply(Command::Stems(Some(constant(
-                [0.1, 0.2, 0.0, 0.0, 0.0, 0.0],
+                &[0.1, 0.2, 0.0, 0.0, 0.0, 0.0],
                 48000,
             ))));
-            p.apply(Command::StemGains([0.0, 1.0, 1.0, 1.0, 1.0, 1.0]));
+            let mut muted_first = [1.0; crate::parts::MAX_PARTS];
+            muted_first[0] = 0.0;
+            p.apply(Command::StemGains(muted_first));
             p.apply(Command::Play);
             let out = render(&mut p, 12000, 256);
             assert!((out[8000] - 0.2).abs() < 2e-3, "{speed}: {}", out[8000]);

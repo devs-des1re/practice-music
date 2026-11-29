@@ -1161,6 +1161,7 @@ name = "pm-engine"
 version = "0.1.0-alpha.4"
 dependencies = [
  "cpal",
+ "libloading 0.8.9",
  "midir",
  "serde",
  "serde_json",
