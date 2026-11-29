@@ -28,17 +28,17 @@ import (
 )
 
 const (
-	drillTick        = 80 * time.Millisecond
-	drillGraceMs     = 150.0
-	drillJumpBeats   = 1.0
-	drillPassLead    = 0.5
+	drillTick      = 80 * time.Millisecond
+	drillGraceMs   = 150.0
+	drillJumpBeats = 1.0
+	drillPassLead  = 0.5
 
 	drillLargeOffsetMs = 120.0
-	drillRecentKept  = 64
-	drillHistoryKept = 200
-	drillSettle      = 90 * time.Millisecond
-	drillLostAfter   = 3 * time.Second
-	maxImportBytes   = 24 << 20
+	drillRecentKept    = 64
+	drillHistoryKept   = 200
+	drillSettle        = 90 * time.Millisecond
+	drillLostAfter     = 3 * time.Second
+	maxImportBytes     = 24 << 20
 
 	drillTiming  = "timing"
 	drillChart   = "chart"
