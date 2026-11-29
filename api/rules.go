@@ -375,6 +375,14 @@ func HandsFreeSave(program, workspace string) error {
 	return nil
 }
 
+func HandsFreeCheck(program string) error {
+	if len(program) > maxRulesBytes {
+		return refusal.New("the rules are too large")
+	}
+	_, err := handsfree.Parse([]byte(program))
+	return err
+}
+
 func HandsFreeSetArmed(on bool) {
 	boot()
 	if rules == nil {

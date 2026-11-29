@@ -19,12 +19,14 @@ import { CrashHost } from "../components/blocks/crash-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { LiveText } from "../components/ui/live-text";
+import { RuleWriter } from "../components/blocks/rule-writer";
 import { Select } from "../components/ui/select";
 import { Notice } from "../components/ui/notice";
 import { KEYMAP } from "../lib/keymap";
 import { describeError } from "../lib/errors";
 import { logFailure } from "../lib/service";
-import { blockDefinitions, categories, type CatalogShape, type Category } from "../lib/rule-blocks";
+import { blockDefinitions, categories, safeShortcut, type CatalogShape, type Category } from "../lib/rule-blocks";
+import { placements, type Proposal, type Snapshot } from "../lib/rule-merge";
 import { createWorkspace, loadBlockly, registerBlocks } from "../lib/blockly-setup";
 import { compileWorkspace, type Compiled, type WorkspaceState } from "../lib/rule-compile";
 import { exampleRule, recordedRule } from "../lib/rule-build";
@@ -51,6 +53,7 @@ interface Editor {
   take: unknown[];
   traces: TraceShape[];
   closed: boolean;
+  armed: boolean;
 }
 
 const emptyCatalog: CatalogShape = {
@@ -78,6 +81,7 @@ export default function HandsFreePage() {
   const [tryText, setTryText] = createSignal("");
   const [testPad, setTestPad] = createSignal("kick");
   const [testPads, setTestPads] = createSignal<{ value: string; label: string }[]>([]);
+  const [writerOpen, setWriterOpen] = createSignal(false);
   const editor: Editor = {
     api: null,
     workspace: null,
@@ -90,6 +94,7 @@ export default function HandsFreePage() {
     take: [],
     traces: [],
     closed: false,
+    armed: false,
   };
 
   const commands = KEYMAP.map((command) => ({ id: command.id, label: command.group + ": " + command.label }));
@@ -261,6 +266,50 @@ export default function HandsFreePage() {
     }
   }
 
+  function toggleWriter() {
+    setWriterOpen(!writerOpen());
+    if (writerOpen()) window.dispatchEvent(new CustomEvent("pm:writer-open"));
+  }
+
+  function snapshotFor(): Snapshot | null {
+    if (!editor.workspace || !editor.catalog) return null;
+    return {
+      catalog: editor.catalog,
+      shortcuts: commands.filter((c) => safeShortcut(c.id)),
+      state: currentState(),
+      newId,
+      armed: editor.armed,
+    };
+  }
+
+  function applyProposal(proposal: Proposal): boolean {
+    const workspace = editor.workspace;
+    const api = editor.api;
+    if (!workspace || !api) return false;
+    const existing = currentState().blocks?.blocks ?? [];
+    const placed = placements(existing, proposal.draft, proposal.built);
+    let added = "";
+    api.Events.setGroup(true);
+    try {
+      for (const place of placed) {
+        const old = place.replaces ? workspace.getBlockById(place.replaces) : null;
+        const spot = old?.getRelativeToSurfaceXY();
+        old?.dispose(false);
+        place.block.x = spot ? spot.x : 20;
+        place.block.y = spot ? spot.y : nextFreeY();
+        const block = api.serialization.blocks.append(place.block as never, workspace, { recordUndo: true });
+        added = added || block.id;
+      }
+    } catch (e) {
+      fail("the written blocks could not be added", e);
+      return false;
+    } finally {
+      api.Events.setGroup(false);
+    }
+    if (added) workspace.centerOnBlock(added);
+    return true;
+  }
+
   function hitPad() {
     HandsFreeTestHit(testPad(), 100).catch((e) => fail("could not send a test hit", e));
   }
@@ -329,6 +378,7 @@ export default function HandsFreePage() {
     const state = HandsFreeStream();
     if (!state) return;
     editor.traces = (state.rules || []) as TraceShape[];
+    editor.armed = !!state.armed;
     showRules();
     setLogText(
       (state.log || [])
@@ -345,6 +395,15 @@ export default function HandsFreePage() {
       setSaveText("The editor did not start");
       fail("the rule editor did not start", e);
     });
+    const snapshotAsked = (e: Event) => {
+      (e as CustomEvent<{ found: Snapshot | null }>).detail.found = snapshotFor();
+    };
+    const applyAsked = (e: Event) => {
+      const detail = (e as CustomEvent<{ proposal: Proposal; done: boolean }>).detail;
+      detail.done = applyProposal(detail.proposal);
+    };
+    window.addEventListener("pm:rules-snapshot", snapshotAsked);
+    window.addEventListener("pm:rules-apply", applyAsked);
     const resize = () => {
       if (editor.api && editor.workspace) editor.api.svgResize(editor.workspace);
     };
@@ -352,6 +411,8 @@ export default function HandsFreePage() {
     const area = document.getElementById("pm-blocks");
     if (area) watcher.observe(area);
     onCleanup(() => {
+      window.removeEventListener("pm:rules-snapshot", snapshotAsked);
+      window.removeEventListener("pm:rules-apply", applyAsked);
       watcher.disconnect();
       if (editor.workspace) {
         window.clearTimeout(editor.timer);
@@ -382,6 +443,16 @@ export default function HandsFreePage() {
             </h1>
             <LiveText class="rules-saved" text={saveText()} />
             <span class="rules-space" />
+            <button
+              class="krate-button krate-button-secondary krate-button-sm writer-toggle"
+              type="button"
+              aria-pressed={writerOpen() ? "true" : "false"}
+              data-tip="Describe a rule and let your own AI model write the blocks"
+              onClick={toggleWriter}
+            >
+              <Icon name="lucide:bot" />
+              Write with AI
+            </button>
             <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={addExample}>
               <Icon name="lucide:sparkles" />
               Add example
@@ -435,9 +506,16 @@ export default function HandsFreePage() {
             ))}
           </nav>
 
-          <div class="rules-body">
+          <div class="rules-body" data-writer={writerOpen() ? "true" : "false"}>
             <div id="pm-blocks" class="blocks-area" aria-label="Rule blocks" />
-            <aside class="rules-side" aria-label="What the rules are doing">
+            <aside class="rules-side" aria-label="Write with AI" data-hidden={writerOpen() ? "false" : "true"}>
+              <RuleWriter />
+            </aside>
+            <aside
+              class="rules-side"
+              aria-label="What the rules are doing"
+              data-hidden={writerOpen() ? "true" : "false"}
+            >
               <section class="rules-section">
                 <h2 class="setup-title">Rules</h2>
                 <p class="field-hint" showIf={ruleRows().length === 0}>

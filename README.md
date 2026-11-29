@@ -50,7 +50,7 @@ In place so far:
 - Songs split into instruments on your computer, with the drums optionally split into kit pieces, playing while they are made
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
-- Hands-free rules built from blocks, triggered by your kit, a footswitch, the keyboard or the song
+- Hands-free rules built from blocks, triggered by your kit, a footswitch, the keyboard or the song, which your own AI model can write for you
 - A drum trainer that shows early and late hits, scores charts from MIDI, MusicXML or its own grid editor, and has an experimental reader for pictures of sheet music
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
@@ -232,6 +232,22 @@ Song and instrument changes set to the next beat or next bar of a playing song a
 
 Rules cannot delete anything, and shortcuts that delete, reset, import, export, download or update are not offered to them. Limits stop a rule that loops or fires without end. Rules are saved as data and are never run as code. Export and Import move them between computers, and they are part of the backup.
 
+### Let your own AI model write the blocks
+
+On the Hands-free page, press Write with AI, say what you want in plain words, and your model writes the rules. Add your own model first. Choose the type, enter the model ID exactly as the server names it, and add an API key if the server needs one.
+
+| Type                 | Works with                               | Server address                                                              |
+| -------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| OpenAI compatible    | Servers with a chat completions endpoint | Leave empty for OpenAI, or enter yours, such as `http://localhost:11434/v1` |
+| Anthropic compatible | Servers with a messages endpoint         | Leave empty for Anthropic, or enter yours                                   |
+
+- **Nothing is added until you press Add.** The app turns the answer into blocks and shows what they will really do, worked out from the blocks and not from the model's description. If an answer uses a drum or action the app does not have, the app asks the model to fix it, up to twice.
+- **Change it by asking.** Say what to change and press Write the blocks again. With your current rules shared, it can also change rules you already have. Ctrl+Z on the blocks undoes an addition.
+- **What is sent:** your request, the names of your drums, actions and playlists, the open song's title, and your rules if you leave that box ticked. File paths are not sent. It goes only to the server you chose, and that service may charge you.
+- **Your API key** is encrypted by Windows for your user account. On macOS and Linux it is kept unencrypted in a file only your user account can read. It is not put in backups or logs, redirects to another server are refused, and changing the server address means entering the key again. Servers on the internet must use `https`.
+
+This has been tested with a stand-in server that behaves like both types, not yet with a real model. How good the rules are depends on the model you choose.
+
 ## Drum trainer
 
 Open the drum trainer in the top bar to see whether you are playing in time. Press `Space` to start and stop. When a hit arrives from your kit, the audio engine times it against where the click or song is as you hear it.
@@ -254,7 +270,7 @@ In a test with hits sent from the screen at fixed intervals, measured times vari
 
 ## Backup
 
-Settings, Backup saves your settings, mixer, metronome, scenes, drum settings, your own drum sound files, your hands-free rules and your trainer charts into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
+Settings, Backup saves your settings, mixer, metronome, scenes, drum settings, your own drum sound files, your hands-free rules and your trainer charts into one `.zip` file. Songs, AI models and API keys are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
 
 ## Configuration
 
