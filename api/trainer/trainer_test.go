@@ -349,3 +349,17 @@ func TestScoresWithoutADrumPartAreRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestScoresFromAudiverisNumberDrumsWithoutTheUsualStep(t *testing.T) {
+	score := func(maker string) string {
+		return `<score-partwise><identification><encoding><software>` + maker + `</software></encoding></identification>
+<part-list><score-part id="P1"><midi-instrument id="P1-I42"><midi-channel>10</midi-channel><midi-unpitched>42</midi-unpitched></midi-instrument></score-part></part-list>
+<part id="P1"><measure><attributes><divisions>1</divisions></attributes><note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P1-I42"/><notehead>x</notehead></note></measure></part></score-partwise>`
+	}
+	for maker, lane := range map[string]string{"Audiveris 5.11.0": LaneHiHat, "MuseScore 4.4": LaneFloor} {
+		got, err := ParseMusicXML([]byte(score(maker)), "x")
+		if err != nil || len(got.Notes) != 1 || got.Notes[0].Lane != lane {
+			t.Fatalf("%s: %+v %v", maker, got.Notes, err)
+		}
+	}
+}

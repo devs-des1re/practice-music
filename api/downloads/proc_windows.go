@@ -8,6 +8,8 @@ import (
 	"syscall"
 )
 
+func Contain(cmd *exec.Cmd) { configure(cmd) }
+
 func configure(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	cmd.Cancel = func() error {

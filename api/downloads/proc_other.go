@@ -7,6 +7,8 @@ import (
 	"syscall"
 )
 
+func Contain(cmd *exec.Cmd) { configure(cmd) }
+
 func configure(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {

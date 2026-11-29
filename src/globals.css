@@ -6527,6 +6527,10 @@ input.param-row-value {
   color: var(--color-solid-ink);
 }
 
+.trainer-sheet {
+  align-self: flex-start;
+}
+
 .trainer-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;

@@ -26,6 +26,8 @@ const (
 
 var errBrokenXML = refusal.New("this MusicXML file could not be read")
 
+var ErrNoDrumPart = refusal.New("no drum part was found in this score")
+
 type xmlInstrument struct {
 	ID        string `xml:"id,attr"`
 	Unpitched int    `xml:"midi-unpitched"`
@@ -52,6 +54,7 @@ type xmlScore struct {
 	XMLName  xml.Name       `xml:"score-partwise"`
 	Title    string         `xml:"work>work-title"`
 	Movement string         `xml:"movement-title"`
+	Software []string       `xml:"identification>encoding>software"`
 	List     []xmlScorePart `xml:"part-list>score-part"`
 	Parts    []xmlPart      `xml:"part"`
 }
@@ -425,6 +428,10 @@ func playOrder(measures []measure) []int {
 	return order
 }
 
+func writesPlainNotes(software string) bool {
+	return strings.HasPrefix(strings.TrimSpace(software), "Audiveris")
+}
+
 func utf8Text(data []byte) []byte {
 	var order binary.ByteOrder
 	switch {
@@ -525,12 +532,16 @@ func ParseMusicXML(data []byte, name string) (Chart, error) {
 	}
 	part, info, ok := drumPart(score)
 	if !ok {
-		return chart, refusal.New("no drum part was found in this score")
+		return chart, ErrNoDrumPart
 	}
 	r := &reading{chart: &chart, instruments: map[string]int{}, divisions: 1, count: 4, unit: 4, unknown: map[string]bool{}}
+	shift := 1
+	if slices.ContainsFunc(score.Software, writesPlainNotes) {
+		shift = 0
+	}
 	for _, instrument := range info.Instruments {
 		if instrument.Unpitched > 0 {
-			r.instruments[instrument.ID] = instrument.Unpitched - 1
+			r.instruments[instrument.ID] = instrument.Unpitched - shift
 		}
 	}
 	measures := []measure{}
