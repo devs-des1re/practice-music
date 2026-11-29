@@ -209,7 +209,7 @@ The engine reads the kit's recordings directly. It does not import other SFZ kit
 
 ## Backup
 
-Settings, Backup saves your settings, mixer, metronome, scenes, drum settings and your own drum sound files into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
+Settings, Backup saves your settings, mixer, metronome, scenes, drum settings, your own drum sound files and your hands-free rules into one `.zip` file. Songs are not included. Import it on this computer or another one. Sound files that are missing there are restored into the PracticeMusic config folder. Older `.json` settings exports can still be imported, and they leave your drum settings as they are.
 
 ## Configuration
 

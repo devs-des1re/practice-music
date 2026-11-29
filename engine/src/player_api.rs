@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::decode;
 use crate::guide::Grid;
-use crate::player::Command;
+use crate::player::{Command, Scheduled};
 use crate::parts::{self, MAX_PARTS, RATE, part_path};
 use crate::protocol::{ProtoError, Session, event_frame};
 use crate::stem_mix::{self, Setting, Stems};
@@ -259,7 +259,17 @@ pub fn control(session: &Session, params: &Value) -> Result<Value, ProtoError> {
     let handle = session.audio.as_ref().ok_or_else(not_started)?;
     let tx = &handle.shared.player_tx;
     let rate = handle.shared.rate;
-    let send = |c: Command| tx.send(c).map_err(|_| not_started());
+    let at = params
+        .get("atMs")
+        .and_then(Value::as_f64)
+        .map(|ms| ms_to_frames(ms, rate));
+    let send = |c: Command| {
+        let c = match (at, Scheduled::from_command(&c)) {
+            (Some(frame), Some(what)) => Command::At { frame, what },
+            _ => c,
+        };
+        tx.send(c).map_err(|_| not_started())
+    };
     if let Some(list) = params.get("stems").and_then(Value::as_array) {
         send(Command::StemGains(stem_mix::gains(&stem_settings(list)?)))?;
     }

@@ -80,6 +80,7 @@ func ExportSettings(path string) (TransferResult, error) {
 	b := bundle.Build("PracticeMusic "+Version, doc, m, met, entries, time.Now())
 	kitSettings := drumSnapshot()
 	b.Drums = &kitSettings
+	b.Rules = rulesForBackup()
 	sounds, notes, err := writeBackup(path, b)
 	if err != nil {
 		return TransferResult{}, err
@@ -142,6 +143,11 @@ func ImportSettings(path string) (TransferResult, error) {
 		}
 		if incoming.Kit == drums.KitMuldjord && kitRoot() == "" {
 			notes = append(notes, "The drum settings use the MuldjordKit recordings, which are not installed on this computer.")
+		}
+	}
+	if len(b.Rules) > 0 {
+		if err := restoreRules(b.Rules); err != nil {
+			notes = append(notes, fmt.Sprintf("The hands-free rules were not restored: %v", err))
 		}
 	}
 	sessMu.Lock()

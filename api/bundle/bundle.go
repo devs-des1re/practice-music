@@ -17,7 +17,7 @@ import (
 const (
 	Format      = "practicemusic-settings"
 	Version     = 2
-	MaxBytes    = 2 * 1024 * 1024
+	MaxBytes    = 8 * 1024 * 1024
 	maxScenes   = 200
 	maxSceneLen = 64 * 1024
 )
@@ -38,6 +38,7 @@ type Bundle struct {
 	Scenes     []SceneEntry      `json:"scenes"`
 	Drums      *drums.Settings   `json:"drums,omitempty"`
 	Sounds     []SoundFile       `json:"sounds,omitempty"`
+	Rules      json.RawMessage   `json:"handsFree,omitempty"`
 }
 
 type ScenePayload struct {

@@ -55,6 +55,7 @@ var (
 	playerMu    sync.Mutex
 	ps          = defaultPlayerState()
 	playerPeaks []float32
+	positionAt  time.Time
 )
 
 func playerUpdate(change func(*PlayerState)) PlayerState {
@@ -199,6 +200,7 @@ func openSong(songID int64) (PlayerOpened, error) {
 		logger.Warnf("the song click was not applied: %v", err)
 	}
 	go attachInstruments(songID, song.Path)
+	ruleTransport("load", 0, song.Title)
 	return PlayerOpened{DurationMs: loaded.DurationMs, Peaks: loaded.Peaks, Grid: grid}, nil
 }
 
@@ -381,11 +383,13 @@ func PlayerDeleteSection(id int64) error {
 }
 
 func handlePlayerEvent(ev engine.PlayerEvent) {
-	playerUpdate(func(p *PlayerState) {
+	next := playerUpdate(func(p *PlayerState) {
 		p.PositionMs = ev.PositionMs
 		p.Playing = ev.Playing
 		p.Loops = ev.Loops
+		positionAt = time.Now()
 	})
+	noteTransport(next)
 }
 
 func reloadPlayer() {

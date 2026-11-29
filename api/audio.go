@@ -138,6 +138,7 @@ func handleEvent(ev engine.Event) {
 	case "midi":
 		if frame, err := engine.DecodeMidi(ev.Data); err == nil {
 			MidiStream.Set(frame)
+			ruleMidi(frame)
 		}
 	case "drum_kit":
 		if frame, err := engine.DecodeDrumKit(ev.Data); err == nil {
@@ -154,6 +155,7 @@ func handleEvent(ev engine.Event) {
 	case "beat":
 		if frame, err := engine.DecodeBeat(ev.Data); err == nil {
 			BeatStream.Set(frame)
+			metronomeBeats.note(frame.Beat)
 		}
 	case "audio_error":
 		var data struct {

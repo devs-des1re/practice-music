@@ -52,6 +52,7 @@ type PlayerControl struct {
 	CountIn *CountInParams `json:"countIn,omitempty"`
 	Guide   *GuideParams   `json:"guide,omitempty"`
 	Stems   []StemChannel  `json:"stems,omitempty"`
+	AtMs    *float64       `json:"atMs,omitempty"`
 }
 
 type PlayerEvent struct {

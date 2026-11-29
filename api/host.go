@@ -60,6 +60,7 @@ func boot() {
 		loadSession(configDir())
 		loadDrums(configDir())
 		loadInstruments(configDir())
+		loadRules(configDir())
 		sup = engine.New(engine.Config{Path: engine.ResolveDefault})
 		sup.OnStatus(func(st engine.Status) { Engine.Set(st) })
 		startEvents()

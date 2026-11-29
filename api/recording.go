@@ -102,6 +102,7 @@ func StartRecording() (RecordingState, error) {
 	next := RecordingState{Active: true, Finish: takeFinishN}
 	RecordingStream.Set(next)
 	logger.Infof("recording started: %s", filepath.Base(path))
+	ruleTransport("record_start", 0, "")
 	return next, nil
 }
 
@@ -158,6 +159,7 @@ func finishTake(path string, frame engine.RecordingFrame) RecordingState {
 	}
 	setTake("")
 	takeFinishN++
+	ruleTransport("record_stop", 0, "")
 	next := RecordingState{Seconds: frame.Seconds, Finish: takeFinishN, Saved: title, Problem: problem}
 	RecordingStream.Set(next)
 	if title != "" {

@@ -26,7 +26,74 @@ pub enum Command {
     Guide(Option<Grid>),
     Stems(Option<Arc<Stems>>),
     StemGains([f32; MAX_PARTS]),
+    At {
+        frame: usize,
+        what: Scheduled,
+    },
 }
+
+#[derive(Clone, Copy)]
+pub enum Scheduled {
+    Play,
+    Pause,
+    Seek(usize),
+    Speed(f64),
+    Pitch(f64),
+    Volume(f32),
+    Loop {
+        start: usize,
+        end: usize,
+        enabled: bool,
+    },
+    StemGains([f32; MAX_PARTS]),
+}
+
+impl Scheduled {
+    pub fn from_command(command: &Command) -> Option<Self> {
+        Some(match command {
+            Command::Play => Self::Play,
+            Command::Pause => Self::Pause,
+            Command::Seek(frame) => Self::Seek(*frame),
+            Command::Speed(v) => Self::Speed(*v),
+            Command::Pitch(v) => Self::Pitch(*v),
+            Command::Volume(v) => Self::Volume(*v),
+            Command::Loop {
+                start,
+                end,
+                enabled,
+            } => Self::Loop {
+                start: *start,
+                end: *end,
+                enabled: *enabled,
+            },
+            Command::StemGains(gains) => Self::StemGains(*gains),
+            _ => return None,
+        })
+    }
+
+    fn command(self) -> Command {
+        match self {
+            Self::Play => Command::Play,
+            Self::Pause => Command::Pause,
+            Self::Seek(frame) => Command::Seek(frame),
+            Self::Speed(v) => Command::Speed(v),
+            Self::Pitch(v) => Command::Pitch(v),
+            Self::Volume(v) => Command::Volume(v),
+            Self::Loop {
+                start,
+                end,
+                enabled,
+            } => Command::Loop {
+                start,
+                end,
+                enabled,
+            },
+            Self::StemGains(gains) => Command::StemGains(gains),
+        }
+    }
+}
+
+const MAX_SCHEDULED: usize = 32;
 
 struct CountIn {
     beats_left: u32,
@@ -70,6 +137,7 @@ pub struct PlayerCore {
     guide_position: Option<f64>,
     resync: f64,
     block_offset: usize,
+    pending: Vec<(usize, Scheduled)>,
 }
 
 const MAX_CHUNK: usize = 4096;
@@ -104,11 +172,62 @@ impl PlayerCore {
             guide_position: None,
             resync: f64::from(rate) * 0.05,
             block_offset: 0,
+            pending: Vec::with_capacity(MAX_SCHEDULED),
         }
     }
 
     pub fn apply(&mut self, command: Command) {
+        if matches!(command, Command::Load(_) | Command::Pause | Command::Seek(_)) {
+            self.pending.clear();
+        }
+        self.perform(command);
+    }
+
+    fn frames_until(&self, target: usize) -> usize {
+        let position = self.estimated_position();
+        let mut goal = target as f64;
+        if self.loop_enabled && position <= self.loop_end as f64 && target >= self.loop_end {
+            goal = self.loop_end as f64;
+        }
+        if goal <= position {
+            return 0;
+        }
+        let speed = if self.stretched { self.speed } else { 1.0 };
+        ((goal - position) / speed).ceil() as usize
+    }
+
+    fn run_due(&mut self) {
+        let mut at = 0;
+        while at < self.pending.len() {
+            let (target, what) = self.pending[at];
+            if self.playing && self.frames_until(target) > 0 {
+                at += 1;
+                continue;
+            }
+            self.pending.remove(at);
+            self.perform(what.command());
+        }
+    }
+
+    fn next_due(&self) -> Option<usize> {
+        if !self.playing || self.count_in.is_some() {
+            return None;
+        }
+        self.pending
+            .iter()
+            .map(|(target, _)| self.frames_until(*target))
+            .min()
+    }
+
+    fn perform(&mut self, command: Command) {
         match command {
+            Command::At { frame, what } => {
+                if self.playing && self.pending.len() < MAX_SCHEDULED {
+                    self.pending.push((frame, what));
+                } else {
+                    self.perform(what.command());
+                }
+            }
             Command::Load(track) => {
                 self.len = track.len() / 2;
                 self.track = Some(track);
@@ -301,8 +420,10 @@ impl PlayerCore {
         let mut done = 0usize;
         self.follower.clear();
         while done < frames {
+            self.run_due();
             self.block_offset = done;
-            let n = (frames - done).min(MAX_CHUNK);
+            let due = self.next_due().unwrap_or(usize::MAX).max(1);
+            let n = (frames - done).min(MAX_CHUNK).min(due);
             self.mix_chunk(&mut out[done * channels..(done + n) * channels], channels);
             done += n;
         }
@@ -520,6 +641,62 @@ mod tests {
             assert_eq!(*v, source(i), "frame {i}");
         }
         assert_eq!(p.position() as usize, 1000);
+    }
+
+    #[test]
+    fn a_scheduled_change_happens_exactly_at_its_place_in_the_song() {
+        let mut p = player_with(48000);
+        p.apply(Command::Play);
+        p.apply(Command::At {
+            frame: 1000,
+            what: Scheduled::Pause,
+        });
+        render(&mut p, 4000, 256);
+        assert!(!p.playing());
+        assert_eq!(p.position() as usize, 1000);
+        p.apply(Command::Play);
+        p.apply(Command::At {
+            frame: 1500,
+            what: Scheduled::Seek(20_000),
+        });
+        let out = render(&mut p, 1000, 256);
+        assert_eq!(out[499], source(1499));
+        assert_eq!(out[500], source(20_000));
+    }
+
+    #[test]
+    fn a_change_past_the_end_of_a_loop_happens_when_it_wraps() {
+        let mut p = player_with(48000);
+        p.apply(Command::Loop {
+            start: 0,
+            end: 2000,
+            enabled: true,
+        });
+        p.apply(Command::Play);
+        p.apply(Command::At {
+            frame: 9000,
+            what: Scheduled::Pause,
+        });
+        render(&mut p, 5000, 512);
+        assert!(!p.playing());
+        assert_eq!(p.position() as usize, 2000);
+    }
+
+    #[test]
+    fn stopping_or_moving_by_hand_forgets_what_was_scheduled_and_stopped_players_act_now() {
+        let mut p = player_with(48000);
+        p.apply(Command::At {
+            frame: 5000,
+            what: Scheduled::Play,
+        });
+        assert!(p.playing(), "nothing to wait for while stopped");
+        p.apply(Command::At {
+            frame: 3000,
+            what: Scheduled::Pause,
+        });
+        p.apply(Command::Seek(100));
+        render(&mut p, 6000, 256);
+        assert!(p.playing());
     }
 
     #[test]

@@ -1162,8 +1162,8 @@ export default function SettingsPage() {
                   <PanelHead title="Backup" />
                   <PanelBody>
                     <p class="field-hint">
-                      A backup holds your settings, mixer, metronome, scenes, drum settings and your own drum sound
-                      files. It does not hold songs. Older settings exports can still be imported.
+                      A backup holds your settings, mixer, metronome, scenes, drum settings, your own drum sound files
+                      and your hands-free rules. It does not hold songs. Older settings exports can still be imported.
                     </p>
                     <div class="detail-actions">
                       <button class="krate-button krate-button-secondary" type="button" onClick={exportAll}>
