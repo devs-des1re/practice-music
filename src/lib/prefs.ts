@@ -27,7 +27,6 @@ export function applyPrefs(value: PreferenceValues) {
   store.loaded = true;
   if (typeof document !== "undefined") {
     document.documentElement.dataset.glass = value.glass;
-    document.documentElement.dataset.corners = value.corners;
   }
   for (const fn of store.listeners) fn(store.value);
 }

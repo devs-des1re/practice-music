@@ -56,12 +56,6 @@ const GLASS_CHOICES = [
   { value: "off", label: "Off, solid surfaces" },
 ];
 
-const CORNER_CHOICES = [
-  { value: "rounded", label: "Rounded" },
-  { value: "slight", label: "Slightly rounded" },
-  { value: "square", label: "Square" },
-];
-
 const TOOLTIP_DELAYS = [
   { value: "200", label: "Short" },
   { value: "450", label: "Normal" },
@@ -902,14 +896,6 @@ export default function SettingsPage() {
                         value={draft()?.preferences.glass ?? FALLBACK_PREFERENCES.glass}
                         options={GLASS_CHOICES}
                         onChange={(v) => prefer((p) => (p.glass = v))}
-                      />
-                    </Field>
-                    <Field label="Corners" htmlFor="pref-corners" hint="Applies to buttons, fields, menus and popups.">
-                      <Select
-                        id="pref-corners"
-                        value={draft()?.preferences.corners ?? FALLBACK_PREFERENCES.corners}
-                        options={CORNER_CHOICES}
-                        onChange={(v) => prefer((p) => (p.corners = v))}
                       />
                     </Field>
                     <Toggle

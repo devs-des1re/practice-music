@@ -7,7 +7,6 @@ import (
 
 type Preferences struct {
 	Glass               string  `json:"glass"`
-	Corners             string  `json:"corners"`
 	Tooltips            bool    `json:"tooltips"`
 	TooltipDelayMs      int     `json:"tooltipDelayMs"`
 	PeakHoldMs          int     `json:"peakHoldMs"`
@@ -30,7 +29,6 @@ type Preferences struct {
 
 var (
 	allowedGlass    = []string{"full", "subtle", "off"}
-	allowedCorners  = []string{"rounded", "slight", "square"}
 	allowedSnaps    = []string{"beat", "bar", "off"}
 	allowedSorts    = []string{"added", "title", "artist", "duration"}
 	allowedFaderDb  = []float64{0.1, 0.5, 1}
@@ -40,7 +38,6 @@ var (
 func DefaultPreferences() Preferences {
 	return Preferences{
 		Glass:               "full",
-		Corners:             "rounded",
 		Tooltips:            true,
 		TooltipDelayMs:      450,
 		PeakHoldMs:          1200,
@@ -82,7 +79,6 @@ func normalizePreferences(in Preferences) (Preferences, error) {
 	}
 	checks := []error{
 		oneOf("glass style", in.Glass, allowedGlass),
-		oneOf("corner style", in.Corners, allowedCorners),
 		within("tooltip delay", in.TooltipDelayMs, 0, 3000),
 		within("peak hold time", in.PeakHoldMs, 0, 10000),
 		oneOf("fader step", in.FaderStepDb, allowedFaderDb),

@@ -1,6 +1,5 @@
 export interface PreferenceValues {
   glass: string;
-  corners: string;
   tooltips: boolean;
   tooltipDelayMs: number;
   peakHoldMs: number;
@@ -23,7 +22,6 @@ export interface PreferenceValues {
 
 export const FALLBACK_PREFERENCES: PreferenceValues = {
   glass: "full",
-  corners: "rounded",
   tooltips: true,
   tooltipDelayMs: 450,
   peakHoldMs: 1200,
