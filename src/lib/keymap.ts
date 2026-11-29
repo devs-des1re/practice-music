@@ -39,6 +39,9 @@ export const KEYMAP: Command[] = [
   { id: "app.latency", scope: "global", group: "Anywhere", label: "Latency tools", keys: ["Ctrl+3"] },
   { id: "app.settings", scope: "global", group: "Anywhere", label: "Settings", keys: ["Ctrl+4", "Ctrl+,"] },
   { id: "app.packages", scope: "global", group: "Anywhere", label: "Packages", keys: ["Ctrl+5"] },
+  { id: "app.handsfree", scope: "global", group: "Anywhere", label: "Hands-free rules", keys: ["Ctrl+6"] },
+  { id: "app.arm", scope: "global", group: "Anywhere", label: "Arm or disarm hands-free", keys: ["Ctrl+Shift+H"] },
+  { id: "app.panic", scope: "global", group: "Anywhere", label: "Stop every hands-free rule", keys: ["Ctrl+Shift+."] },
   {
     id: "app.record",
     scope: "global",

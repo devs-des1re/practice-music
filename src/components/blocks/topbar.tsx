@@ -1,6 +1,7 @@
 import { createSignal } from "@krate/runtime";
 import { Menu } from "../ui/menu";
 import { RecordButton } from "./record-button";
+import { HandsFreeStatus } from "./handsfree-host";
 import type { PanelKey, PanelSet } from "../../lib/workspace";
 
 export interface TopbarProps {
@@ -100,6 +101,16 @@ export function Topbar(props: TopbarProps) {
 
       <div class="topbar-tools">
         <RecordButton />
+        <HandsFreeStatus />
+        <Link
+          class="krate-button krate-button-ghost krate-button-icon rules-link"
+          href="/handsfree"
+          aria-label="Hands-free rules"
+          data-tip="Hands-free rules"
+          data-command="app.handsfree"
+        >
+          <Icon name="lucide:workflow" />
+        </Link>
         <button
           class="krate-button krate-button-ghost krate-button-sm layout-button"
           type="button"

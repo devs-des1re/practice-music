@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import path from "node:path";
+import { vendorBlockly } from "./vendor.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -29,6 +30,8 @@ else delete env.GOROOT;
 
 const pathKey = Object.keys(env).find((key) => key.toUpperCase() === "PATH") || "PATH";
 env[pathKey] = path.join(root, "node_modules", ".bin") + path.delimiter + (env[pathKey] || "");
+
+vendorBlockly(root);
 
 const result = spawnSync("krate", process.argv.slice(2), {
   cwd: root,

@@ -1,0 +1,487 @@
+import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
+import { openFile, saveFile } from "@krate/app/dialog";
+import {
+  HandsFreeClearLog,
+  HandsFreeExport,
+  HandsFreeGet,
+  HandsFreeImport,
+  HandsFreeRecord,
+  HandsFreeSave,
+  HandsFreeSimulate,
+  HandsFreeStream,
+  HandsFreeTestHit,
+} from "../../api/rules.go";
+import { Topbar } from "../components/blocks/topbar";
+import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
+import { UpdateNotice } from "../components/blocks/update-notice";
+import { ModalHost } from "../components/blocks/modal-host";
+import { CrashHost } from "../components/blocks/crash-host";
+import { ContextHost } from "../components/blocks/context-host";
+import { TooltipHost } from "../components/ui/tooltip";
+import { LiveText } from "../components/ui/live-text";
+import { Select } from "../components/ui/select";
+import { Notice } from "../components/ui/notice";
+import { KEYMAP } from "../lib/keymap";
+import { describeError } from "../lib/errors";
+import { logFailure } from "../lib/service";
+import { blockDefinitions, categories, type CatalogShape, type Category } from "../lib/rule-blocks";
+import { createWorkspace, loadBlockly, registerBlocks } from "../lib/blockly-setup";
+import { compileWorkspace, type Compiled, type WorkspaceState } from "../lib/rule-compile";
+import { exampleRule, recordedRule } from "../lib/rule-build";
+import { highlightedBlocks, simulationLines, traceText, type TraceShape } from "../lib/rule-keys";
+
+const SAVE_DELAY_MS = 600;
+
+interface RuleRow {
+  id: string;
+  name: string;
+  text: string;
+  running: boolean;
+}
+
+interface Editor {
+  api: BlocklyApi | null;
+  workspace: ReturnType<BlocklyApi["inject"]> | null;
+  catalog: CatalogShape | null;
+  compiled: Compiled | null;
+  saved: string;
+  timer: number;
+  lit: string[];
+  warned: string[];
+  take: unknown[];
+  traces: TraceShape[];
+  closed: boolean;
+}
+
+const emptyCatalog: CatalogShape = {
+  actions: [],
+  reads: [],
+  events: [],
+  channels: [],
+  parts: [],
+  pads: [],
+  playlists: [],
+  songPath: "",
+  songTitle: "",
+};
+
+export default function HandsFreePage() {
+  const [categoryList, setCategoryList] = createSignal<Category[]>([]);
+  const [chosenCategory, setChosenCategory] = createSignal("rules");
+  const [ruleRows, setRuleRows] = createSignal<RuleRow[]>([]);
+  const [logText, setLogText] = createSignal("");
+  const [saveText, setSaveText] = createSignal("Loading the editor");
+  const [problemText, setProblemText] = createSignal("");
+  const [pageError, setPageError] = createSignal("");
+  const [recordingNow, setRecordingNow] = createSignal(false);
+  const [recordText, setRecordText] = createSignal("");
+  const [tryText, setTryText] = createSignal("");
+  const [testPad, setTestPad] = createSignal("kick");
+  const [testPads, setTestPads] = createSignal<{ value: string; label: string }[]>([]);
+  const editor: Editor = {
+    api: null,
+    workspace: null,
+    catalog: null,
+    compiled: null,
+    saved: "",
+    timer: 0,
+    lit: [],
+    warned: [],
+    take: [],
+    traces: [],
+    closed: false,
+  };
+
+  const commands = KEYMAP.map((command) => ({ id: command.id, label: command.group + ": " + command.label }));
+
+  function fail(context: string, e: unknown) {
+    logFailure(context, e);
+    setPageError(describeError(e));
+  }
+
+  function newId(): string {
+    return editor.api!.utils.idGenerator.genUid();
+  }
+
+  function toolboxFor(id: string): unknown {
+    const category = categoryList().find((c) => c.id === id) ?? categoryList()[0];
+    return { kind: "flyoutToolbox", contents: category?.blocks ?? [] };
+  }
+
+  function chooseCategory(id: string) {
+    setChosenCategory(id);
+    editor.workspace?.updateToolbox(toolboxFor(id) as never);
+    editor.workspace?.getFlyout()?.scrollToStart();
+  }
+
+  function currentState(): WorkspaceState {
+    return editor.api!.serialization.workspaces.save(editor.workspace!) as WorkspaceState;
+  }
+
+  function markProblems(compiled: Compiled) {
+    const workspace = editor.workspace;
+    if (!workspace) return;
+    for (const id of editor.warned) workspace.getBlockById(id)?.setWarningText(null);
+    editor.warned = [];
+    for (const problem of compiled.problems) {
+      const block = workspace.getBlockById(problem.id);
+      if (!block) continue;
+      block.setWarningText(problem.text);
+      editor.warned.push(problem.id);
+    }
+    setProblemText(compiled.problems.map((p) => p.text).join(" "));
+  }
+
+  async function saveNow() {
+    if (!editor.workspace || editor.closed) return;
+    const state = currentState();
+    const serial = JSON.stringify(state);
+    const compiled = compileWorkspace(state);
+    markProblems(compiled);
+    editor.compiled = compiled;
+    showRules();
+    if (serial === editor.saved) {
+      setSaveText(savedMessage(compiled));
+      return;
+    }
+    try {
+      await HandsFreeSave(JSON.stringify(compiled.program), serial);
+      editor.saved = serial;
+      setPageError("");
+      setSaveText(savedMessage(compiled));
+    } catch (e) {
+      setSaveText("Not saved");
+      fail("the rules were not saved", e);
+    }
+  }
+
+  function savedMessage(compiled: Compiled): string {
+    return compiled.problems.length > 0
+      ? "Saved. Rules with a warning are left out until you fix them."
+      : "All rules saved";
+  }
+
+  function scheduleSave() {
+    window.clearTimeout(editor.timer);
+    setSaveText("Saving");
+    editor.timer = window.setTimeout(() => void saveNow(), SAVE_DELAY_MS);
+  }
+
+  function showWorkspace(text: string) {
+    const workspace = editor.workspace!;
+    workspace.clear();
+    if (!text) return;
+    try {
+      editor.api!.serialization.workspaces.load(JSON.parse(text), workspace);
+    } catch (e) {
+      fail("the saved blocks could not be shown", e);
+    }
+  }
+
+  async function openEditor() {
+    const document_ = await HandsFreeGet();
+    const catalog = document_.catalog as unknown as CatalogShape;
+    editor.catalog = catalog;
+    if (document_.notice) setPageError(document_.notice);
+    const pads = (catalog.pads ?? []).map((pad) => ({ value: pad.id, label: pad.label }));
+    setTestPads(pads);
+    const api = await loadBlockly();
+    if (editor.closed) return;
+    editor.api = api;
+    registerBlocks(api, blockDefinitions(catalog, commands), () => editor.catalog ?? emptyCatalog);
+    const list = categories(catalog);
+    setCategoryList(list);
+    const host = document.getElementById("pm-blocks");
+    if (!host) return;
+    host.replaceChildren();
+    editor.workspace = createWorkspace(api, host, list[0].blocks);
+    showWorkspace(document_.workspace);
+    editor.saved = JSON.stringify(currentState());
+    editor.compiled = compileWorkspace(currentState());
+    markProblems(editor.compiled);
+    showRules();
+    editor.workspace.addChangeListener((event: { isUiEvent?: boolean }) => {
+      if (!event.isUiEvent) scheduleSave();
+    });
+    setSaveText("All rules saved");
+    api.svgResize(editor.workspace);
+  }
+
+  function nextFreeY(): number {
+    const boxes = editor.workspace!.getTopBlocks(false).map((b) => b.getBoundingRectangle().bottom);
+    return boxes.length ? Math.max(...boxes) + 30 : 20;
+  }
+
+  function append(block: unknown) {
+    const added = editor.api!.serialization.blocks.append(block as never, editor.workspace!);
+    editor.workspace!.centerOnBlock(added.id);
+  }
+
+  function addExample() {
+    if (!editor.workspace) return;
+    const block = exampleRule(newId);
+    block.y = nextFreeY();
+    append(block);
+  }
+
+  async function toggleRecording() {
+    if (!editor.workspace) return;
+    try {
+      if (!recordingNow()) {
+        await HandsFreeRecord(true);
+        setRecordingNow(true);
+        setRecordText("Play the pattern on your kit, then press Stop recording.");
+        return;
+      }
+      const take = await HandsFreeRecord(false);
+      setRecordingNow(false);
+      if (!take.pattern) {
+        setRecordText("No hits were heard, so nothing was added.");
+        return;
+      }
+      editor.take = take.hits;
+      const count = editor.workspace.getBlocksByType("rule", false).length + 1;
+      append(recordedRule(JSON.parse(take.pattern), count, nextFreeY(), newId));
+      setRecordText(
+        "Added a rule from " + take.hits.length + " hits. Loosen or tighten each step, then choose what it does.",
+      );
+    } catch (e) {
+      fail("recording a pattern failed", e);
+    }
+  }
+
+  async function tryRules() {
+    if (!editor.compiled) return;
+    try {
+      const raw = await HandsFreeSimulate(JSON.stringify(editor.compiled.program), editor.take as never, false);
+      const lines = simulationLines(JSON.parse(raw));
+      setTryText(lines.join("\n") || "No rule did anything with that playing.");
+    } catch (e) {
+      setTryText(describeError(e));
+    }
+  }
+
+  function hitPad() {
+    HandsFreeTestHit(testPad(), 100).catch((e) => fail("could not send a test hit", e));
+  }
+
+  async function exportRules() {
+    try {
+      await saveNow();
+      const target = await saveFile({
+        title: "Export hands-free rules",
+        name: "practicemusic-rules.json",
+        filters: [{ name: "PracticeMusic rules", patterns: ["*.json"] }],
+      });
+      if (target) {
+        await HandsFreeExport(target);
+        setSaveText("Rules exported");
+      }
+    } catch (e) {
+      fail("the rules were not exported", e);
+    }
+  }
+
+  async function importRules() {
+    try {
+      const files = await openFile({
+        title: "Import hands-free rules",
+        filters: [{ name: "PracticeMusic rules", patterns: ["*.json"] }],
+      });
+      if (!files || files.length === 0 || !editor.workspace) return;
+      window.clearTimeout(editor.timer);
+      await HandsFreeImport(files[0]);
+      const next = await HandsFreeGet();
+      showWorkspace(next.workspace);
+      editor.saved = JSON.stringify(currentState());
+      editor.compiled = compileWorkspace(currentState());
+      markProblems(editor.compiled);
+      showRules();
+      setSaveText("Rules imported, replacing the ones that were here");
+    } catch (e) {
+      fail("the rules were not imported", e);
+    }
+  }
+
+  function light(wanted: string[]) {
+    const workspace = editor.workspace;
+    if (!workspace) return;
+    for (const id of editor.lit) {
+      if (!wanted.includes(id)) workspace.highlightBlock(id, false);
+    }
+    for (const id of wanted) workspace.highlightBlock(id, true);
+    editor.lit = wanted;
+  }
+
+  function showRules() {
+    const now = Date.now();
+    const names = editor.compiled?.program.rules ?? [];
+    setRuleRows(
+      names.map((rule) => {
+        const trace = editor.traces.find((t) => t.id === rule.id);
+        return { id: rule.id, name: rule.name, text: traceText(trace, now), running: !!trace?.running };
+      }),
+    );
+    light(highlightedBlocks(editor.traces, editor.compiled?.order ?? []));
+  }
+
+  createEffect(() => {
+    const state = HandsFreeStream();
+    if (!state) return;
+    editor.traces = (state.rules || []) as TraceShape[];
+    showRules();
+    setLogText(
+      (state.log || [])
+        .slice(-40)
+        .map((line) => new Date(line.at).toLocaleTimeString() + "  " + line.text)
+        .reverse()
+        .join("\n"),
+    );
+    if (state.recording) setRecordText("Heard " + (state.recorded || []).length + " hits. Press Stop recording.");
+  });
+
+  onMount(() => {
+    openEditor().catch((e) => {
+      setSaveText("The editor did not start");
+      fail("the rule editor did not start", e);
+    });
+    const resize = () => {
+      if (editor.api && editor.workspace) editor.api.svgResize(editor.workspace);
+    };
+    const watcher = new ResizeObserver(resize);
+    const area = document.getElementById("pm-blocks");
+    if (area) watcher.observe(area);
+    onCleanup(() => {
+      watcher.disconnect();
+      if (editor.workspace) {
+        window.clearTimeout(editor.timer);
+        void saveNow();
+        editor.workspace.dispose();
+      }
+      editor.closed = true;
+      editor.workspace = null;
+      if (recordingNow()) void HandsFreeRecord(false).catch(() => undefined);
+    });
+  });
+
+  return (
+    <div class="screen">
+      <ModalHost />
+      <CrashHost />
+      <ContextHost />
+      <TooltipHost />
+      <ShortcutsHost scope="handsfree" />
+      <Topbar />
+      <UpdateNotice />
+      <div class="viewport">
+        <main class="page rules-page">
+          <header class="rules-bar">
+            <h1 class="page-title">
+              <Icon name="lucide:hand" />
+              Hands-free
+            </h1>
+            <LiveText class="rules-saved" text={saveText()} />
+            <span class="rules-space" />
+            <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={addExample}>
+              <Icon name="lucide:sparkles" />
+              Add example
+            </button>
+            <button
+              class="krate-button krate-button-secondary krate-button-sm"
+              type="button"
+              data-on={recordingNow() ? "true" : "false"}
+              onClick={toggleRecording}
+            >
+              <Icon name="lucide:circle-dot" />
+              {recordingNow() ? "Stop recording" : "Record a pattern"}
+            </button>
+            <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={tryRules}>
+              <Icon name="lucide:flask-conical" />
+              Try on that playing
+            </button>
+            <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={importRules}>
+              <Icon name="lucide:upload" />
+              Import
+            </button>
+            <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={exportRules}>
+              <Icon name="lucide:download" />
+              Export
+            </button>
+          </header>
+
+          <div class="rules-notices" data-hidden={pageError() || problemText() || recordText() ? "false" : "true"}>
+            <div showIf={!!pageError()}>
+              <Notice tone="bad" text={pageError()} />
+            </div>
+            <div showIf={!!problemText()}>
+              <Notice tone="warn" title="Fix these" text={problemText()} />
+            </div>
+            <div showIf={!!recordText()}>
+              <Notice tone="info" text={recordText()} />
+            </div>
+          </div>
+
+          <nav class="block-categories" aria-label="Kinds of block">
+            {categoryList().map((category) => (
+              <button
+                class="block-category"
+                type="button"
+                key={category.id}
+                data-active={chosenCategory() === category.id ? "true" : "false"}
+                onClick={() => chooseCategory(category.id)}
+              >
+                {category.label}
+              </button>
+            ))}
+          </nav>
+
+          <div class="rules-body">
+            <div id="pm-blocks" class="blocks-area" aria-label="Rule blocks" />
+            <aside class="rules-side" aria-label="What the rules are doing">
+              <section class="rules-section">
+                <h2 class="setup-title">Rules</h2>
+                <p class="field-hint" showIf={ruleRows().length === 0}>
+                  Drag a rule block in, or press Add example.
+                </p>
+                <ul class="rule-list">
+                  {ruleRows().map((row) => (
+                    <li key={row.id} data-running={row.running ? "true" : "false"}>
+                      <span class="rule-name">{row.name}</span>
+                      <span class="rule-state">{row.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section class="rules-section">
+                <h2 class="setup-title">Test without your kit</h2>
+                <div class="test-pad">
+                  <Select label="Pad to hit" value={testPad()} options={testPads()} onChange={setTestPad} />
+                  <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={hitPad}>
+                    Hit it
+                  </button>
+                </div>
+              </section>
+              <section class="rules-section" data-hidden={tryText() ? "false" : "true"}>
+                <h2 class="setup-title">Tried on your playing</h2>
+                <LiveText class="rules-log" text={tryText()} />
+              </section>
+              <section class="rules-section">
+                <div class="rules-log-head">
+                  <h2 class="setup-title">What happened</h2>
+                  <button
+                    class="krate-button krate-button-ghost krate-button-sm"
+                    type="button"
+                    onClick={() => HandsFreeClearLog().catch((e) => fail("could not clear", e))}
+                  >
+                    Clear
+                  </button>
+                </div>
+                <LiveText class="rules-log" text={logText()} />
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -20,6 +20,7 @@ The interface is built with Krate Native, the host layer is Go, and the audio ru
 - Mixer with per-channel EQ, compression, meters and a master limiter
 - MIDI timing analysis for e-kits
 - Footswitch and keyboard control, plus saved scenes
+- Hands-free rules built from blocks
 - Right-click menus on the timeline, mixer channels, metronome, songs and text boxes
 
 ## Current state
@@ -48,6 +49,7 @@ In place so far:
 - Songs split into instruments on your computer, with the drums optionally split into kit pieces, playing while they are made
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
+- Hands-free rules built from blocks, triggered by your kit, a footswitch, the keyboard or the song
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
 ## Requirements
@@ -190,7 +192,9 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 | `Alt` and arrows   | Choose a mixer channel and change its level                                   |
 | `J`, `/`, `Ctrl+O` | Go to the song list, search, import                                           |
 | `Ctrl` or `Shift`  | Click songs to pick several, then add, move, edit or delete them together     |
-| `Ctrl+1` to `4`    | Workspace, Drums, Latency tools, Settings                                     |
+| `Ctrl+1` to `6`    | Workspace, Drums, Latency tools, Settings, Packages, Hands-free               |
+| `Ctrl+Shift+H`     | Arm or disarm hands-free rules                                                |
+| `Ctrl+Shift+.`     | Stop every hands-free rule that is running                                    |
 | `Ctrl+Shift+R`     | Start or stop recording, also `F9`                                            |
 | `Tab`              | Reach any other control, then press `Space` or `Enter`, or use the arrow keys |
 
@@ -206,6 +210,24 @@ Connect your drum module by USB or MIDI, then open Drums in the top bar.
 Each pad has its own sound, MIDI notes, volume, pan, pitch, sensitivity and choke group. A pad can play your own WAV, FLAC, OGG, MP3 or AIFF files, with or without a downloaded kit. Add several hits from soft to hard to get velocity layers. The Playing panel sets the velocity curve, the weakest hit that counts and how the hi-hat pedal behaves.
 
 The engine reads the kit's recordings directly. It does not import other SFZ kits.
+
+## Hands-free
+
+Open Hands-free in the top bar to build your own rules from blocks, so you can control the app without putting your sticks down. A rule says when to act, what must be true, and what to do. Press the hand button or `Ctrl+Shift+H` to arm your rules. `Ctrl+Shift+.` stops every rule that is running.
+
+Press Add example for a rule that starts the song on the next bar after three kicks and then any other drum, but only while the song is stopped. Change the numbers, drums and actions to suit you.
+
+- **When:** a drum pattern, something happening to the song (start, pause, loop, beat, bar, section and more), no hits for a while, a timer, a keyboard or footswitch key, the hi-hat pedal or a cymbal choke.
+- **Drum steps:** choose pads or MIDI notes, either of two, anything except, and how hard. Set how many times, how close together, optional steps, drums hit together, flams, quiet before and after, and a time limit for the whole pattern in milliseconds or beats.
+- **Do:** control the song, loops, sections, speed, pitch, the metronome, the mixer, instruments, scenes and recording, show a message, play a cue sound or press an app shortcut.
+- **Logic:** if and otherwise, repeats, waits for time, beats, bars or a hit, steps that run at the same time, variables, maths, comparisons, random numbers and blocks of your own.
+- **Each rule** can apply to every song, one song or one playlist, with a priority, a rest time and a choice of what happens if it is still running. You can let it work while disarmed.
+
+You do not have to build a pattern by hand. Press Record a pattern, play it, press Stop recording, then loosen or tighten each step. Try on that playing shows what your rules would have done with it, without doing anything. Each rule also says how far it got and why it did not start. Test without your kit hits a pad from the screen, and these hits really do run your rules while armed.
+
+Song and instrument changes set to the next beat or next bar of a playing song are timed by the audio engine, so they land exactly there. When only the metronome is running, they follow its beats less precisely.
+
+Rules cannot delete anything, and shortcuts that delete, reset, import, export, download or update are not offered to them. Limits stop a rule that loops or fires without end. Rules are saved as data and are never run as code. Export and Import move them between computers, and they are part of the backup.
 
 ## Backup
 
@@ -234,6 +256,8 @@ The optional drum recordings are [MuldjordKit](https://github.com/sfzinstruments
 Instrument separation uses HT Demucs by Meta. The built-in engine runs the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license, with [tract](https://github.com/sonos/tract) by Sonos.
 
 The fast engine is [stems.cpp](https://github.com/betweentwomidnights/stems.cpp) (MIT), with model files from [thepatch on Hugging Face](https://huggingface.co/thepatch): HT Demucs (MIT), Kim's Mel-Band RoFormer for cleaner vocals (MIT, as stated by its authors) and the aufr33 and jarredou MDX23C drum split model, for which no licence is stated. None of the engines or models are part of the app or the installer. Each one is downloaded only if you choose to.
+
+The block editor is [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache-2.0), drawn with PracticeMusic's own styles. Its licence is included with the app.
 
 ## License
 

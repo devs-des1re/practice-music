@@ -21,7 +21,8 @@
     "@krate/app": "0.5.0-rc.13",
     "@krate/components": "0.5.0-rc.13",
     "@krate/core": "0.5.0-rc.13",
-    "@krate/runtime": "0.5.0-rc.13"
+    "@krate/runtime": "0.5.0-rc.13",
+    "blockly": "13.5.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
