@@ -211,12 +211,13 @@ func (h *ruleHub) performActions() {
 
 func (h *ruleHub) addFeedback(kind, text, tone string) {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	h.sequence++
 	h.feedback = append(h.feedback, RuleFeedback{Seq: h.sequence, Kind: kind, Text: text, Tone: tone})
 	if len(h.feedback) > maxFeedbackKept {
 		h.feedback = slices.Clone(h.feedback[len(h.feedback)-maxFeedbackKept:])
 	}
+	h.mu.Unlock()
+	h.send(func(*handsfree.Machine) {})
 }
 
 func (h *ruleHub) saveLocked() error {

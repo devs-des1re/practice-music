@@ -683,6 +683,18 @@ mod tests {
     }
 
     #[test]
+    fn a_scheduled_stop_pauses_on_time_and_then_goes_back() {
+        let mut p = player_with(48000);
+        p.apply(Command::Play);
+        for what in [Scheduled::Pause, Scheduled::Seek(100)] {
+            p.apply(Command::At { frame: 2000, what });
+        }
+        render(&mut p, 5000, 256);
+        assert!(!p.playing());
+        assert_eq!(p.position() as usize, 100);
+    }
+
+    #[test]
     fn stopping_or_moving_by_hand_forgets_what_was_scheduled_and_stopped_players_act_now() {
         let mut p = player_with(48000);
         p.apply(Command::At {

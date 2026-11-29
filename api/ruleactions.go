@@ -571,9 +571,6 @@ func performRuleAction(call handsfree.Call) error {
 		if err := scheduled(engine.PlayerControl{Action: "pause"}, at); err != nil {
 			return err
 		}
-		if at.atMs != nil {
-			return nil
-		}
 		return scheduled(engine.PlayerControl{SeekMs: &back}, at)
 	case "restart", "seek", "seek_by", "seek_bar":
 		st, err := requireSong()
@@ -653,9 +650,25 @@ func performRuleAction(call handsfree.Call) error {
 		playerUpdate(func(p *PlayerState) { p.Speed = speed })
 		return nil
 	case "pitch":
-		return PlayerSetPitch(max(-12, min(12, num("semitones"))))
+		pitch := max(-12, min(12, num("semitones")))
+		if at.atMs == nil {
+			return PlayerSetPitch(pitch)
+		}
+		if err := scheduled(engine.PlayerControl{Pitch: &pitch}, at); err != nil {
+			return err
+		}
+		playerUpdate(func(p *PlayerState) { p.Pitch = pitch })
+		return nil
 	case "volume":
-		return PlayerSetVolume(max(0, min(150, num("percent"))) / 100)
+		volume := max(0, min(150, num("percent"))) / 100
+		if at.atMs == nil {
+			return PlayerSetVolume(volume)
+		}
+		if err := scheduled(engine.PlayerControl{Volume: &volume}, at); err != nil {
+			return err
+		}
+		playerUpdate(func(p *PlayerState) { p.Volume = volume })
+		return nil
 	case "count_in":
 		return PlayerSetCountIn(int(max(0, min(16, num("beats")))))
 	case "song_click":

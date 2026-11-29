@@ -93,3 +93,11 @@ func TestChannelNamesPointAtTheRightStrips(t *testing.T) {
 		}
 	}
 }
+
+func TestAMessageFromARuleIsSentToTheScreenAtOnce(t *testing.T) {
+	hub := &ruleHub{commands: make(chan func(*handsfree.Machine), 4)}
+	hub.addFeedback("message", "Ready", "info")
+	if len(hub.commands) != 1 {
+		t.Fatalf("%d publishes asked for, want 1", len(hub.commands))
+	}
+}
