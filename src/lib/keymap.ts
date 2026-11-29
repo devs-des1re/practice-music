@@ -35,10 +35,10 @@ export type FocusKind = "text" | "slider" | "check" | "button" | "none";
 
 export const KEYMAP: Command[] = [
   { id: "app.workspace", scope: "global", group: "Anywhere", label: "Workspace", keys: ["Ctrl+1"] },
-  { id: "app.drums", scope: "global", group: "Anywhere", label: "Drums", keys: ["Ctrl+2"] },
-  { id: "app.latency", scope: "global", group: "Anywhere", label: "Latency tools", keys: ["Ctrl+3"] },
+  { id: "app.drums", scope: "global", group: "Anywhere", label: "Drum settings", keys: ["Ctrl+2"] },
+  { id: "app.latency", scope: "global", group: "Anywhere", label: "Audio and latency settings", keys: ["Ctrl+3"] },
   { id: "app.settings", scope: "global", group: "Anywhere", label: "Settings", keys: ["Ctrl+4", "Ctrl+,"] },
-  { id: "app.packages", scope: "global", group: "Anywhere", label: "Packages", keys: ["Ctrl+5"] },
+  { id: "app.packages", scope: "global", group: "Anywhere", label: "Package settings", keys: ["Ctrl+5"] },
   { id: "app.handsfree", scope: "global", group: "Anywhere", label: "Hands-free rules", keys: ["Ctrl+6"] },
   { id: "app.trainer", scope: "global", group: "Anywhere", label: "Drum trainer", keys: ["Ctrl+7"] },
   { id: "app.arm", scope: "global", group: "Anywhere", label: "Arm or disarm hands-free", keys: ["Ctrl+Shift+H"] },
@@ -280,13 +280,6 @@ export const KEYMAP: Command[] = [
     keys: ["Ctrl+Shift+D"],
   },
   {
-    id: "downloads.check",
-    scope: "workspace",
-    group: "Downloads and browser",
-    label: "Check download tools",
-    keys: ["Ctrl+Shift+Y"],
-  },
-  {
     id: "browser.address",
     scope: "workspace",
     group: "Downloads and browser",
@@ -320,7 +313,13 @@ export const KEYMAP: Command[] = [
   },
 
   { id: "trainer.toggle", scope: "trainer", group: "Trainer", label: "Start or stop practice", keys: ["Space"] },
-  { id: "trainer.calibrate", scope: "trainer", group: "Trainer", label: "Calibrate timing", keys: ["C"] },
+  {
+    id: "trainer.calibrate",
+    scope: "calibration",
+    group: "Timing calibration",
+    label: "Calibrate timing",
+    keys: ["C"],
+  },
 
   { id: "drums.previous", scope: "drums", group: "Pads", label: "Previous pad", keys: ["Left", "Up"] },
   { id: "drums.next", scope: "drums", group: "Pads", label: "Next pad", keys: ["Right", "Down"] },
@@ -331,9 +330,6 @@ export const KEYMAP: Command[] = [
   { id: "drums.pad-down", scope: "drums", group: "Pads", label: "Pad volume down", keys: ["["] },
   { id: "drums.pad-up", scope: "drums", group: "Pads", label: "Pad volume up", keys: ["]"] },
   { id: "drums.pad-reset", scope: "drums", group: "Pads", label: "Reset the pad", keys: ["R"] },
-  { id: "drums.mute", scope: "drums", group: "Drums", label: "Mute the Drums channel", keys: ["M"] },
-  { id: "drums.quieter", scope: "drums", group: "Drums", label: "Drums level down", keys: [","] },
-  { id: "drums.louder", scope: "drums", group: "Drums", label: "Drums level up", keys: ["."] },
   { id: "drums.enable", scope: "drums", group: "Drums", label: "Drum sounds on or off", keys: ["E"] },
   { id: "drums.listen", scope: "drums", group: "Drums", label: "Stop hearing the line input", keys: ["X"] },
   { id: "drums.clear", scope: "drums", group: "Drums", label: "Clear the hit monitor", keys: ["C"] },
@@ -342,15 +338,17 @@ export const KEYMAP: Command[] = [
   { id: "drums.reset", scope: "drums", group: "Drums", label: "Reset drum settings", keys: ["Shift+R"] },
 
   {
-    id: "settings.section",
+    id: "settings.group",
     scope: "settings",
     group: "Settings",
-    label: "Open a section",
-    keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-    show: "1 to 9, then 0",
+    label: "Open a group of settings",
+    keys: ["1", "2", "3", "4", "5", "6"],
+    show: "1 to 6",
   },
+  { id: "settings.previous", scope: "settings", group: "Settings", label: "Previous section", keys: ["Ctrl+Up"] },
+  { id: "settings.next", scope: "settings", group: "Settings", label: "Next section", keys: ["Ctrl+Down"] },
   { id: "settings.updates", scope: "settings", group: "Settings", label: "Check for updates", keys: ["U"] },
-  { id: "settings.devices", scope: "settings", group: "Settings", label: "Rescan audio devices", keys: ["R"] },
+  { id: "settings.devices", scope: "settings", group: "Settings", label: "Rescan audio devices", keys: ["Shift+R"] },
   { id: "settings.engine", scope: "settings", group: "Settings", label: "Restart the audio engine", keys: ["Shift+E"] },
   { id: "settings.folder", scope: "settings", group: "Settings", label: "Add a library folder", keys: ["A"] },
   { id: "settings.export", scope: "settings", group: "Settings", label: "Export a backup", keys: ["Ctrl+E"] },
@@ -362,7 +360,6 @@ export const KEYMAP: Command[] = [
   { id: "latency.press", scope: "latency", group: "Latency tools", label: "Send a test click", keys: ["Space"] },
   { id: "latency.batch", scope: "latency", group: "Latency tools", label: "Run 20 test clicks", keys: ["B"] },
   { id: "latency.reset", scope: "latency", group: "Latency tools", label: "Reset measurements", keys: ["R"] },
-  { id: "latency.metronome", scope: "latency", group: "Latency tools", label: "Metronome on or off", keys: ["M"] },
   { id: "latency.loopback", scope: "latency", group: "Latency tools", label: "Measure loopback", keys: ["L"] },
 ];
 
@@ -444,7 +441,8 @@ export function commandKeys(id: string): string {
 
 export function helpGroups(scope: string): HelpGroup[] {
   const groups: HelpGroup[] = [];
-  const ordered = KEYMAP.filter((c) => c.scope === scope).concat(KEYMAP.filter((c) => c.scope === "global"));
+  const scopes = scope === "settings" ? [scope, "latency", "drums", "calibration"] : [scope];
+  const ordered = scopes.concat("global").flatMap((wanted) => KEYMAP.filter((c) => c.scope === wanted));
   for (const command of ordered) {
     let group = groups.find((g) => g.title === command.group);
     if (!group) {

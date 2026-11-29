@@ -1,17 +1,8 @@
 import { createSignal, onMount, onCleanup } from "@krate/runtime";
-import {
-  AssistantAsk,
-  AssistantCancel,
-  AssistantChoose,
-  AssistantGet,
-  AssistantRemove,
-  AssistantSave,
-  AssistantTest,
-} from "../../../api/assistant.go";
+import { AssistantAsk, AssistantCancel, AssistantChoose, AssistantGet } from "../../../api/assistant.go";
 import { HandsFreeCheck } from "../../../api/rules.go";
 import { Select } from "../ui/select";
 import { LiveText } from "../ui/live-text";
-import { askConfirm } from "../../lib/modal";
 import { describeError } from "../../lib/errors";
 import { logFailure } from "../../lib/service";
 import {
@@ -28,6 +19,7 @@ import { compileWorkspace } from "../../lib/rule-compile";
 import { describeProgram, type RuleSummary } from "../../lib/rule-describe";
 import { checkMerged, newPart, type Proposal, type Snapshot } from "../../lib/rule-merge";
 import { showToast, toastLine } from "../../lib/toast";
+import { openSettings } from "../../lib/go";
 
 const TRIES = 3;
 const TURNS = 10;
@@ -54,16 +46,9 @@ interface Talk {
   run: number;
 }
 
-const emptyForm = { id: "", name: "", kind: "openai", address: "", model: "", hasKey: false };
-
 export function RuleWriter() {
   const [modelOptions, setModelOptions] = createSignal<{ value: string; label: string }[]>([]);
   const [chosenModel, setChosenModel] = createSignal("");
-  const [keyNote, setKeyNote] = createSignal("");
-  const [setupOpen, setSetupOpen] = createSignal(false);
-  const [modelForm, setModelForm] = createSignal(emptyForm);
-  const [keyEntry, setKeyEntry] = createSignal("");
-  const [forgetKey, setForgetKey] = createSignal(false);
   const [wishText, setWishText] = createSignal("");
   const [shareRules, setShareRules] = createSignal(true);
   const [aiBusy, setAiBusy] = createSignal(false);
@@ -92,75 +77,7 @@ export function RuleWriter() {
     talk.models = found.models || [];
     setModelOptions(talk.models.map((m) => ({ value: m.id, label: m.name })));
     setChosenModel(found.chosen);
-    setKeyNote(found.keyStorage);
     showTarget(found.chosen);
-    if (talk.models.length === 0) editModel("");
-  }
-
-  function editModel(id: string) {
-    const found = talk.models.find((m) => m.id === id);
-    setModelForm(found ? { ...found } : { ...emptyForm });
-    setKeyEntry("");
-    setForgetKey(false);
-    setSetupOpen(true);
-  }
-
-  function changeForm(change: Partial<typeof emptyForm>) {
-    setModelForm({ ...modelForm(), ...change });
-  }
-
-  async function saveModel(): Promise<boolean> {
-    const form = modelForm();
-    try {
-      const found = await AssistantSave({
-        id: form.id,
-        name: form.name,
-        kind: form.kind,
-        address: form.address,
-        model: form.model,
-        key: keyEntry(),
-        removeKey: forgetKey(),
-      });
-      setKeyEntry("");
-      setAiProblem("");
-      showModels(found as unknown as ModelDocument);
-      setSetupOpen(false);
-      setAiDone("Model saved.");
-      return true;
-    } catch (e) {
-      report("the model was not saved", e);
-      return false;
-    }
-  }
-
-  async function testModel() {
-    if (!(await saveModel())) return;
-    setAiBusy(true);
-    setAiStatus("Testing the model...");
-    try {
-      setAiDone(await AssistantTest(chosenModel()));
-    } catch (e) {
-      setAiDone("");
-      report("the model test failed", e);
-    }
-    setAiBusy(false);
-  }
-
-  async function removeModel() {
-    const form = modelForm();
-    const sure = await askConfirm({
-      title: "Remove model",
-      message: "Remove " + form.name + " and its saved key from this computer?",
-      confirmLabel: "Remove",
-      danger: true,
-    });
-    if (!sure) return;
-    try {
-      setSetupOpen(false);
-      showModels((await AssistantRemove(form.id)) as unknown as ModelDocument);
-    } catch (e) {
-      report("the model was not removed", e);
-    }
   }
 
   function chooseModel(id: string) {
@@ -205,7 +122,7 @@ export function RuleWriter() {
     const wish = wishText().trim();
     if (aiBusy() || !wish) return;
     if (!chosenModel()) {
-      editModel("");
+      setAiProblem("Add a model in Settings first.");
       return;
     }
     const now = snapshot();
@@ -309,126 +226,19 @@ export function RuleWriter() {
         <h2 class="setup-title">Write with AI</h2>
         <div class="writer-row" data-hidden={modelOptions().length ? "false" : "true"}>
           <Select label="AI model" value={chosenModel()} options={modelOptions()} onChange={chooseModel} />
-          <button
-            class="krate-button krate-button-ghost krate-button-sm"
-            type="button"
-            onClick={() => editModel(chosenModel())}
-          >
-            Edit
-          </button>
-          <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={() => editModel("")}>
-            <Icon name="lucide:plus" />
-            Add
-          </button>
         </div>
-      </section>
-
-      <form
-        class="rules-section writer-setup"
-        data-hidden={setupOpen() ? "false" : "true"}
-        onSubmit={(e: Event) => {
-          e.preventDefault();
-          void saveModel();
-        }}
-      >
-        <p class="field-hint">
-          Add your own model. It can be a service on the internet or one running on your network.
+        <p class="field-hint" data-hidden={modelOptions().length ? "true" : "false"}>
+          Add a model first. Models and their keys are kept in Settings.
         </p>
-        <label class="field-label">Type</label>
-        <Select
-          label="Type of server"
-          value={modelForm().kind}
-          options={[
-            { value: "openai", label: "OpenAI compatible" },
-            { value: "anthropic", label: "Anthropic compatible" },
-          ]}
-          onChange={(kind: string) => changeForm({ kind })}
-        />
-        <label class="field-label" for="ai-address">
-          Server address
-        </label>
-        <input
-          id="ai-address"
-          class="krate-input"
-          type="url"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Leave empty for the official OpenAI or Anthropic server"
-          value={modelForm().address}
-          onChange={(e: Event) => changeForm({ address: (e.target as HTMLInputElement).value })}
-        />
-        <label class="field-label" for="ai-model">
-          Model ID
-        </label>
-        <input
-          id="ai-model"
-          class="krate-input"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Exactly as the server names it"
-          value={modelForm().model}
-          onChange={(e: Event) => changeForm({ model: (e.target as HTMLInputElement).value })}
-        />
-        <label class="field-label" for="ai-name">
-          Name (optional)
-        </label>
-        <input
-          id="ai-name"
-          class="krate-input"
-          type="text"
-          autocomplete="off"
-          maxlength={60}
-          value={modelForm().name}
-          onChange={(e: Event) => changeForm({ name: (e.target as HTMLInputElement).value })}
-        />
-        <label class="field-label" for="ai-key">
-          API key
-        </label>
-        <input
-          id="ai-key"
-          class="krate-input"
-          type="password"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder={modelForm().hasKey ? "Saved. Leave empty to keep it" : "Leave empty if your server needs none"}
-          value={keyEntry()}
-          onChange={(e: Event) => setKeyEntry((e.target as HTMLInputElement).value)}
-        />
-        <label class="trainer-skip" data-hidden={modelForm().hasKey ? "false" : "true"}>
-          <input
-            type="checkbox"
-            checked={forgetKey()}
-            onChange={(e: Event) => setForgetKey((e.target as HTMLInputElement).checked)}
-          />
-          Remove the saved key
-        </label>
-        <LiveText class="field-hint" text={keyNote() ? keyNote() + ". It is not put in backups or logs." : ""} />
-        <div class="writer-row">
-          <button class="krate-button krate-button-primary krate-button-sm" type="submit">
-            Save
-          </button>
-          <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={testModel}>
-            Save and test
-          </button>
-          <button
-            class="krate-button krate-button-ghost krate-button-sm"
-            type="button"
-            onClick={() => setSetupOpen(false)}
-          >
-            Close
-          </button>
-          <button
-            class="krate-button krate-button-destructive krate-button-sm"
-            type="button"
-            data-hidden={modelForm().id ? "false" : "true"}
-            onClick={removeModel}
-          >
-            <Icon name="lucide:trash-2" />
-            Remove
-          </button>
-        </div>
-      </form>
+        <button
+          class="krate-button krate-button-secondary krate-button-sm"
+          type="button"
+          onClick={() => openSettings("ai")}
+        >
+          <Icon name="lucide:settings" />
+          Manage AI models
+        </button>
+      </section>
 
       <section class="rules-section">
         <label class="field-label" for="ai-wish">
@@ -467,6 +277,7 @@ export function RuleWriter() {
             type="button"
             onClick={stopWaiting}
           >
+            <Icon name="lucide:x" />
             Cancel
           </button>
         </div>
@@ -479,7 +290,7 @@ export function RuleWriter() {
                 " to " +
                 targetText() +
                 "."
-              : "Add a model first."
+              : "Nothing is sent until you add a model."
           }
         />
         <LiveText class="writer-question" text={aiQuestion()} />
@@ -504,6 +315,7 @@ export function RuleWriter() {
             Add to my rules
           </button>
           <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={forgetProposal}>
+            <Icon name="lucide:x" />
             Discard
           </button>
         </div>

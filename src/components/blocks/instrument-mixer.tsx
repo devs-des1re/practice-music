@@ -1,12 +1,9 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
 import { PlayerStream } from "../../../api/player.go";
 import {
-  CancelInstrumentDownload,
   CancelSeparation,
   ClearSeparationQueue,
-  DownloadInstrumentModel,
   EstimateSeparation,
-  InstrumentModel,
   InstrumentStream,
   Instruments,
   PauseSeparationQueue,
@@ -21,7 +18,6 @@ import { Fader } from "../ui/fader";
 import { NumberInput } from "../ui/number-input";
 import { LiveText } from "../ui/live-text";
 import { Toggle } from "../ui/toggle";
-import { Select } from "../ui/select";
 import { askConfirm } from "../../lib/modal";
 import { DIVIDER, openContextMenu } from "../../lib/context-menu";
 import { handleError, logFailure } from "../../lib/service";
@@ -54,19 +50,9 @@ import {
   type SeparationChoices,
 } from "../../lib/instrument-model";
 import { toastLine } from "../../lib/toast";
+import { openSettings } from "../../lib/go";
 
 const PART_MARKS = [12, 0, -12, -24, -36, -48, -60];
-
-const ENGINE_CHOICES = [
-  { value: "auto", label: "Fast engine when installed" },
-  { value: "fast", label: "Fast engine" },
-  { value: "builtin", label: "Built-in engine" },
-];
-
-const DEVICE_CHOICES = [
-  { value: "auto", label: "Graphics card when possible" },
-  { value: "cpu", label: "Processor only" },
-];
 
 export interface InstrumentMixerProps {
   shown: boolean;
@@ -225,27 +211,6 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
     void partGuard(() => SeparateSong(partSongId(), choices));
   }
 
-  async function downloadModel() {
-    await partGuard(async () => {
-      const info = await InstrumentModel();
-      const yes = await askConfirm({
-        title: "Download the instrument model",
-        message:
-          "PracticeMusic downloads " +
-          megabytes(info.bytes) +
-          " from " +
-          info.source +
-          ". The model is " +
-          info.credit +
-          " (" +
-          info.license +
-          "). It then runs on this computer and your songs are not uploaded.",
-        confirmLabel: "Download",
-      });
-      if (yes) await DownloadInstrumentModel();
-    });
-  }
-
   async function removeParts() {
     const yes = await askConfirm({
       title: "Remove separated instruments",
@@ -363,25 +328,10 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
       <div class="instrument-prompt" data-hidden={view() === "mixer" ? "true" : "false"}>
         <div class="instrument-step" showIf={view() === "install"}>
           <p>Split a song into drums, bass, guitar, piano, vocals and the rest, then mix them like channels.</p>
-          <Link class="krate-button krate-button-primary" href="/packages">
+          <button class="krate-button krate-button-primary" type="button" onClick={() => openSettings("packages")}>
             <Icon name="lucide:package" />
-            Install a separation engine
-          </Link>
-          <button class="krate-button krate-button-secondary" type="button" onClick={() => void downloadModel()}>
-            <Icon name="lucide:download" />
-            Download the built-in model
+            Install a separation engine in Settings
           </button>
-          <p class="instrument-small">Nothing is downloaded until you confirm.</p>
-          <div role="status" showIf={parts().downloading}>
-            <LiveText class="instrument-progress-text" text={partBarText()} />
-            <button
-              class="krate-button krate-button-secondary krate-button-sm"
-              type="button"
-              onClick={() => void partGuard(() => CancelInstrumentDownload())}
-            >
-              Cancel download
-            </button>
-          </div>
         </div>
 
         <div class="instrument-step" showIf={view() === "no-song"}>
@@ -416,24 +366,6 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
               checked={partChoices().vocals}
               onChange={(v) => choose({ vocals: v })}
             />
-            <label class="field-label" for="separate-engine">
-              Engine
-            </label>
-            <Select
-              id="separate-engine"
-              value={partChoices().engine}
-              options={ENGINE_CHOICES}
-              onChange={(v) => choose({ engine: v })}
-            />
-            <label class="field-label" for="separate-device">
-              Runs on
-            </label>
-            <Select
-              id="separate-device"
-              value={partChoices().device}
-              options={DEVICE_CHOICES}
-              onChange={(v) => choose({ device: v })}
-            />
           </div>
           <div role="status">
             <LiveText class="instrument-small" text={partEstimate()} />
@@ -447,9 +379,14 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             <Icon name="lucide:split" />
             {parts().job.running ? "Add to the queue" : "Separate this song"}
           </button>
-          <Link class="instrument-small" href="/packages">
-            What each choice needs is on the Packages page
-          </Link>
+          <button
+            class="krate-button krate-button-ghost krate-button-sm"
+            type="button"
+            onClick={() => openSettings("instruments")}
+          >
+            <Icon name="lucide:settings" />
+            Engine settings
+          </button>
         </div>
       </div>
 

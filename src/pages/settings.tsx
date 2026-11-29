@@ -15,7 +15,7 @@ import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
 import { UpdateCheck } from "../components/blocks/update-settings";
 import { CheckForUpdate } from "../../api/updates.go";
-import { pressedCommand } from "../lib/keymap";
+import { chordOf, commandFor, pressedCommand } from "../lib/keymap";
 import { applyScale } from "../lib/appearance";
 import { applyPrefs } from "../lib/prefs";
 import { DOWNLOAD_CHOICES, FALLBACK_PREFERENCES } from "../lib/prefs-model";
@@ -33,6 +33,15 @@ import { ToastHost } from "../components/blocks/toast-host";
 import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { closeToast, toastLine, toastState } from "../lib/toast";
+import { AiSettings } from "../components/blocks/ai-settings";
+import { ClickSounds } from "../components/blocks/click-sounds";
+import { DrumSetup } from "../components/blocks/drum-setup";
+import { InputRouting } from "../components/blocks/input-routing";
+import { InstrumentSettings } from "../components/blocks/instrument-settings";
+import { LatencyTools } from "../components/blocks/latency-tools";
+import { PackageSettings } from "../components/blocks/package-settings";
+import { TrainerSettings } from "../components/blocks/trainer-settings";
+import { followSettings } from "../lib/go";
 
 interface LowDevice {
   id: string;
@@ -214,7 +223,9 @@ export default function SettingsPage() {
       logFailure("could not read settings", e);
       setError(describe(e));
     });
+    onCleanup(followSettings((wanted) => setSection(wanted)));
     const onKey = (e: KeyboardEvent) => {
+      if (takenBySection(e)) return;
       const hit = pressedCommand(e, "settings", "settings");
       if (hit) runSettingsKey(hit.id.split(".")[1], hit.at);
     };
@@ -222,21 +233,27 @@ export default function SettingsPage() {
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
 
+  function stepSection(delta: number) {
+    const items = Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
+    const here = items.findIndex((item) => item.dataset.section === section());
+    const next = items[(here + delta + items.length) % items.length];
+    if (next) setSection(next.dataset.section || "audio");
+  }
+
+  function takenBySection(e: KeyboardEvent): boolean {
+    const own: Record<string, string> = { audio: "latency", drums: "drums", trainer: "calibration" };
+    const scope = own[section()];
+    if (!scope) return false;
+    const hit = commandFor(chordOf(e), scope);
+    return !!hit && !hit.id.startsWith("app.");
+  }
+
   function runSettingsKey(name: string, at: number) {
-    const sections = [
-      "audio",
-      "engine",
-      "library",
-      "appearance",
-      "mixer",
-      "player",
-      "metronome",
-      "downloads",
-      "backup",
-      "updates",
-    ];
+    const groups = ["appearance", "audio", "player", "library", "packages", "backup"];
     const actions: Record<string, () => void> = {
-      section: () => setSection(sections[at]),
+      group: () => setSection(groups[at]),
+      previous: () => stepSection(-1),
+      next: () => stepSection(1),
       devices: () => {
         if (!devicesLoading()) rescan();
       },
@@ -492,12 +509,6 @@ export default function SettingsPage() {
               <Icon name="lucide:settings" />
               Settings
             </h1>
-            <div class="actions">
-              <Link class="krate-button krate-button-secondary" href="/latency">
-                <Icon name="lucide:gauge" />
-                Latency tools
-              </Link>
-            </div>
           </header>
 
           <p class="empty" showIf={!draft() && !error()}>
@@ -506,42 +517,11 @@ export default function SettingsPage() {
 
           <div class="fill settings-ws" showIf={!!draft()}>
             <aside class="rail" data-hue="mixer" aria-label="Settings sections">
+              <span class="rail-title">General</span>
               <button
                 class="rail-item"
                 type="button"
-                data-active={section() === "audio" ? "true" : "false"}
-                onClick={() => setSection("audio")}
-              >
-                <span class="rail-label">
-                  <Icon name="lucide:monitor-speaker" />
-                  Audio
-                </span>
-              </button>
-              <button
-                class="rail-item"
-                type="button"
-                data-active={section() === "engine" ? "true" : "false"}
-                onClick={() => setSection("engine")}
-              >
-                <span class="rail-label">
-                  <Icon name="lucide:cpu" />
-                  Engine
-                </span>
-              </button>
-              <button
-                class="rail-item"
-                type="button"
-                data-active={section() === "library" ? "true" : "false"}
-                onClick={() => setSection("library")}
-              >
-                <span class="rail-label">
-                  <Icon name="lucide:folder" />
-                  Library
-                </span>
-              </button>
-              <button
-                class="rail-item"
-                type="button"
+                data-section="appearance"
                 data-active={section() === "appearance" ? "true" : "false"}
                 onClick={() => setSection("appearance")}
               >
@@ -553,28 +533,44 @@ export default function SettingsPage() {
               <button
                 class="rail-item"
                 type="button"
-                data-active={section() === "mixer" ? "true" : "false"}
-                onClick={() => setSection("mixer")}
+                data-section="updates"
+                data-active={section() === "updates" ? "true" : "false"}
+                onClick={() => setSection("updates")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:sliders-vertical" />
-                  Mixer
+                  <Icon name="lucide:circle-arrow-up" />
+                  Updates
+                </span>
+              </button>
+              <span class="rail-title">Sound</span>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="audio"
+                data-active={section() === "audio" ? "true" : "false"}
+                onClick={() => setSection("audio")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:monitor-speaker" />
+                  Audio
                 </span>
               </button>
               <button
                 class="rail-item"
                 type="button"
-                data-active={section() === "player" ? "true" : "false"}
-                onClick={() => setSection("player")}
+                data-section="drums"
+                data-active={section() === "drums" ? "true" : "false"}
+                onClick={() => setSection("drums")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:audio-waveform" />
-                  Player
+                  <Icon name="lucide:drum" />
+                  Drums
                 </span>
               </button>
               <button
                 class="rail-item"
                 type="button"
+                data-section="metronome"
                 data-active={section() === "metronome" ? "true" : "false"}
                 onClick={() => setSection("metronome")}
               >
@@ -586,6 +582,69 @@ export default function SettingsPage() {
               <button
                 class="rail-item"
                 type="button"
+                data-section="mixer"
+                data-active={section() === "mixer" ? "true" : "false"}
+                onClick={() => setSection("mixer")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:sliders-vertical" />
+                  Mixer
+                </span>
+              </button>
+              <span class="rail-title">Practice</span>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="player"
+                data-active={section() === "player" ? "true" : "false"}
+                onClick={() => setSection("player")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:audio-waveform" />
+                  Player
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="trainer"
+                data-active={section() === "trainer" ? "true" : "false"}
+                onClick={() => setSection("trainer")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:target" />
+                  Trainer
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="instruments"
+                data-active={section() === "instruments" ? "true" : "false"}
+                onClick={() => setSection("instruments")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:split" />
+                  Instruments
+                </span>
+              </button>
+              <span class="rail-title">Library</span>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="library"
+                data-active={section() === "library" ? "true" : "false"}
+                onClick={() => setSection("library")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:folder" />
+                  Library
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="downloads"
                 data-active={section() === "downloads" ? "true" : "false"}
                 onClick={() => setSection("downloads")}
               >
@@ -594,9 +653,36 @@ export default function SettingsPage() {
                   Downloads
                 </span>
               </button>
+              <span class="rail-title">Add-ons</span>
               <button
                 class="rail-item"
                 type="button"
+                data-section="packages"
+                data-active={section() === "packages" ? "true" : "false"}
+                onClick={() => setSection("packages")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:package" />
+                  Packages
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="ai"
+                data-active={section() === "ai" ? "true" : "false"}
+                onClick={() => setSection("ai")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:sparkles" />
+                  AI models
+                </span>
+              </button>
+              <span class="rail-title">System</span>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="backup"
                 data-active={section() === "backup" ? "true" : "false"}
                 onClick={() => setSection("backup")}
               >
@@ -608,23 +694,37 @@ export default function SettingsPage() {
               <button
                 class="rail-item"
                 type="button"
-                data-active={section() === "updates" ? "true" : "false"}
-                onClick={() => setSection("updates")}
-              >
-                <span class="rail-label">
-                  <Icon name="lucide:circle-arrow-up" />
-                  Updates
-                </span>
-              </button>
-              <button
-                class="rail-item"
-                type="button"
+                data-section="logs"
                 data-active={section() === "logs" ? "true" : "false"}
                 onClick={() => setSection("logs")}
               >
                 <span class="rail-label">
                   <Icon name="lucide:scroll-text" />
                   Logs
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="engine"
+                data-active={section() === "engine" ? "true" : "false"}
+                onClick={() => setSection("engine")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:cpu" />
+                  Audio engine
+                </span>
+              </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="reset"
+                data-active={section() === "reset" ? "true" : "false"}
+                onClick={() => setSection("reset")}
+              >
+                <span class="rail-label">
+                  <Icon name="lucide:rotate-ccw" />
+                  Reset
                 </span>
               </button>
             </aside>
@@ -834,13 +934,6 @@ export default function SettingsPage() {
                       hint="Applies as songs are added."
                       checked={!!draft()?.library.normalizeOnImport}
                       onChange={(v) => edit((s) => (s.library.normalizeOnImport = v))}
-                    />
-                    <Toggle
-                      id="library-tool-updates"
-                      label="Update yt-dlp automatically"
-                      hint="Only for the copy PracticeMusic manages."
-                      checked={!draft()?.library.disableToolUpdates}
-                      onChange={(v) => edit((s) => (s.library.disableToolUpdates = !v))}
                     />
                     <Field label="Sort songs by" htmlFor="pref-sort" hint="The order the library opens in.">
                       <Select
@@ -1085,6 +1178,27 @@ export default function SettingsPage() {
                         onChange={(v) => prefer((p) => (p.downloadChoice = v))}
                       />
                     </Field>
+                    <Toggle
+                      id="library-tool-updates"
+                      label="Update yt-dlp automatically"
+                      hint="Only for the copy PracticeMusic manages."
+                      checked={!draft()?.library.disableToolUpdates}
+                      onChange={(v) => edit((s) => (s.library.disableToolUpdates = !v))}
+                    />
+                    <LiveText
+                      class="field-hint"
+                      text={"New downloads are saved in " + (draft()?.library.folders[0] || "the library folder") + "."}
+                    />
+                    <div class="actions">
+                      <button
+                        class="krate-button krate-button-secondary krate-button-sm"
+                        type="button"
+                        onClick={() => setSection("packages")}
+                      >
+                        <Icon name="lucide:package" />
+                        yt-dlp, ffmpeg and Deno in Packages
+                      </button>
+                    </div>
                   </PanelBody>
                 </Panel>
               </div>
@@ -1154,6 +1268,49 @@ export default function SettingsPage() {
                         <Icon name="lucide:upload" />
                         Import backup
                       </button>
+                    </div>
+                  </PanelBody>
+                </Panel>
+              </div>
+
+              <div class="pane" data-hidden={section() === "audio" ? "false" : "true"}>
+                <InputRouting shown={section() === "audio"} />
+                <LatencyTools shown={section() === "audio"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "drums" ? "false" : "true"}>
+                <DrumSetup shown={section() === "drums"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "metronome" ? "false" : "true"}>
+                <ClickSounds shown={section() === "metronome"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "trainer" ? "false" : "true"}>
+                <TrainerSettings shown={section() === "trainer"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "instruments" ? "false" : "true"}>
+                <InstrumentSettings shown={section() === "instruments"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "packages" ? "false" : "true"}>
+                <PackageSettings shown={section() === "packages"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "ai" ? "false" : "true"}>
+                <AiSettings shown={section() === "ai"} />
+              </div>
+
+              <div class="pane" showIf={section() === "reset"}>
+                <Panel>
+                  <PanelHead title="Reset" />
+                  <PanelBody>
+                    <p class="field-hint">
+                      Puts appearance, mixer, player, metronome, library and download preferences back to their
+                      defaults. Audio devices, library folders, songs and rules are not changed.
+                    </p>
+                    <div class="detail-actions">
                       <button class="krate-button krate-button-destructive" type="button" onClick={resetPreferences}>
                         <Icon name="lucide:rotate-ccw" />
                         Reset preferences

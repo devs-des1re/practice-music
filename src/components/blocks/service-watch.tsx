@@ -12,7 +12,7 @@ import {
   type ServiceState,
 } from "../../lib/service";
 import { closeToast, showToast, type ToastAction } from "../../lib/toast";
-import { goTo } from "../../lib/go";
+import { openSettings } from "../../lib/go";
 
 const PROBE_FIRST_MS = 1000;
 const PROBE_MAX_MS = 10000;
@@ -42,7 +42,7 @@ export function ServiceWatch() {
       { id: "retry", label: "Retry now", main: true, keepOpen: true, disabled: waiting, run: () => void retry() },
     ];
     if (!state.offline)
-      buttons.push({ id: "audio", label: "Audio settings", keepOpen: true, run: () => goTo("/settings") });
+      buttons.push({ id: "audio", label: "Audio settings", keepOpen: true, run: () => openSettings("audio") });
     const after =
       state.audio === "paused" ? "Automatic retries have stopped." : countdownText(state.retryAt, Date.now());
     showToast({

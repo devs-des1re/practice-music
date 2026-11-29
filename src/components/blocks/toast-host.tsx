@@ -33,10 +33,7 @@ export function ToastHost() {
       </div>
       <div class="goto-links" hidden>
         <Link href="/">Workspace</Link>
-        <Link href="/drums">Drums</Link>
-        <Link href="/latency">Latency</Link>
         <Link href="/settings">Settings</Link>
-        <Link href="/packages">Packages</Link>
         <Link href="/handsfree">Hands-free</Link>
         <Link href="/trainer">Trainer</Link>
       </div>

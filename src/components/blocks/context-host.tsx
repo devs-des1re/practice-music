@@ -1,3 +1,4 @@
+import { openSettings } from "../../lib/go";
 import { createSignal, onMount, onCleanup } from "@krate/runtime";
 import { Menu, type MenuItem } from "../ui/menu";
 import { DIVIDER, openContextMenu, subscribeContext, type ContextItem } from "../../lib/context-menu";
@@ -76,7 +77,7 @@ function pageItems(): ContextItem[] {
   });
   if (!onWorkspace) items.push({ label: "Back to the workspace", onSelect: () => press('.topbar a[href="/"]') });
   items.push({ label: "Settings", onSelect: () => press('.topbar a[href="/settings"]') });
-  items.push({ label: "Latency tools", onSelect: () => press('.topbar a[href="/latency"]') });
+  items.push({ label: "Audio and latency", onSelect: () => openSettings("audio") });
   return items;
 }
 

@@ -15,7 +15,6 @@ import { GainReduction, Meter, PeakReadout } from "./meter";
 import { InstrumentMixer } from "./instrument-mixer";
 import { PART_KEY_EVENT } from "../../lib/instrument-model";
 import { Fader } from "../ui/fader";
-import { Field } from "../ui/field";
 import { ParamRow } from "../ui/param-row";
 import { LevelRow } from "../ui/level-row";
 import { NumberInput } from "../ui/number-input";
@@ -29,12 +28,13 @@ import { DIVIDER, openContextMenu } from "../../lib/context-menu";
 import { pressedCommand } from "../../lib/keymap";
 import { takenName } from "../../lib/names";
 import { panelShown } from "../../lib/workspace";
-import { channelPairs, inDisplayOrder, isListening, listenSend, sourceOptions } from "../../lib/mixer";
+import { inDisplayOrder, isListening, listenSend } from "../../lib/mixer";
 import { formatClock } from "../../lib/waveform";
 import { handleError, onRefresh, logFailure } from "../../lib/service";
 import { subscribePrefs } from "../../lib/prefs";
 import type { AudioState, MixerBoard, MixerMaster, MixerStrip, SceneInfo, SceneStatus } from "../../lib/types";
 import { toastLine } from "../../lib/toast";
+import { openSettings } from "../../lib/go";
 
 const emptyMaster: MixerMaster = {
   main: 0,
@@ -102,6 +102,10 @@ function sourceText(s: MixerStrip): string {
   return s.stereo ? "In " + (s.source + 1) + "-" + (s.source + 2) : "In " + (s.source + 1);
 }
 
+function pairText(first: number): string {
+  return first + 1 + "-" + (first + 2);
+}
+
 function panText(pan: number): string {
   if (Math.abs(pan) < 0.02) return "C";
   return (pan < 0 ? "L" : "R") + Math.round(Math.abs(pan) * 100);
@@ -139,9 +143,9 @@ export function MixerPanel() {
   const [inspectorWidth, setInspectorWidth] = createSignal(INSPECTOR_DEFAULT);
   const [closedSections, setClosedSections] = createSignal<Record<string, boolean>>({});
   onMount(() => onCleanup(subscribePrefs((p) => setFaderStep(p.faderStepDb))));
+  const [inspected, setInspected] = createSignal<MixerStrip>(noStrip);
+  createEffect(() => setInspected(board().strips[selected()] || noStrip));
   const strip = () => board().strips[selected()] || noStrip;
-  const cap = () => audio().capture ?? noLink;
-  const mon = () => audio().monitor ?? noLink;
   const sending: Record<string, boolean> = {};
   const dirty: Record<string, boolean> = {};
   const heardAt: Record<number, number> = {};
@@ -1042,25 +1046,20 @@ export function MixerPanel() {
           </div>
 
           <div class="inspector-body" showIf={tab() === "channel"}>
-            <div showIf={strip().kind === "input"}>
+            <div class="inspector-input" data-hidden={inspected().kind === "input" ? "false" : "true"}>
               <Section title="Input" open={isOpen("input")} onToggle={() => toggleSection("input")}>
-                <Select
-                  id="strip-source"
-                  label="Input source"
-                  value={String(strip().source)}
-                  options={sourceOptions(cap().channels, strip().stereo)}
-                  onChange={(v) => patchStrip(selected(), (x) => ({ ...x, source: Number(v) }))}
-                />
-                <label class="check-row">
-                  <input
-                    type="checkbox"
-                    checked={strip().stereo}
-                    onChange={(e: Event) =>
-                      patchStrip(selected(), (x) => ({ ...x, stereo: (e.target as HTMLInputElement).checked }))
-                    }
-                  />
-                  Stereo pair
-                </label>
+                <div class="info-row">
+                  <span class="info-label">Source</span>
+                  <LiveText class="info-value mono" text={sourceText(inspected())} />
+                </div>
+                <button
+                  class="krate-button krate-button-secondary krate-button-sm"
+                  type="button"
+                  onClick={() => openSettings("audio")}
+                >
+                  <Icon name="lucide:settings" />
+                  Change in Settings
+                </button>
               </Section>
             </div>
 
@@ -1071,8 +1070,8 @@ export function MixerPanel() {
                 min={-1}
                 max={1}
                 step={0.01}
-                value={strip().pan}
-                text={panText(strip().pan)}
+                value={inspected().pan}
+                text={panText(inspected().pan)}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, pan: v }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, pan: 0 }))}
               />
@@ -1083,7 +1082,7 @@ export function MixerPanel() {
                 min={-60}
                 max={12}
                 step={0.5}
-                value={strip().main}
+                value={inspected().main}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, main: v }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, main: 0 }))}
               />
@@ -1094,7 +1093,7 @@ export function MixerPanel() {
                 min={-60}
                 max={12}
                 step={0.5}
-                value={strip().monitor}
+                value={inspected().monitor}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, monitor: v }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, monitor: 0 }))}
               />
@@ -1107,8 +1106,8 @@ export function MixerPanel() {
                 min={-15}
                 max={15}
                 step={0.5}
-                value={strip().eq.low}
-                text={strip().eq.low.toFixed(1)}
+                value={inspected().eq.low}
+                text={inspected().eq.low.toFixed(1)}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, low: v } }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, low: 0 } }))}
               />
@@ -1118,8 +1117,8 @@ export function MixerPanel() {
                 min={-15}
                 max={15}
                 step={0.5}
-                value={strip().eq.mid}
-                text={strip().eq.mid.toFixed(1)}
+                value={inspected().eq.mid}
+                text={inspected().eq.mid.toFixed(1)}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, mid: v } }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, mid: 0 } }))}
               />
@@ -1129,8 +1128,8 @@ export function MixerPanel() {
                 min={-15}
                 max={15}
                 step={0.5}
-                value={strip().eq.high}
-                text={strip().eq.high.toFixed(1)}
+                value={inspected().eq.high}
+                text={inspected().eq.high.toFixed(1)}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, high: v } }))}
                 onReset={() => patchStrip(selected(), (x) => ({ ...x, eq: { ...x.eq, high: 0 } }))}
               />
@@ -1141,7 +1140,7 @@ export function MixerPanel() {
               open={isOpen("comp")}
               onToggle={() => toggleSection("comp")}
               switchLabel="On"
-              switchOn={strip().comp.on}
+              switchOn={inspected().comp.on}
               onSwitch={(on) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, on } }))}
             >
               <ParamRow
@@ -1150,8 +1149,8 @@ export function MixerPanel() {
                 min={-60}
                 max={0}
                 step={1}
-                value={strip().comp.threshold}
-                text={strip().comp.threshold.toFixed(0) + " dB"}
+                value={inspected().comp.threshold}
+                text={inspected().comp.threshold.toFixed(0) + " dB"}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, threshold: v } }))}
               />
               <ParamRow
@@ -1160,8 +1159,8 @@ export function MixerPanel() {
                 min={1}
                 max={20}
                 step={0.5}
-                value={strip().comp.ratio}
-                text={strip().comp.ratio.toFixed(1) + " : 1"}
+                value={inspected().comp.ratio}
+                text={inspected().comp.ratio.toFixed(1) + " : 1"}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, ratio: v } }))}
               />
               <ParamRow
@@ -1170,8 +1169,8 @@ export function MixerPanel() {
                 min={1}
                 max={100}
                 step={1}
-                value={strip().comp.attack}
-                text={strip().comp.attack.toFixed(0) + " ms"}
+                value={inspected().comp.attack}
+                text={inspected().comp.attack.toFixed(0) + " ms"}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, attack: v } }))}
               />
               <ParamRow
@@ -1180,8 +1179,8 @@ export function MixerPanel() {
                 min={20}
                 max={1000}
                 step={10}
-                value={strip().comp.release}
-                text={strip().comp.release.toFixed(0) + " ms"}
+                value={inspected().comp.release}
+                text={inspected().comp.release.toFixed(0) + " ms"}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, release: v } }))}
               />
               <ParamRow
@@ -1190,8 +1189,8 @@ export function MixerPanel() {
                 min={0}
                 max={24}
                 step={0.5}
-                value={strip().comp.makeup}
-                text={strip().comp.makeup.toFixed(1) + " dB"}
+                value={inspected().comp.makeup}
+                text={inspected().comp.makeup.toFixed(1) + " dB"}
                 onInput={(v) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, makeup: v } }))}
               />
             </Section>
@@ -1222,45 +1221,22 @@ export function MixerPanel() {
             </Section>
 
             <Section title="Outputs" open={isOpen("outputs")} onToggle={() => toggleSection("outputs")}>
-              <Field
-                label="Main mix"
-                htmlFor="main-pair"
-                hint={
-                  audio().running ? "On " + (audio().device || "the output device") : "Waiting for the audio engine."
-                }
+              <div class="info-row">
+                <span class="info-label">Main mix</span>
+                <LiveText class="info-value mono" text={"Outputs " + pairText(board().master.mainChannel)} />
+              </div>
+              <div class="info-row">
+                <span class="info-label">Monitor mix</span>
+                <LiveText class="info-value mono" text={"Outputs " + pairText(board().master.monitorChannel)} />
+              </div>
+              <button
+                class="krate-button krate-button-secondary krate-button-sm"
+                type="button"
+                onClick={() => openSettings("audio")}
               >
-                <Select
-                  id="main-pair"
-                  label="Main output channels"
-                  value={String(board().master.mainChannel)}
-                  options={channelPairs(audio().channels)}
-                  onChange={(v) => patchMaster((m) => ({ ...m, mainChannel: Number(v) }))}
-                />
-              </Field>
-              <Field
-                label="Monitor mix"
-                htmlFor="monitor-pair"
-                hint={
-                  mon() && mon().mode === "device"
-                    ? "On " + (mon().device || "the monitor device")
-                    : "No monitor device chosen, so it plays on the main output."
-                }
-              >
-                <Select
-                  id="monitor-pair"
-                  label="Monitor output channels"
-                  value={String(board().master.monitorChannel)}
-                  options={channelPairs(mon() && mon().mode === "device" ? mon().channels : audio().channels)}
-                  onChange={(v) => patchMaster((m) => ({ ...m, monitorChannel: Number(v) }))}
-                />
-              </Field>
-              <p class="field-warn" showIf={!!mon() && !!mon().error}>
-                {"Monitor output: " + (mon() ? mon().error : "")}
-              </p>
-              <p class="field-warn" showIf={!!mon() && mon().rateMismatch}>
-                The monitor device runs at a different sample rate. Set both devices to the same rate for the best
-                quality.
-              </p>
+                <Icon name="lucide:settings" />
+                Change in Settings
+              </button>
             </Section>
 
             <Section title="Latency" open={isOpen("latency")} onToggle={() => toggleSection("latency")}>
@@ -1282,10 +1258,14 @@ export function MixerPanel() {
                   <LiveText class="mono" text={latMonitor()} />
                 </div>
               </div>
-              <Link class="krate-button krate-button-secondary" href="/latency">
+              <button
+                class="krate-button krate-button-secondary krate-button-sm"
+                type="button"
+                onClick={() => openSettings("audio")}
+              >
                 <Icon name="lucide:gauge" />
-                Latency tools
-              </Link>
+                Measure latency in Settings
+              </button>
             </Section>
           </div>
         </aside>

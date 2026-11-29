@@ -1,5 +1,4 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
-import { openFile } from "@krate/app/dialog";
 import { AudioStream } from "../../../api/audio.go";
 import {
   GetMetronome,
@@ -7,8 +6,6 @@ import {
   MetronomeStart,
   MetronomeStop,
   TapTempo,
-  LoadMetronomeSound,
-  ClearMetronomeSound,
   SessionEpoch,
   BeatStream,
 } from "../../../api/session.go";
@@ -18,7 +15,7 @@ import { Select } from "../ui/select";
 import { RunGlyph } from "../ui/glyphs";
 import { LiveText } from "../ui/live-text";
 import { NumberInput } from "../ui/number-input";
-import { askConfirm, askForm } from "../../lib/modal";
+import { askForm } from "../../lib/modal";
 import { clampNumber } from "../../lib/numbers";
 import { DIVIDER, openContextMenu } from "../../lib/context-menu";
 import { PlayerSetClick, PlayerStream } from "../../../api/player.go";
@@ -28,6 +25,7 @@ import { pressedCommand } from "../../lib/keymap";
 import { handleError, onRefresh, startAudioForUser, logFailure } from "../../lib/service";
 import type { AudioState, MetronomeSetup } from "../../lib/types";
 import { toastLine } from "../../lib/toast";
+import { openSettings } from "../../lib/go";
 
 const emptyCfg: MetronomeSetup = {
   bpm: 120,
@@ -67,21 +65,7 @@ const POLYS = [
   ...Array.from({ length: 11 }, (_, i) => ({ value: String(i + 2), label: String(i + 2) })),
 ];
 
-const ROLES = [
-  { role: "accent", label: "Accent" },
-  { role: "beat", label: "Beat" },
-  { role: "sub", label: "Subdivision" },
-  { role: "poly", label: "Polyrhythm" },
-];
-
 const LARGE_KEY = "pm.metronome.large";
-
-const AUDIO_PATTERNS = ["*.wav", "*.mp3", "*.flac", "*.ogg", "*.m4a", "*.opus"];
-
-function baseName(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts[parts.length - 1] || path;
-}
 
 export function MetronomeDeck() {
   const [cfg, setCfg] = createSignal<MetronomeSetup>(emptyCfg);
@@ -248,34 +232,6 @@ export function MetronomeDeck() {
     const accents = cfg().accents.slice();
     accents[index] = cycleAccent(accents[index]);
     update({ accents });
-  }
-
-  function chooseSound(role: string) {
-    guard(async () => {
-      const files = await openFile({
-        title: role === "all" ? "Choose a click sound" : "Choose a sound for " + role,
-        filters: [{ name: "Audio", patterns: AUDIO_PATTERNS }],
-      });
-      if (!files || files.length === 0) return;
-      await ensureAudio();
-      setCfg(await LoadMetronomeSound(role, files[0]));
-    });
-  }
-
-  async function resetSound(role: string) {
-    const label = ROLES.find((r) => r.role === role)?.label;
-    const yes = await askConfirm({
-      title: label ? "Remove custom sound" : "Remove all custom sounds",
-      message: label
-        ? "Go back to the built-in sound for " + label.toLowerCase() + "?"
-        : "Go back to the built-in sound for every beat?",
-      confirmLabel: "Use built-in",
-      danger: true,
-    });
-    if (!yes) return;
-    guard(async () => {
-      setCfg(await ClearMetronomeSound(role));
-    });
   }
 
   async function editSilentBars() {
@@ -677,51 +633,14 @@ export function MetronomeDeck() {
             options={SOUNDS}
             onChange={(v) => update({ sound: v })}
           />
-          <div class="sound-list">
-            {ROLES.map((r) => (
-              <div class="sound-row" key={r.role}>
-                <span class="sound-role">{r.label}</span>
-                <span class="sound-file mono" title={cfg().customSounds[r.role] || ""}>
-                  {cfg().customSounds[r.role] ? baseName(cfg().customSounds[r.role]) : "Built-in"}
-                </span>
-                <button
-                  class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
-                  type="button"
-                  aria-label={"Choose a file for " + r.label}
-                  data-tip="Choose a file"
-                  onClick={() => chooseSound(r.role)}
-                >
-                  <Icon name="lucide:folder-open" />
-                </button>
-                <button
-                  class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
-                  type="button"
-                  aria-label={"Reset " + r.label}
-                  data-tip="Back to built-in"
-                  disabled={!cfg().customSounds[r.role]}
-                  onClick={() => resetSound(r.role)}
-                >
-                  <Icon name="lucide:rotate-ccw" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <div class="detail-actions">
-            <button
-              class="krate-button krate-button-secondary krate-button-sm"
-              type="button"
-              onClick={() => chooseSound("all")}
-            >
-              Same sound for all
-            </button>
-            <button
-              class="krate-button krate-button-destructive krate-button-sm"
-              type="button"
-              onClick={() => resetSound("all")}
-            >
-              Reset all sounds
-            </button>
-          </div>
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            onClick={() => openSettings("metronome")}
+          >
+            <Icon name="lucide:folder-open" />
+            Use your own sound files
+          </button>
         </div>
       </div>
     </section>

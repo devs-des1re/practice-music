@@ -1,7 +1,6 @@
 import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
 import { openFile } from "@krate/app/dialog";
 import {
-  TrainerCalibrate,
   TrainerChart,
   TrainerCharts,
   TrainerClearHistory,
@@ -9,7 +8,6 @@ import {
   TrainerGet,
   TrainerHistory,
   TrainerImportChart,
-  TrainerSetOffset,
   TrainerSetSetup,
   TrainerStart,
   TrainerStop,
@@ -55,7 +53,8 @@ import {
   type RecordShape,
   type TotalShape,
 } from "../lib/trainer-view";
-import { toastLine } from "../lib/toast";
+import { showToast, toastLine } from "../lib/toast";
+import { openSettings } from "../lib/go";
 
 interface Setup {
   mode: string;
@@ -148,7 +147,6 @@ export default function TrainerPage() {
   const [laneTable, setLaneTable] = createSignal<LaneRow[]>([]);
   const [historyRows, setHistoryRows] = createSignal<{ key: string; text: string }[]>([]);
   const [offsetNow, setOffsetNow] = createSignal(0);
-  const [calibrationText, setCalibrationText] = createSignal("");
   const setTrainerError = (text: string) => toastLine("error", "Trainer", "trainer-error", text);
   const [chartWarning, setChartWarning] = createSignal("");
   const [chartSummary, setChartSummary] = createSignal("");
@@ -248,7 +246,6 @@ export default function TrainerPage() {
     const looping = live.mode === "chart" && live.loop && active;
     const earlier = live.pass > 0 ? " Last pass " + Math.round(live.lastPass) + "% on time." : "";
     setPassLine(looping ? "Pass " + (live.pass + 1) + ". Speed " + Math.round(live.speedPercent) + "%." + earlier : "");
-    setCalibrationText(live.phase === "calibrating" ? live.collected + " of " + live.needed + " clicks heard" : "");
     if (active && live.chartId && live.chartId !== view.wanted) void loadChart(live.chartId);
   }
 
@@ -305,12 +302,6 @@ export default function TrainerPage() {
     TrainerStart(trainerForm() as never).catch((e) => fail("practice did not start", e));
   }
 
-  function calibrate() {
-    if (editingChart()) return;
-    setTrainerError("");
-    TrainerCalibrate().catch((e) => fail("calibration did not start", e));
-  }
-
   async function importChart() {
     try {
       const files = await openFile({
@@ -335,7 +326,15 @@ export default function TrainerPage() {
     try {
       const found = await TrainerGet();
       if (!found.sheetReader) {
-        setTrainerError("Install the sheet music reader on the Packages page first.");
+        showToast({
+          key: "trainer-reader",
+          tone: "warning",
+          title: "The sheet music reader is not installed",
+          text: "It is one of the packages in Settings.",
+          actions: [{ id: "open", label: "Open Packages", main: true, run: () => openSettings("packages") }],
+          signature: "reader",
+          fresh: true,
+        });
         return;
       }
       const files = await openFile({
@@ -445,7 +444,6 @@ export default function TrainerPage() {
       const hit = pressedCommand(e, "trainer", "trainer");
       if (!hit) return;
       if (hit.id === "trainer.toggle") toggleRun();
-      else if (hit.id === "trainer.calibrate") calibrate();
     };
     const closed = (e: Event) => {
       setEditingChart(false);
@@ -787,39 +785,15 @@ export default function TrainerPage() {
               </section>
               <section class="rules-section">
                 <h2 class="setup-title">Calibration</h2>
-                <p class="field-hint">
-                  Do this once for your kit and headphones. Relax and hit one pad with each click. It removes the delay
-                  of your kit and headphones, and also your own habit of playing early or late during the test.
-                </p>
-                <div class="trainer-fields">
-                  <label class="field-label" for="trainer-offset">
-                    Correction (ms)
-                  </label>
-                  <NumberInput
-                    id="trainer-offset"
-                    class="krate-input"
-                    label="Milliseconds taken off every hit"
-                    value={offsetNow()}
-                    min={-300}
-                    max={300}
-                    decimals={0}
-                    onCommit={(v: number) =>
-                      TrainerSetOffset(v)
-                        .then(setOffsetNow)
-                        .catch((e) => fail("the correction was not saved", e))
-                    }
-                  />
-                </div>
+                <LiveText class="field-hint" text={"Every hit is corrected by " + offsetNow() + " ms."} />
                 <button
                   class="krate-button krate-button-secondary krate-button-sm"
                   type="button"
-                  data-command="trainer.calibrate"
-                  onClick={calibrate}
+                  onClick={() => openSettings("trainer")}
                 >
                   <Icon name="lucide:crosshair" />
-                  Calibrate
+                  Calibrate in Settings
                 </button>
-                <LiveText class="field-hint" text={calibrationText()} />
               </section>
               <section class="rules-section">
                 <h2 class="setup-title">Test without your kit</h2>

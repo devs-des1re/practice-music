@@ -1,6 +1,7 @@
 import { createSignal, onMount, onCleanup } from "@krate/runtime";
 import { Dialog } from "../ui/dialog";
 import { chordOf, commandFor, helpGroups, pressedCommand, type HelpGroup } from "../../lib/keymap";
+import { openSettings } from "../../lib/go";
 
 export interface ShortcutsHostProps {
   scope: string;
@@ -8,15 +9,18 @@ export interface ShortcutsHostProps {
 
 const PAGE_LINKS: Record<string, string> = {
   "app.workspace": '.topbar a[href="/"]',
-  "app.drums": '.topbar a[href="/drums"]',
-  "app.latency": '.topbar a[href="/latency"]',
   "app.settings": '.topbar a[href="/settings"]',
-  "app.packages": '.topbar a[href="/packages"]',
   "app.handsfree": '.topbar a[href="/handsfree"]',
   "app.trainer": '.topbar a[href="/trainer"]',
   "app.arm": '.topbar [data-command="app.arm"]',
   "app.panic": '.topbar [data-command="app.panic"]',
   "app.record": '.topbar [data-command="app.record"]',
+};
+
+const SETTINGS_LINKS: Record<string, string> = {
+  "app.drums": "drums",
+  "app.latency": "audio",
+  "app.packages": "packages",
 };
 
 export function ShortcutsHost(props: ShortcutsHostProps) {
@@ -46,7 +50,8 @@ export function ShortcutsHost(props: ShortcutsHostProps) {
         toggle();
         return;
       }
-      (document.querySelector(PAGE_LINKS[hit.id]) as HTMLElement | null)?.click();
+      if (SETTINGS_LINKS[hit.id]) openSettings(SETTINGS_LINKS[hit.id]);
+      else (document.querySelector(PAGE_LINKS[hit.id]) as HTMLElement | null)?.click();
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pm:help", toggle);

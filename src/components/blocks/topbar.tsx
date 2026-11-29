@@ -146,34 +146,6 @@ export function Topbar(props: TopbarProps) {
           <Icon name="lucide:keyboard" />
         </button>
         <Link
-          class="krate-button krate-button-ghost krate-button-sm drum-link"
-          href="/drums"
-          aria-label="MIDI drums"
-          data-tip="MIDI drums and kit settings"
-          data-command="app.drums"
-        >
-          <Icon name="lucide:drum" />
-          <span>Drums</span>
-        </Link>
-        <Link
-          class="krate-button krate-button-ghost krate-button-icon"
-          href="/latency"
-          aria-label="Latency"
-          data-tip="Latency tools"
-          data-command="app.latency"
-        >
-          <Icon name="lucide:gauge" />
-        </Link>
-        <Link
-          class="krate-button krate-button-ghost krate-button-icon"
-          href="/packages"
-          aria-label="Packages"
-          data-tip="Packages installed separately"
-          data-command="app.packages"
-        >
-          <Icon name="lucide:package" />
-        </Link>
-        <Link
           class="krate-button krate-button-ghost krate-button-icon"
           href="/settings"
           aria-label="Settings"

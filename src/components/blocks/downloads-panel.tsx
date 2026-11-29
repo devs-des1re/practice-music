@@ -1,4 +1,4 @@
-import { createSignal, createEffect, createMemo, onMount, onCleanup } from "@krate/runtime";
+import { createSignal, createEffect, onMount, onCleanup } from "@krate/runtime";
 import { pressedCommand } from "../../lib/keymap";
 import { panelShown } from "../../lib/workspace";
 import {
@@ -7,8 +7,6 @@ import {
   RetryDownload,
   RemoveDownload,
   ClearDownloads,
-  CheckTools,
-  InstallYtDlp,
   ToolStatus,
   DownloadList,
   ToolsInfo,
@@ -21,8 +19,9 @@ import { currentPrefs } from "../../lib/prefs";
 import { DOWNLOAD_CHOICES, downloadDefault } from "../../lib/prefs-model";
 import { handleError, logFailure } from "../../lib/service";
 import type { Job, ToolsState } from "../../lib/types";
-import { toastLine, toastState } from "../../lib/toast";
+import { toastLine } from "../../lib/toast";
 import { LiveText } from "../ui/live-text";
+import { openSettings } from "../../lib/go";
 
 const CHOICE_KEY = "pm.download.choice";
 
@@ -69,10 +68,6 @@ export function DownloadsPanel() {
     if (next) setTools(next);
   });
 
-  createEffect(() => {
-    toastState("ytdlp", "error", "yt-dlp", ytError());
-  });
-
   onMount(() => {
     ToolStatus()
       .then((st) => setTools(st))
@@ -83,7 +78,6 @@ export function DownloadsPanel() {
       if (!hit) return;
       if (hit.id === "downloads.new") void add();
       else if (hit.id === "downloads.clear" && jobs().length > 0) void clearFinished();
-      else if (hit.id === "downloads.check" && !tools().ytDlp.busy) void guard(() => CheckTools());
     };
     window.addEventListener("keydown", onKey);
     onCleanup(() => window.removeEventListener("keydown", onKey));
@@ -148,23 +142,6 @@ export function DownloadsPanel() {
     if (yes) await guard(() => RemoveDownload(job.id));
   }
 
-  const ytVersion = createMemo(() => tools().ytDlp.version || "-");
-  const ytLatest = createMemo(() => tools().ytDlp.latest || "-");
-  const ytSource = createMemo(() =>
-    tools().ytDlp.source === "managed"
-      ? "Managed by PracticeMusic"
-      : tools().ytDlp.source === "path"
-        ? "Found on PATH"
-        : tools().ytDlp.source === "own"
-          ? "Your own copy"
-          : "Not installed",
-  );
-  const ffmpegText = createMemo(() => tools().ffmpeg || "Not found");
-  const libDir = createMemo(() => tools().libraryDir || "No library folder set");
-  const ytBusy = createMemo(() => tools().ytDlp.busy || "");
-  const ytError = createMemo(() => tools().ytDlp.error || "");
-  const installLabel = createMemo(() => (tools().ytDlp.source === "managed" ? "Update yt-dlp" : "Install yt-dlp"));
-
   return (
     <section class="panel ws-panel" data-panel="downloads" aria-label="Downloads">
       <header class="panel-head" data-drag="true">
@@ -200,10 +177,14 @@ export function DownloadsPanel() {
 
       <div class="dl-needs" data-hidden={toolNeed() ? "false" : "true"}>
         <LiveText class="field-hint" text={toolNeed()} />
-        <Link class="krate-button krate-button-secondary krate-button-sm" href="/packages">
+        <button
+          class="krate-button krate-button-secondary krate-button-sm"
+          type="button"
+          onClick={() => openSettings("packages")}
+        >
           <Icon name="lucide:package" />
-          Open Packages
-        </Link>
+          Set up in Settings
+        </button>
       </div>
 
       <div class="dl-body">
@@ -270,49 +251,6 @@ export function DownloadsPanel() {
             </div>
           ))}
         </div>
-
-        <aside class="dl-tools" aria-label="Download tools">
-          <span class="setup-title">Tools</span>
-          <div class="kv">
-            <span class="kv-key">yt-dlp</span>
-            <span class="kv-value mono">{ytVersion()}</span>
-            <span class="kv-key">Latest</span>
-            <span class="kv-value mono">{ytLatest()}</span>
-            <span class="kv-key">Source</span>
-            <span class="kv-value">{ytSource()}</span>
-            <span class="kv-key">ffmpeg</span>
-            <span class="kv-value mono" title={ffmpegText()}>
-              {ffmpegText()}
-            </span>
-            <span class="kv-key">Saves to</span>
-            <span class="kv-value mono" title={libDir()}>
-              {libDir()}
-            </span>
-          </div>
-          <div class="detail-actions">
-            <button
-              class="krate-button krate-button-secondary krate-button-sm"
-              type="button"
-              disabled={!!ytBusy() || (tools().ytDlp.source === "managed" && !tools().ytDlp.updateAvailable)}
-              onClick={() => guard(() => InstallYtDlp())}
-            >
-              <Icon name="lucide:package" />
-              {ytBusy() === "installing" ? "Installing" : installLabel()}
-            </button>
-            <button
-              class="krate-button krate-button-secondary krate-button-sm"
-              type="button"
-              disabled={!!ytBusy()}
-              onClick={() => guard(() => CheckTools())}
-            >
-              <Icon name="lucide:refresh-cw" />
-              {ytBusy() === "checking" ? "Checking" : "Check version"}
-            </button>
-          </div>
-          <p class="field-hint" showIf={tools().ytDlp.source === "path"}>
-            This copy comes from your PATH, so it is not updated here.
-          </p>
-        </aside>
       </div>
     </section>
   );
