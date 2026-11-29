@@ -1,3 +1,7 @@
+export function binName(agent: string): string {
+  return /windows/i.test(agent) ? "Recycle Bin" : "Trash";
+}
+
 export interface Picked {
   ids: number[];
   anchor: number;

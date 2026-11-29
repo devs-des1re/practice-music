@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  binName,
   nameSongs,
   nothingPicked,
   pickAll,
@@ -85,4 +86,10 @@ test("a confirmation names a few songs and counts the rest", () => {
   assert.equal(nameSongs(["A", "B"]), "A and B");
   assert.equal(nameSongs(["A", "B", "C"]), "A, B and C");
   assert.equal(nameSongs(["A", "B", "C", "D", "E", "F"]), "A, B, C, D and 2 more");
+});
+
+test("the bin is called what the system calls it", () => {
+  assert.equal(binName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "Recycle Bin");
+  assert.equal(binName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), "Trash");
+  assert.equal(binName("Mozilla/5.0 (X11; Linux x86_64)"), "Trash");
 });

@@ -40,6 +40,7 @@ import {
   pickStep,
   pickedInOrder,
   type Picked,
+  binName,
 } from "../../lib/selection";
 import { pressedCommand } from "../../lib/keymap";
 import { panelShown } from "../../lib/workspace";
@@ -212,7 +213,7 @@ export function LibraryPanel() {
       onSelect: () => void forget(ids),
     });
     items.push({
-      label: ids.length === 1 ? "Delete file from disk" : "Delete files from disk",
+      label: (ids.length === 1 ? "Move file to " : "Move files to ") + binName(navigator.userAgent),
       keys: "Ctrl+Delete",
       tone: "danger",
       onSelect: () => void removeFiles(ids),
@@ -472,21 +473,29 @@ export function LibraryPanel() {
 
   async function removeFiles(ids: number[]) {
     if (ids.length === 0) return;
+    const bin = binName(navigator.userAgent);
     const sure = await askConfirm({
-      title: ids.length === 1 ? "Delete file" : "Delete " + ids.length + " files",
+      title: ids.length === 1 ? "Move file to " + bin : "Move " + ids.length + " files to " + bin,
       message:
-        "Delete " +
+        "Move " +
+        (ids.length === 1 ? "the file for " : "the files for ") +
         chosenTitles(ids) +
-        (ids.length === 1 ? " and its file" : " and their files") +
-        " from disk? This cannot be undone.",
-      confirmLabel: ids.length === 1 ? "Delete file" : "Delete " + ids.length + " files",
+        " to the " +
+        bin +
+        " and remove " +
+        (ids.length === 1 ? "it" : "them") +
+        " from the library? You can restore " +
+        (ids.length === 1 ? "the file" : "the files") +
+        " from there.",
+      confirmLabel: "Move to " + bin,
       danger: true,
     });
     if (!sure) return;
     await guard(async () => {
       const result = await DeleteSongs(ids, true);
-      if (result.failed.length > 0) setError("Some files could not be deleted: " + result.failed.join("; "));
-      else if (ids.length > 1) setInfo("Deleted " + countText(result.removed) + ".");
+      if (result.failed.length > 0)
+        setError("Some files could not be moved to the " + bin + ": " + result.failed.join("; "));
+      else if (ids.length > 1) setInfo("Moved " + countText(result.removed) + " to the " + bin + ".");
     });
   }
 

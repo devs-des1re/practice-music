@@ -262,7 +262,7 @@ export const KEYMAP: Command[] = [
     id: "library.erase",
     scope: "workspace",
     group: "Selected song",
-    label: "Delete the file from disk",
+    label: "Move the file to the Recycle Bin or Trash",
     keys: ["Ctrl+Delete"],
   },
 

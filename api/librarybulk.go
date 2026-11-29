@@ -7,6 +7,7 @@ import (
 
 	"practice-music/api/library"
 	"practice-music/api/refusal"
+	"practice-music/api/trash"
 )
 
 type BulkResult struct {
@@ -70,7 +71,7 @@ func DeleteSongs(songIDs []int64, deleteFiles bool) (BulkResult, error) {
 			return result, err
 		}
 		if deleteFiles {
-			if err := os.Remove(song.Path); err != nil && !os.IsNotExist(err) {
+			if err := trash.Move(song.Path); err != nil {
 				result.Failed = append(result.Failed, filepath.Base(song.Path)+": "+err.Error())
 				continue
 			}

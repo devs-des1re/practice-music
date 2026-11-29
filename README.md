@@ -47,6 +47,7 @@ In place so far:
 - Recording of the app's main output straight into the library
 - Songs split into six instruments on your computer, each with its own fader, mute, solo and meter
 - Several songs selected at once for adding, moving between playlists, editing and deleting
+- Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
 ## Requirements
