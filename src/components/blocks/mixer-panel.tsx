@@ -1136,14 +1136,13 @@ export function MixerPanel() {
               />
             </Section>
 
-            <Section
-              title="Compressor"
-              open={isOpen("comp")}
-              onToggle={() => toggleSection("comp")}
-              switchLabel="On"
-              switchOn={inspected().comp.on}
-              onSwitch={(on) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, on } }))}
-            >
+            <Section title="Compressor" open={isOpen("comp")} onToggle={() => toggleSection("comp")}>
+              <Toggle
+                id="strip-comp"
+                label="Compressor on"
+                checked={inspected().comp.on}
+                onChange={(on) => patchStrip(selected(), (x) => ({ ...x, comp: { ...x.comp, on } }))}
+              />
               <ParamRow
                 label="Threshold"
                 ariaLabel="Compressor threshold"

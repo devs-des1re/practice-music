@@ -5,6 +5,7 @@ import { Panel, PanelHead, PanelBody } from "../ui/panel";
 import { Field } from "../ui/field";
 import { Select } from "../ui/select";
 import { Toggle } from "../ui/toggle";
+import { LiveText } from "../ui/live-text";
 import { channelPairs, sourceOptions, type Option } from "../../lib/mixer";
 import { handleError, logFailure } from "../../lib/service";
 import { toastLine } from "../../lib/toast";
@@ -167,9 +168,7 @@ export function InputRouting(props: { shown: boolean }) {
             />
           </Field>
         </div>
-        <p class="field-warn" showIf={!!routeOutputs().warning}>
-          {routeOutputs().warning}
-        </p>
+        <LiveText class="field-warn" text={routeOutputs().warning} />
       </PanelBody>
     </Panel>
   );

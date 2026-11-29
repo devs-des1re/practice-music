@@ -435,9 +435,7 @@ export function LatencyTools(props: { shown: boolean }) {
                 <LiveText class="button-text" text={loopBusy() ? "Measuring" : "Measure round trip"} />
               </button>
             </div>
-            <p class="field-hint" showIf={!!loopSummary()}>
-              {loopSummary()}
-            </p>
+            <LiveText class="field-hint" text={loopSummary()} />
           </PanelBody>
         </Panel>
       </div>

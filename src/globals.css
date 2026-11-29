@@ -4270,19 +4270,6 @@ input.param-row-value {
   text-transform: uppercase;
 }
 
-.section-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.section-switch input {
-  accent-color: var(--color-accent);
-}
-
 .section-body {
   display: flex;
   flex-direction: column;
@@ -6712,8 +6699,4 @@ input.param-row-value {
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
-}
-
-.section-switch .toggle input {
-  margin: 0;
 }
