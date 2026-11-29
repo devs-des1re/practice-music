@@ -97,7 +97,7 @@ func bootMedia(dir string) {
 		Binary: func() (string, error) {
 			path, _ := tm.Locate()
 			if path == "" {
-				return "", refusal.New("yt-dlp is not installed. Install it on the Packages page")
+				return "", refusal.New("yt-dlp is not installed. Install it in Settings, under Packages")
 			}
 			return path, nil
 		},

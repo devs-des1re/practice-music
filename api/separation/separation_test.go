@@ -45,7 +45,7 @@ func TestExtrasNeedTheirPackages(t *testing.T) {
 		{Tools{Runtime: "/rt", SixModel: "/six"}, Options{Vocals: true}, "better vocals model"},
 		{everything, Options{Drums: true, Engine: EngineBuiltin}, "fast separation engine"},
 		{Tools{BuiltinModel: "/b"}, Options{Engine: EngineFast}, "six instrument model"},
-		{Tools{Runtime: "/rt"}, Options{}, "Packages page"},
+		{Tools{Runtime: "/rt"}, Options{}, "under Packages"},
 	}
 	for _, c := range cases {
 		if _, err := Choose(c.tools, c.options, stems.Entry{}, false); err == nil || !strings.Contains(err.Error(), c.want) {

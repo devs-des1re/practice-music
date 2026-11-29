@@ -76,11 +76,28 @@ PracticeMusic is developed and tested on Windows. The macOS and Linux installers
 
 The installers are not signed. Windows may show a SmartScreen warning. macOS will refuse to open the app until you allow it under System Settings, Privacy and Security.
 
-Downloading songs also needs ffmpeg, yt-dlp and, for YouTube, Deno. The Packages page installs them for you on Windows.
+Downloading songs also needs ffmpeg, yt-dlp and, for YouTube, Deno. Settings, Packages installs them for you on Windows.
+
+## Finding your way around
+
+The top bar holds Record, Hands-free, Trainer and, on the workspace, Layout, followed by the keyboard shortcut list and Settings. On a small window it folds into a menu.
+
+All setup lives in Settings, so the other pages only hold what you use while practising.
+
+| Group    | Sections                          |
+| -------- | --------------------------------- |
+| General  | Appearance, Updates               |
+| Sound    | Audio, Drums, Metronome, Mixer    |
+| Practice | Player, Trainer, Instruments      |
+| Library  | Library, Downloads                |
+| Add-ons  | Packages, AI models               |
+| System   | Backup, Logs, Audio engine, Reset |
+
+Messages appear at the bottom right. Passing ones leave by themselves, warnings stay a little longer, and errors and anything with a button stay until you act or close them. Resting the pointer on a message keeps it there.
 
 ## Packages
 
-Open Packages in the top bar to see everything PracticeMusic can use that is installed separately, what each one is for, which features need it, where it is, its size and its licence. A feature that is missing something can install it all at once.
+Open Settings, Packages to see everything PracticeMusic can use that is installed separately, what each one is for, which features need it, where it is, its size and its licence. A feature that is missing something can install it all at once.
 
 Nothing is downloaded until you press Install and confirm. Each file is checked against a SHA-256 that is fixed in the app before it is used, except yt-dlp, which is checked against the checksum list its publisher releases with it. For a computer without internet, download the files elsewhere and use Install from file. For ffmpeg, yt-dlp, Deno and the sheet music reader you can also point PracticeMusic at your own copy.
 
@@ -104,7 +121,7 @@ The check protects against a damaged or swapped download, but the installers are
 
 ## Bug reports
 
-If something goes wrong, PracticeMusic shows what happened and offers to send a report. Nothing is sent unless you press Send report. A report holds your note, the error and its stack trace, the page you were on, the app version and your operating system, plus recent log lines if you tick that box. Your user folder and any access tokens are removed first, and you can read the details before sending. File and song names can appear in an error message.
+If something goes wrong, PracticeMusic shows what happened and offers to send a report. Nothing is sent unless you press Send report. A report holds your note, the error and its stack trace, the page you were on, the app version and your operating system, plus recent log lines if you switch that on. Your user folder and any access tokens are removed first, and you can read the details before sending. File and song names can appear in an error message.
 
 Reports go to a [Rustrak](https://rustrak.dev) server. Release builds take its address from the `RUSTRAK_DSN` repository variable when a version tag is built. A build without an address offers to copy the details instead. To try reports from a local run, put your DSN in `.env`:
 
@@ -116,7 +133,7 @@ RUSTRAK_DSN=
 
 PracticeMusic keeps its own log in a `logs` folder inside its config folder, so you can see what happened after the app has closed. It holds startup and engine messages, errors from the screen, and the details of a crash from the last run. The files are limited to about 4 MB in total and old lines are dropped. Settings, Logs shows the latest lines and opens the folder.
 
-Logs stay on your computer. A bug report includes the last lines only if you tick that box, with your user folder and access tokens removed. File and song names can appear in them.
+Logs stay on your computer. A bug report includes the last lines only if you switch that on, with your user folder and access tokens removed. File and song names can appear in them.
 
 ## Getting started
 
@@ -150,7 +167,7 @@ npm run package
 
 Open the Instruments view in the mixer to split the loaded song into drums, bass, guitar, piano, vocals and everything else. Each part then has its own fader, mute, solo and meter. No drums mutes the drums so you can play them, and Drums only lets you learn the part. Speed, pitch, loops and recording work as usual, and each song remembers its instrument mix.
 
-There are two engines. Install what you want on the Packages page. Your songs are never uploaded.
+There are two engines. Install what you want under Settings, Packages, and choose which one to use and where it runs under Settings, Instruments. Your songs are never uploaded.
 
 - **Fast engine** (stems.cpp). Uses your graphics card through Vulkan or Metal when it can, and the processor otherwise. It splits the song in pieces, starting where you are in the song, and the player uses each finished piece while the rest is still being made. Until a piece is ready you hear the original.
 - **Built-in engine.** Runs on the processor only and needs about 4 GB of free memory for a short while at the start. It is the fallback when the fast engine is not installed.
@@ -194,8 +211,11 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 | `Alt` and arrows   | Choose a mixer channel and change its level                                   |
 | `J`, `/`, `Ctrl+O` | Go to the song list, search, import                                           |
 | `Ctrl` or `Shift`  | Click songs to pick several, then add, move, edit or delete them together     |
-| `Ctrl+1` to `7`    | Workspace, Drums, Latency tools, Settings, Packages, Hands-free, Trainer      |
-| `Space`, `C`       | On the trainer: start or stop, calibrate                                      |
+| `Ctrl+1`, `4`      | Workspace, Settings                                                           |
+| `Ctrl+2`, `3`, `5` | Drum, audio and latency, and package settings                                 |
+| `Ctrl+6`, `7`      | Hands-free, Trainer                                                           |
+| `Space`            | On the trainer: start or stop                                                 |
+| `Ctrl` and up/down | In Settings: previous or next section                                         |
 | `Ctrl+Shift+H`     | Arm or disarm hands-free rules                                                |
 | `Ctrl+Shift+.`     | Stop every hands-free rule that is running                                    |
 | `Ctrl+Shift+R`     | Start or stop recording, also `F9`                                            |
@@ -203,7 +223,7 @@ Press `?` or `F1` on any page to see its shortcuts. Shortcuts pause while you ty
 
 ## Drums over MIDI
 
-Connect your drum module by USB or MIDI, then open Drums in the top bar.
+Connect your drum module by USB or MIDI, then open Settings, Drums. The Drums level, mute and meter are on the MIDI kit channel in the mixer.
 
 1. Choose your module under MIDI input. Hit a drum and it appears in the hit monitor. The app remembers it and connects when it opens, and again if you switch the module on or plug it in later.
 2. Pick a kit. MuldjordKit is not part of the app or the installer. Nothing is downloaded until you press Download and confirm. The download is about 346 MB and about 147 MB is kept.
@@ -216,7 +236,7 @@ The engine reads the kit's recordings directly. It does not import other SFZ kit
 
 ## Hands-free
 
-Open Hands-free in the top bar to build your own rules from blocks, so you can control the app without putting your sticks down. A rule says when to act, what must be true, and what to do. Press the hand button or `Ctrl+Shift+H` to arm your rules. `Ctrl+Shift+.` stops every rule that is running.
+Open Hands-free in the top bar to build your own rules from blocks, so you can control the app without putting your sticks down. A rule says when to act, what must be true, and what to do. Switch Armed on that page, or press `Ctrl+Shift+H` anywhere, to arm your rules. A green dot beside Hands-free in the top bar shows that they are armed. Stop all, or `Ctrl+Shift+.`, stops every rule that is running.
 
 Press Add example for a rule that starts the song on the next bar after three kicks and then any other drum, but only while the song is stopped. Change the numbers, drums and actions to suit you.
 
@@ -234,7 +254,7 @@ Rules cannot delete anything, and shortcuts that delete, reset, import, export, 
 
 ### Let your own AI model write the blocks
 
-On the Hands-free page, press Write with AI, say what you want in plain words, and your model writes the rules. Add your own model first. Choose the type, enter the model ID exactly as the server names it, and add an API key if the server needs one.
+Add your own model under Settings, AI models. Choose the type, enter the model ID exactly as the server names it, and add an API key if the server needs one. Then, on the Hands-free page, press Write with AI, choose the model, say what you want in plain words, and it writes the rules.
 
 | Type                 | Works with                               | Server address                                                              |
 | -------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
@@ -243,16 +263,16 @@ On the Hands-free page, press Write with AI, say what you want in plain words, a
 
 - **Nothing is added until you press Add.** The app turns the answer into blocks and shows what they will really do, worked out from the blocks and not from the model's description. If an answer uses a drum or action the app does not have, the app asks the model to fix it, up to twice.
 - **Change it by asking.** Say what to change and press Write the blocks again. With your current rules shared, it can also change rules you already have. Ctrl+Z on the blocks undoes an addition.
-- **What is sent:** your request, the names of your drums, actions and playlists, the open song's title, and your rules if you leave that box ticked. File paths are not sent. It goes only to the server you chose, and that service may charge you.
+- **What is sent:** your request, the names of your drums, actions and playlists, the open song's title, and your rules if you leave that switch on. File paths are not sent. It goes only to the server you chose, and that service may charge you.
 - **Your API key** is encrypted by Windows for your user account. On macOS and Linux it is kept unencrypted in a file only your user account can read. It is not put in backups or logs, redirects to another server are refused, and changing the server address means entering the key again. Servers on the internet must use `https`.
 
 This has been tested with a stand-in server that behaves like both types, not yet with a real model. How good the rules are depends on the model you choose.
 
 ## Drum trainer
 
-Open the drum trainer in the top bar to see whether you are playing in time. Press `Space` to start and stop. When a hit arrives from your kit, the audio engine times it against where the click or song is as you hear it.
+Open Trainer in the top bar to see whether you are playing in time. Press `Space` to start and stop. When a hit arrives from your kit, the audio engine times it against where the click or song is as you hear it.
 
-Calibrate once for your kit and headphones: press Calibrate, listen to four clicks, then hit one pad on each of the next sixteen. This takes the delay of your equipment off every hit. It also takes off your own habit of playing early or late during the test, so stay relaxed. Wired headphones work far better than wireless ones.
+Calibrate once for your kit and headphones under Settings, Trainer: press Calibrate, listen to four clicks, then hit one pad on each of the next sixteen. This takes the delay of your equipment off every hit. It also takes off your own habit of playing early or late during the test, so stay relaxed. Wired headphones work far better than wireless ones.
 
 - **My timing:** play anything to the click, or along to a song that has a beat grid. Each hit shows early or late on its drum's row, measured against beats, 8th notes, triplets or 16th notes.
 - **A chart:** notes scroll towards a line, one row for each drum, and each is marked on time, early, late or missed, with extra hits shown too. Play it with the metronome after a one bar count-in, or along with the loaded song by choosing the song bar where the chart starts. Repeat any bars, leave drums out, and let the speed rise after a good pass.
@@ -264,7 +284,7 @@ Get a chart in three ways:
 
 - **Import** a MIDI file or a MusicXML file (`.musicxml`, `.xml` or `.mxl`), which MuseScore can export. Repeats, first and second endings and bar repeat signs are followed. Practice uses the first tempo, flams and other grace notes are not judged, and jumps such as D.S. or coda are not followed.
 - **Write one** in the grid editor, with 8th, 16th, triplet and 32nd note grids and a time signature for each bar. It works with the mouse or the keyboard.
-- **Read a picture** (experimental): with the sheet music reader installed from the Packages page, turn a picture or PDF of printed drum music into a chart. It opens in the editor so you can check it. A two bar sheet drawn by computer was read without mistakes, including a tilted and faded copy. Without a drum clef at the start of the line, nothing was read. Photographs of real pages, handwriting and other notation styles have not been tested, and the reader's support for drum notation is limited.
+- **Read a picture** (experimental): with the sheet music reader installed from Settings, Packages, turn a picture or PDF of printed drum music into a chart. It opens in the editor so you can check it. A two bar sheet drawn by computer was read without mistakes, including a tilted and faded copy. Without a drum clef at the start of the line, nothing was read. Photographs of real pages, handwriting and other notation styles have not been tested, and the reader's support for drum notation is limited.
 
 In a test with hits sent from the screen at fixed intervals, measured times varied by about 2 ms and did not drift. This was not measured with a real e-kit.
 
@@ -280,9 +300,9 @@ The engine binary is located automatically. To use a specific build, set `PM_ENG
 PM_ENGINE_PATH=/path/to/pm-engine npm run dev
 ```
 
-To hear a drum kit or instrument along with the music, choose its input under Settings, Audio, then press Listen on that input channel. Inputs start with Listen off so that a microphone cannot feed back through the speakers.
+To hear a drum kit or instrument along with the music, choose its input device under Settings, Audio, choose which of its channels feed each mixer input in the same section, then press Listen on that input channel. Inputs start with Listen off so that a microphone cannot feed back through the speakers.
 
-Settings are stored as JSON in the per-user config folder. Changes made on the Settings screen save automatically, and cover audio devices, the library, appearance, the mixer, the player, the metronome and downloads.
+Settings are stored as JSON in the per-user config folder. Changes made in Settings save automatically. Latency measurement is under Settings, Audio, and your own metronome click sounds are under Settings, Metronome.
 
 ## Contributing
 

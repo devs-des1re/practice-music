@@ -79,7 +79,7 @@ func Choose(tools Tools, o Options, entry stems.Entry, separated bool) (Plan, er
 		return Plan{}, refusal.New("this song is already split that way. Remove its instruments to split it again")
 	}
 	if o.Drums && !tools.CanSplitDrums() {
-		return Plan{}, refusal.New("splitting the drums needs the fast separation engine and the drum split model from the Packages page")
+		return Plan{}, refusal.New("splitting the drums needs the fast separation engine and the drum split model from Settings, under Packages")
 	}
 	if separated && o.Drums && !stems.HasKit(entry.Parts) && (!o.Vocals || hasCleanVocals(entry.Model)) {
 		if slices.Contains(entry.Parts, stems.DrumsPart) {
@@ -101,13 +101,13 @@ func Choose(tools Tools, o Options, entry stems.Entry, separated bool) (Plan, er
 	}
 	switch {
 	case engine == EngineFast && !tools.Fast():
-		return Plan{}, refusal.New("install the fast separation engine and its six instrument model on the Packages page")
+		return Plan{}, refusal.New("install the fast separation engine and its six instrument model in Settings, under Packages")
 	case engine == EngineBuiltin && (o.Drums || o.Vocals):
 		return Plan{}, refusal.New("splitting drums or cleaner vocals needs the fast separation engine")
 	case engine == EngineBuiltin && !tools.Builtin():
-		return Plan{}, refusal.New("install a separation engine and model on the Packages page")
+		return Plan{}, refusal.New("install a separation engine and model in Settings, under Packages")
 	case o.Vocals && !tools.CanCleanVocals():
-		return Plan{}, refusal.New("cleaner vocals needs the better vocals model from the Packages page")
+		return Plan{}, refusal.New("cleaner vocals needs the better vocals model from Settings, under Packages")
 	}
 	model := tools.BuiltinID
 	if engine == EngineFast {

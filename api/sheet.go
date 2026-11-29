@@ -167,7 +167,7 @@ func TrainerReadSheet(picture string) (trainer.Chart, error) {
 	boot()
 	program := sheetReaderPath()
 	if program == "" {
-		return trainer.Chart{}, refusal.New("install the sheet music reader on the Packages page first")
+		return trainer.Chart{}, refusal.New("install the sheet music reader in Settings, under Packages, first")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sheetTimeout)
 	defer cancel()
