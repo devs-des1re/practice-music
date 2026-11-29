@@ -262,7 +262,7 @@ func ruleMidi(frame engine.MidiFrame) {
 	case "hit":
 		event.Kind, event.Pad = handsfree.EventHit, padForNote(frame.Note)
 		recordHit(event)
-		trainerHit(event)
+		trainerHit(event.Pad, frame.Time)
 	case "grab":
 		event.Kind, event.Pad = handsfree.EventChoke, padForNote(frame.Note)
 	case "pedal":
@@ -416,7 +416,7 @@ func HandsFreeTestHit(pad string, velocity int) {
 	boot()
 	event := handsfree.Event{Kind: handsfree.EventHit, Pad: pad, Velocity: min(127, max(1, velocity))}
 	recordHit(event)
-	trainerHit(event)
+	trainerTestPad(pad)
 	ruleEvent(event)
 }
 

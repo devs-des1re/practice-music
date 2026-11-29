@@ -40,6 +40,7 @@ export const KEYMAP: Command[] = [
   { id: "app.settings", scope: "global", group: "Anywhere", label: "Settings", keys: ["Ctrl+4", "Ctrl+,"] },
   { id: "app.packages", scope: "global", group: "Anywhere", label: "Packages", keys: ["Ctrl+5"] },
   { id: "app.handsfree", scope: "global", group: "Anywhere", label: "Hands-free rules", keys: ["Ctrl+6"] },
+  { id: "app.trainer", scope: "global", group: "Anywhere", label: "Drum trainer", keys: ["Ctrl+7"] },
   { id: "app.arm", scope: "global", group: "Anywhere", label: "Arm or disarm hands-free", keys: ["Ctrl+Shift+H"] },
   { id: "app.panic", scope: "global", group: "Anywhere", label: "Stop every hands-free rule", keys: ["Ctrl+Shift+."] },
   {
@@ -317,6 +318,9 @@ export const KEYMAP: Command[] = [
     keys: ["Shift+F1", "Shift+F2", "Shift+F3", "Shift+F4", "Shift+F5", "Shift+F6"],
     show: "Shift+F1 to F6",
   },
+
+  { id: "trainer.toggle", scope: "trainer", group: "Trainer", label: "Start or stop practice", keys: ["Space"] },
+  { id: "trainer.calibrate", scope: "trainer", group: "Trainer", label: "Calibrate timing", keys: ["C"] },
 
   { id: "drums.previous", scope: "drums", group: "Pads", label: "Previous pad", keys: ["Left", "Up"] },
   { id: "drums.next", scope: "drums", group: "Pads", label: "Next pad", keys: ["Right", "Down"] },

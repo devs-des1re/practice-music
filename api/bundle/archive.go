@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 
 	"practice-music/api/drums"
 	"practice-music/api/refusal"
+	"practice-music/api/trainer"
 )
 
 const (
@@ -26,7 +28,11 @@ const (
 	maxSoundsBytes = 512 << 20
 	maxSoundFiles  = 480
 	maxNameRunes   = 80
+	maxCharts      = 500
+	maxChartBytes  = 4 << 20
 )
+
+var chartEntry = regexp.MustCompile(`^charts/[0-9]{1,4}\.json$`)
 
 var soundEntry = regexp.MustCompile(`^sounds/[0-9a-f]{64}\.(wav|flac|ogg|mp3|aif|aiff)$`)
 
@@ -107,6 +113,23 @@ func Pack(out io.Writer, b Bundle) (int, []string, error) {
 	}
 	if _, err := writer.Write(data); err != nil {
 		return 0, nil, err
+	}
+	for i, chart := range b.Charts {
+		if i >= maxCharts {
+			notes = append(notes, "The backup is full, so some trainer charts are not in it.")
+			break
+		}
+		encoded, err := json.Marshal(chart)
+		if err != nil {
+			return 0, nil, err
+		}
+		writer, err := archive.Create(fmt.Sprintf("charts/%d.json", i))
+		if err != nil {
+			return 0, nil, err
+		}
+		if _, err := writer.Write(encoded); err != nil {
+			return 0, nil, err
+		}
 	}
 	entries := make([]string, 0, len(sources))
 	for entry := range sources {
@@ -290,8 +313,49 @@ func Open(path, soundFolder, home string) (Bundle, []string, error) {
 		return Bundle{}, nil, err
 	}
 	notes := restoreSounds(&b, entries, soundFolder)
+	notes = append(notes, readCharts(&b, archive.File)...)
 	b.finishDrums()
 	return b, notes, nil
+}
+
+func readCharts(b *Bundle, files []*zip.File) []string {
+	notes := []string{}
+	damaged := 0
+	for _, file := range files {
+		if !chartEntry.MatchString(file.Name) || len(b.Charts) >= maxCharts {
+			continue
+		}
+		chart, err := readChart(file)
+		if err != nil {
+			damaged++
+			continue
+		}
+		b.Charts = append(b.Charts, chart)
+	}
+	if damaged > 0 {
+		notes = append(notes, fmt.Sprintf("%d trainer charts in that backup are damaged and were skipped.", damaged))
+	}
+	return notes
+}
+
+func readChart(file *zip.File) (trainer.Chart, error) {
+	var chart trainer.Chart
+	reader, err := file.Open()
+	if err != nil {
+		return chart, err
+	}
+	defer reader.Close()
+	data, err := io.ReadAll(io.LimitReader(reader, maxChartBytes+1))
+	if err != nil {
+		return chart, err
+	}
+	if len(data) > maxChartBytes {
+		return chart, errors.New("too large")
+	}
+	if err := json.Unmarshal(data, &chart); err != nil {
+		return chart, err
+	}
+	return chart, chart.Normalize()
 }
 
 func (b *Bundle) finishDrums() {

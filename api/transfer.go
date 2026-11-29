@@ -81,6 +81,7 @@ func ExportSettings(path string) (TransferResult, error) {
 	kitSettings := drumSnapshot()
 	b.Drums = &kitSettings
 	b.Rules = rulesForBackup()
+	b.Charts = chartsForBackup()
 	sounds, notes, err := writeBackup(path, b)
 	if err != nil {
 		return TransferResult{}, err
@@ -149,6 +150,9 @@ func ImportSettings(path string) (TransferResult, error) {
 		if err := restoreRules(b.Rules); err != nil {
 			notes = append(notes, fmt.Sprintf("The hands-free rules were not restored: %v", err))
 		}
+	}
+	if restored := restoreCharts(b.Charts); restored < len(b.Charts) {
+		notes = append(notes, fmt.Sprintf("%d trainer charts could not be restored.", len(b.Charts)-restored))
 	}
 	sessMu.Lock()
 	mixState = mixer.Normalize(b.Mixer)

@@ -111,6 +111,15 @@ export function Topbar(props: TopbarProps) {
         >
           <Icon name="lucide:workflow" />
         </Link>
+        <Link
+          class="krate-button krate-button-ghost krate-button-icon rules-link"
+          href="/trainer"
+          aria-label="Drum trainer"
+          data-tip="Drum trainer"
+          data-command="app.trainer"
+        >
+          <Icon name="lucide:target" />
+        </Link>
         <button
           class="krate-button krate-button-ghost krate-button-sm layout-button"
           type="button"

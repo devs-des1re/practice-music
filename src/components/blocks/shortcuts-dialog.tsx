@@ -13,6 +13,7 @@ const PAGE_LINKS: Record<string, string> = {
   "app.settings": '.topbar a[href="/settings"]',
   "app.packages": '.topbar a[href="/packages"]',
   "app.handsfree": '.topbar a[href="/handsfree"]',
+  "app.trainer": '.topbar a[href="/trainer"]',
   "app.arm": '.topbar [data-command="app.arm"]',
   "app.panic": '.topbar [data-command="app.panic"]',
   "app.record": '.topbar [data-command="app.record"]',

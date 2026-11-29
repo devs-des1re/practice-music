@@ -12,6 +12,7 @@ import (
 	"practice-music/api/mixer"
 	"practice-music/api/refusal"
 	"practice-music/api/settings"
+	"practice-music/api/trainer"
 )
 
 const (
@@ -39,6 +40,7 @@ type Bundle struct {
 	Drums      *drums.Settings   `json:"drums,omitempty"`
 	Sounds     []SoundFile       `json:"sounds,omitempty"`
 	Rules      json.RawMessage   `json:"handsFree,omitempty"`
+	Charts     []trainer.Chart   `json:"-"`
 }
 
 type ScenePayload struct {
