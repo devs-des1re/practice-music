@@ -47,5 +47,5 @@ npm run build
 ## Pull requests
 
 - Keep each pull request focused on one change.
-- Add or update tests for engine timing, the IPC protocol and the download queue when you touch them.
+- Add or update tests for engine timing, the IPC protocol and song packs when you touch them.
 - Describe what changed and how you checked it.

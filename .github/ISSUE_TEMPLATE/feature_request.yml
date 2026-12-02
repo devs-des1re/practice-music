@@ -33,9 +33,10 @@ body:
         - Player and loops
         - Metronome
         - Mixer and routing
-        - Library and downloads
+        - Library
         - Stem separation
-        - MIDI and timing analysis
+        - MIDI, drums and the trainer
+        - Hands-free rules
         - Settings
         - Other
     validations:

@@ -14,8 +14,7 @@
     "format:check": "prettier --check .",
     "lint": "prettier --check . && eslint src scripts && go vet ./api/... && cargo clippy --manifest-path engine/Cargo.toml --all-targets -- -D warnings",
     "test": "npm run test:unit && go test ./api/... && cargo test --manifest-path engine/Cargo.toml",
-    "test:unit": "node --test \"tests/unit/*.test.ts\"",
-    "test:native": "node scripts/krate.mjs native test"
+    "test:unit": "node --test \"tests/unit/*.test.ts\""
   },
   "dependencies": {
     "@krate/app": "0.5.0-rc.18",

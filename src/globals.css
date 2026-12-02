@@ -258,7 +258,6 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --space-7: 3rem;
 
   --radius-sm: 0.375rem;
   --radius: 0.5rem;
@@ -273,8 +272,6 @@
   --text-md: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-display: 2.5rem;
 
   --appbar-height: 2.5rem;
   --head-height: 2.25rem;
@@ -659,13 +656,6 @@ input[type="number"].krate-input {
 .range:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.tabs {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 0;
-  height: 100%;
 }
 
 .segmented {
@@ -1374,7 +1364,6 @@ input[type="number"].krate-input {
   width: 100%;
 }
 
-.panel-tools .divider,
 .tool-divider {
   align-self: stretch;
   width: 1px;
@@ -1742,35 +1731,6 @@ input[type="number"].krate-input {
   padding-left: 1.75rem;
 }
 
-.tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.tag-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  min-height: 1.375rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-inset);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  transition:
-    background-color var(--ease),
-    color var(--ease),
-    border-color var(--ease);
-}
-
-.tag-button:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
 .bar,
 .progress {
   width: 100%;
@@ -1807,18 +1767,6 @@ input[type="number"].krate-input {
   background: var(--color-danger);
 }
 
-.address-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.address-bar .grow {
-  flex: 1 1 18rem;
-  min-width: 10rem;
-}
-
 .detail-actions {
   display: flex;
   gap: var(--space-1);
@@ -1847,7 +1795,6 @@ input[type="number"].krate-input {
   gap: var(--space-2);
 }
 
-.group-title,
 .setup-title,
 .rail-title {
   color: var(--color-text-dim);
@@ -1939,23 +1886,8 @@ input[type="number"].krate-input {
   font-size: var(--text-xs);
 }
 
-.kv-key {
-  color: var(--color-text-muted);
-}
-
-.kv-value {
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .path {
   overflow-wrap: anywhere;
-}
-
-.screen-topbar {
-  flex: none;
 }
 
 .topbar {
@@ -4175,10 +4107,6 @@ input.param-row-value {
 .strip-row-label {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-}
-
-.strip-inspect {
-  display: none;
 }
 
 .mixer-inspector {

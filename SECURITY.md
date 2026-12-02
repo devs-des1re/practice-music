@@ -16,4 +16,4 @@ You will get an acknowledgement within a few days. Once a fix is available it is
 
 ## Scope
 
-PracticeMusic runs locally. The areas where a vulnerability matters most are the local IPC between the host and the audio engine, the handling of downloaded and imported media files, and the embedded browser pane.
+PracticeMusic runs locally. The areas where a vulnerability matters most are the local IPC between the host and the audio engine, the handling of imported media files and song packs, the stored API keys for AI models, and the update and package downloads.
