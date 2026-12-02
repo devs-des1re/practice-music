@@ -66,7 +66,7 @@ export function WindowControls() {
         </span>
       </button>
       <button
-        class="krate-button krate-button-ghost krate-button-icon window-close"
+        class="krate-button krate-button-ghost krate-button-icon"
         type="button"
         aria-label="Close"
         data-tip="Close"
