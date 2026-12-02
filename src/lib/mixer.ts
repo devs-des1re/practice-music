@@ -1,5 +1,5 @@
-export const OFF_DB = -60;
-export const METER_FLOOR_DB = -60;
+const OFF_DB = -60;
+const METER_FLOOR_DB = -60;
 
 export interface Option {
   value: string;
@@ -25,15 +25,6 @@ export function meterFraction(linear: number): number {
   if (db <= METER_FLOOR_DB) return 0;
   if (db >= 0) return 1;
   return (db - METER_FLOOR_DB) / -METER_FLOOR_DB;
-}
-
-export type MeterTone = "green" | "amber" | "red";
-
-export function meterTone(linear: number): MeterTone {
-  const db = toDb(linear);
-  if (db >= -3) return "red";
-  if (db >= -12) return "amber";
-  return "green";
 }
 
 const DISPLAY_ORDER: Record<string, number> = { song: 0, click: 1, drums: 2, input: 3 };
@@ -120,12 +111,6 @@ export function barCaption(bar: number, beat: number, beatsPerBar: number): stri
 export function cleanBpm(value: number): number {
   if (!Number.isFinite(value)) return 120;
   return Math.round(Math.min(400, Math.max(20, value)) * 10) / 10;
-}
-
-export function stripSummary(gain: number, mute: boolean, solo: boolean): string {
-  if (mute) return "muted";
-  if (solo) return "solo";
-  return formatDb(gain);
 }
 
 export function peakText(linear: number): string {

@@ -100,7 +100,7 @@ function titled(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function padOptions(catalog: CatalogShape): Options {
+function padOptions(catalog: CatalogShape): Options {
   const pads: Options = (catalog.pads ?? []).map((pad) => [pad.label, pad.id]);
   return ([["any pad", "any"]] as Options).concat(pads);
 }
@@ -520,7 +520,7 @@ function controlBlocks(): BlockDefinition[] {
   ];
 }
 
-export function actionDefinition(action: ActionShape, catalog: CatalogShape, commands: Choice[]): BlockDefinition {
+function actionDefinition(action: ActionShape, catalog: CatalogShape, commands: Choice[]): BlockDefinition {
   let message = action.label;
   const args: unknown[] = [];
   const push = (piece: string, arg: unknown) => {

@@ -31,7 +31,7 @@ function pad(words: Words, id: string): string {
   return (words.catalog.pads ?? []).find((p) => p.id === id)?.label ?? id;
 }
 
-export function hitText(match: HitMatch, words: Words): string {
+function hitText(match: HitMatch, words: Words): string {
   const names = [...(match.pads ?? []).map((p) => pad(words, p)), ...(match.notes ?? []).map((n) => "MIDI note " + n)];
   let out = names.join(" or ") || "any pad";
   if (match.except?.length) out += " except " + match.except.map((p) => pad(words, p)).join(", ");
@@ -40,7 +40,7 @@ export function hitText(match: HitMatch, words: Words): string {
   return out;
 }
 
-export function valueText(expr: Expr | undefined, words: Words): string {
+function valueText(expr: Expr | undefined, words: Words): string {
   if (!expr) return "";
   const args = (expr.args ?? []).map((a) => valueText(a, words));
   if (expr.op === "value") return typeof expr.value === "string" ? '"' + expr.value + '"' : String(expr.value);

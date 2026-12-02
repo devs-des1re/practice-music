@@ -1,4 +1,4 @@
-export function nameKey(name: string): string {
+function nameKey(name: string): string {
   return name
     .trim()
     .split(/\s+/)

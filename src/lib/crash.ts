@@ -49,7 +49,7 @@ export function crashFrom(context: string, reason: unknown, page: string): Crash
   };
 }
 
-export function worthReporting(crash: Crash): boolean {
+function worthReporting(crash: Crash): boolean {
   return !HARMLESS.test(crash.message) && !HARMLESS.test(crash.name);
 }
 

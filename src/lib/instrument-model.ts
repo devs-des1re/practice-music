@@ -96,7 +96,7 @@ export const PART_KEY_EVENT = "pm:instrument-key";
 
 const SILENT: PartChannel = { db: 0, mute: false, solo: false };
 
-export function isDrumPart(id: string): boolean {
+function isDrumPart(id: string): boolean {
   return DRUM_PARTS.includes(id);
 }
 
@@ -149,7 +149,7 @@ export function noParts(): PartState {
   };
 }
 
-export function isQueued(state: PartState, songId: number): boolean {
+function isQueued(state: PartState, songId: number): boolean {
   return (state.job.running && state.job.songId === songId) || state.queue.some((item) => item.songId === songId);
 }
 
@@ -238,11 +238,6 @@ export function percentOf(done: number, total: number): number {
 
 export function megabytes(bytes: number): string {
   return Math.round(bytes / 1_000_000) + " MB";
-}
-
-export function partProblem(state: PartState, loadedSong: number): string {
-  if (state.problem && (state.problemSongId === 0 || state.problemSongId === loadedSong)) return state.problem;
-  return state.problem || state.modelProblem;
 }
 
 export function changePart(

@@ -213,7 +213,7 @@ function withInputs(type: string, id: MakeId, parts: [string, Expr][], fields?: 
   return { type, id: id(), fields, inputs };
 }
 
-export function valueBlock(expr: Expr, id: MakeId): BlockState {
+function valueBlock(expr: Expr, id: MakeId): BlockState {
   const args = expr.args ?? [];
   const named = (names: string[]) =>
     names.map((name, i): [string, Expr] => [name, args[i]]).filter(([, found]) => !!found);
@@ -261,7 +261,7 @@ function stacks(entries: [string, BlockState[]][]): NonNullable<BlockState["inpu
   return inputs;
 }
 
-export function statementBlock(statement: Statement, catalog: CatalogShape, id: MakeId): BlockState {
+function statementBlock(statement: Statement, catalog: CatalogShape, id: MakeId): BlockState {
   const body = (list: Statement[] | undefined) => (list ?? []).map((s) => statementBlock(s, catalog, id));
   const value = (name: string, expr: Expr) => ({ [name]: plug(expr, id) });
   const make = (type: string, inputs: BlockState["inputs"] = {}, fields?: Record<string, unknown>): BlockState => ({
@@ -334,7 +334,7 @@ export function statementBlock(statement: Statement, catalog: CatalogShape, id: 
   throw new Error("there is no block for " + statement.kind);
 }
 
-export function triggerBlock(trigger: Trigger, id: MakeId): BlockState {
+function triggerBlock(trigger: Trigger, id: MakeId): BlockState {
   const make = (type: string, fields: Record<string, unknown>, inputs?: BlockState["inputs"]): BlockState => ({
     type,
     id: id(),
@@ -359,7 +359,7 @@ export function triggerBlock(trigger: Trigger, id: MakeId): BlockState {
   throw new Error("there is no block for the trigger " + trigger.type);
 }
 
-export function scopeValue(scope: RuleScope): string {
+function scopeValue(scope: RuleScope): string {
   if (scope.kind === "song") return "song|" + (scope.path ?? "") + "|" + (scope.label ?? "");
   if (scope.kind === "playlist") return "playlist|" + (scope.playlistId ?? 0) + "|" + (scope.label ?? "");
   return "all";

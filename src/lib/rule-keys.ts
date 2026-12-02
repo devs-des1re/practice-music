@@ -13,7 +13,7 @@ export function ruleKeyName(e: KeyLike, chordOf: (e: KeyLike) => string): string
   return parts.join("+");
 }
 
-export function normalKey(name: string): string {
+function normalKey(name: string): string {
   return name.replace(/\s+/g, "").toLowerCase();
 }
 

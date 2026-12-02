@@ -31,10 +31,6 @@ export function savePanels(panels: PanelSet) {
   }
 }
 
-export function lowerCount(panels: PanelSet): number {
-  return (Object.keys(panels) as PanelKey[]).filter((k) => panels[k]).length;
-}
-
 export function panelShown(name: string): boolean {
   const el = document.querySelector('[data-tile="' + name + '"]');
   return !!el && el.getClientRects().length > 0;

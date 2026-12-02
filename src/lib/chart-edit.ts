@@ -47,7 +47,7 @@ export function gridChoices(): { value: string; label: string }[] {
   ];
 }
 
-export function signatureBeats(signature: string): number {
+function signatureBeats(signature: string): number {
   const [count, unit] = signature.split("/").map(Number);
   return count > 0 && unit > 0 ? (count * 4) / unit : 4;
 }

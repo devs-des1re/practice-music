@@ -51,10 +51,6 @@ export interface Geometry {
 
 export const ALL_PANELS: PanelId[] = ["player", "metronome", "library", "mixer"];
 
-export const LOWER_PANELS: PanelId[] = ["library", "mixer"];
-
-export const FIXED_PANELS: PanelId[] = ["player", "metronome"];
-
 export const PANEL_TITLES: Record<PanelId, string> = {
   player: "Player",
   metronome: "Metronome",
@@ -62,7 +58,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   mixer: "Mixer",
 };
 
-export const MIN_RATIO = 0.08;
+const MIN_RATIO = 0.08;
 
 const leaf = (id: PanelId): Leaf => ({ kind: "leaf", id });
 

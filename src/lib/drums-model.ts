@@ -50,7 +50,7 @@ export const KIT_CHOICES: Choice[] = [
   { value: "muldjord", label: "MuldjordKit, acoustic rock and metal" },
 ];
 
-export const LEVEL_CHOICES: Choice[] = [0, 25, 50, 60, 75, 100, 125, 150, 200].map((n) => ({
+const LEVEL_CHOICES: Choice[] = [0, 25, 50, 60, 75, 100, 125, 150, 200].map((n) => ({
   value: String(n / 100),
   label: n === 0 ? "Off" : n + "%",
 }));
@@ -74,7 +74,7 @@ export function levelChoices(current: number): Choice[] {
   );
 }
 
-export function padForNote(pads: DrumPadShape[], note: number): DrumPadShape | null {
+function padForNote(pads: DrumPadShape[], note: number): DrumPadShape | null {
   return pads.find((p) => p.notes.includes(note)) || null;
 }
 

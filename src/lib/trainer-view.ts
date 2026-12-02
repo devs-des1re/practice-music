@@ -82,7 +82,7 @@ export function tendencyText(total: TotalShape): string {
   return "On average you play " + Math.round(Math.abs(total.meanMs)) + " ms " + way + ". " + spread;
 }
 
-export function laneName(lanes: LaneInfo[], id: string): string {
+function laneName(lanes: LaneInfo[], id: string): string {
   return lanes.find((lane) => lane.id === id)?.label ?? id;
 }
 
@@ -133,7 +133,7 @@ export function lanesForChart(chart: ChartData | null, lanes: LaneInfo[]): LaneI
   return found.length ? found : lanes;
 }
 
-export function resultKey(lane: string, playBeat: number): string {
+function resultKey(lane: string, playBeat: number): string {
   return lane + "@" + Math.round(playBeat * 100);
 }
 

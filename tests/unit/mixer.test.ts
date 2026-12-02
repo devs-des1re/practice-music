@@ -5,7 +5,6 @@ import {
   toDb,
   meterFraction,
   peakText,
-  meterTone,
   channelPairs,
   sourceOptions,
   cycleAccent,
@@ -13,7 +12,6 @@ import {
   polyLabel,
   barCaption,
   cleanBpm,
-  stripSummary,
 } from "../../src/lib/mixer.ts";
 
 test("decibel readouts show the sign and treat the bottom of the fader as off", () => {
@@ -38,13 +36,6 @@ test("meter fraction spans minus sixty to zero decibels", () => {
   assert.equal(meterFraction(1), 1);
   assert.equal(meterFraction(3), 1);
   assert.ok(Math.abs(meterFraction(0.1) - 40 / 60) < 1e-9);
-});
-
-test("meters go green then amber then red", () => {
-  assert.equal(meterTone(0.05), "green");
-  assert.equal(meterTone(0.3), "amber");
-  assert.equal(meterTone(0.8), "red");
-  assert.equal(meterTone(1), "red");
 });
 
 test("output pairs follow the device channel count", () => {
@@ -101,12 +92,6 @@ test("tempo input is clamped and rounded", () => {
   assert.equal(cleanBpm(999), 400);
   assert.equal(cleanBpm(97.26), 97.3);
   assert.equal(cleanBpm(Number.NaN), 120);
-});
-
-test("strip summaries prefer mute and solo over the level", () => {
-  assert.equal(stripSummary(-3, true, true), "muted");
-  assert.equal(stripSummary(-3, false, true), "solo");
-  assert.equal(stripSummary(-3, false, false), "-3.0");
 });
 
 test("the volume bar reaches the top at full scale", () => {

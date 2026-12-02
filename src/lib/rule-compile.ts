@@ -188,7 +188,7 @@ const BINARY: Record<string, string[]> = {
   v_logic: ["and", "or"],
 };
 
-export function compileValue(block: BlockState | undefined, fallback: Expr = literal(0)): Expr {
+function compileValue(block: BlockState | undefined, fallback: Expr = literal(0)): Expr {
   if (!block) return fallback;
   const at = (input: string, other: Expr = literal(0)) => compileValue(child(block, input), other);
   const allowed = BINARY[block.type];
@@ -312,7 +312,7 @@ function compileSteps(blocks: BlockState[]): PatternStep[] {
   });
 }
 
-export function compileTrigger(block: BlockState): { trigger: Trigger; steps: string[] } {
+function compileTrigger(block: BlockState): { trigger: Trigger; steps: string[] } {
   switch (block.type) {
     case "trig_pattern": {
       const steps = stack(block, "STEPS");
@@ -365,7 +365,7 @@ export function compileTrigger(block: BlockState): { trigger: Trigger; steps: st
 
 type Params = Map<string, number>;
 
-export function compileStatements(blocks: BlockState[], params: Params): Statement[] {
+function compileStatements(blocks: BlockState[], params: Params): Statement[] {
   return blocks.map((block) => compileStatement(block, params));
 }
 
@@ -453,7 +453,7 @@ export function compileWorkspace(state: WorkspaceState): Compiled {
   const program: Program = { version: 1, rules: [], blocks: [], variables: [] };
   const order: Compiled["order"] = [];
   const params: Params = new Map();
-  const attempt = (block: BlockState, label: string, work: () => void) => {
+  const attempt = (label: string, work: () => void) => {
     try {
       work();
     } catch (e) {
@@ -469,7 +469,7 @@ export function compileWorkspace(state: WorkspaceState): Compiled {
   }
   for (const block of tops) {
     if (block.type === "variable") {
-      attempt(block, "A variable", () => {
+      attempt("A variable", () => {
         const name = text(block, "NAME").trim();
         if (!name) throw new Problem(block.id, "Give the variable a name.");
         if (program.variables.some((v) => v.name === name))
@@ -483,14 +483,14 @@ export function compileWorkspace(state: WorkspaceState): Compiled {
   for (const block of tops.filter((b) => b.type === "myblock")) {
     const name = text(block, "NAME").trim();
     if (!name || program.blocks.some((b) => b.name === name)) continue;
-    attempt(block, "Your block " + name, () => {
+    attempt("Your block " + name, () => {
       program.blocks.push({ name, params: ownParams(block), body: compileStatements(stack(block, "DO"), params) });
     });
   }
   const broken = new Set(Array.from(params.keys()).filter((name) => !program.blocks.some((b) => b.name === name)));
   for (const block of tops.filter((b) => b.type === "rule")) {
     const name = text(block, "NAME").trim() || "Unnamed rule";
-    attempt(block, name, () => {
+    attempt(name, () => {
       const when = child(block, "TRIGGER");
       if (!when) throw new Problem(block.id, "It needs a block in when.");
       const { trigger, steps } = compileTrigger(when);

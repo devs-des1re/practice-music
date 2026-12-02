@@ -134,7 +134,7 @@ export async function startAudioForUser(): Promise<void> {
     );
 }
 
-export function reportOffline() {
+function reportOffline() {
   if (!serviceShared().state.offline) publish({ offline: true });
 }
 

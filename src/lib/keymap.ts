@@ -395,7 +395,7 @@ export function commandFor(chord: string, scope: string): CommandHit | null {
   return null;
 }
 
-export function keyText(chord: string): string {
+function keyText(chord: string): string {
   if (chord === "Shift+/") return "?";
   return chord.replace("Escape", "Esc").replace("PageUp", "Page Up").replace("PageDown", "Page Down");
 }

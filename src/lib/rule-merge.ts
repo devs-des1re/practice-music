@@ -24,7 +24,7 @@ export interface Placement {
   replaces: string;
 }
 
-export function topName(block: BlockState): string {
+function topName(block: BlockState): string {
   return String(block.fields?.NAME ?? "").trim();
 }
 
@@ -46,7 +46,7 @@ export function placements(existing: BlockState[], draft: Draft, built: BuiltBlo
   return [...others, ...rules];
 }
 
-export function mergedBlocks(existing: BlockState[], placed: Placement[]): BlockState[] {
+function mergedBlocks(existing: BlockState[], placed: Placement[]): BlockState[] {
   const gone = new Set(placed.map((p) => p.replaces).filter(Boolean));
   return [...existing.filter((b) => !gone.has(b.id)), ...placed.map((p) => p.block)];
 }

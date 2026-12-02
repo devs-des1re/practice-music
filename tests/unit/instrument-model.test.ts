@@ -18,7 +18,6 @@ import {
   jobText,
   megabytes,
   noParts,
-  partProblem,
   partView,
   percentOf,
   readySpans,
@@ -82,12 +81,6 @@ test("estimates say what is known", () => {
   assert.equal(estimateText({ ...known, problem: "Install it." }, choices), "Install it.");
   assert.equal(estimateText({ ...known, alreadyHas: true }, choices), "This song is already split this way.");
   assert.equal(estimateText(null, choices), "");
-});
-
-test("a problem with another song or the download is still shown", () => {
-  assert.equal(partProblem(state({ problem: "song broke", problemSongId: 3 }), 3), "song broke");
-  assert.equal(partProblem(state({ modelProblem: "download broke" }), 3), "download broke");
-  assert.equal(partProblem(noParts(), 3), "");
 });
 
 test("every part has a strip and the shown ones follow the screen order", () => {
