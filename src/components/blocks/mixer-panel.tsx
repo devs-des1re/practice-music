@@ -271,7 +271,8 @@ export function MixerPanel() {
     e.preventDefault();
     const box = document.getElementById("console");
     if (!box) return;
-    const right = box.getBoundingClientRect().right;
+    const edge = box.querySelector(".mixer-inspector") ?? box;
+    const right = edge.getBoundingClientRect().right;
     const move = (ev: PointerEvent) => {
       setInspectorWidth(Math.round(Math.min(INSPECTOR_MAX, Math.max(INSPECTOR_MIN, right - ev.clientX))));
     };

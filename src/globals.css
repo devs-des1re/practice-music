@@ -2042,12 +2042,6 @@ input[type="number"].krate-input {
   display: none;
 }
 
-.window-close:hover {
-  background-color: var(--color-danger);
-  border-color: var(--color-danger);
-  color: var(--color-solid-ink);
-}
-
 .ws {
   position: relative;
   flex: 1;
@@ -3290,6 +3284,7 @@ input.param-row-value {
   min-height: 0;
   container-type: size;
   container-name: console;
+  position: relative;
   background: var(--color-surface-inset);
 }
 
@@ -3995,7 +3990,10 @@ input.param-row-value {
   flex: 0 0 var(--inspector-width);
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--color-border-strong);
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -4003,9 +4001,9 @@ input.param-row-value {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -4px;
+  left: 0;
   z-index: 2;
-  width: 8px;
+  width: 6px;
   cursor: col-resize;
   touch-action: none;
 }
@@ -4015,7 +4013,7 @@ input.param-row-value {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 3px;
+  left: 2px;
   width: 2px;
   transition: background-color var(--ease);
 }
@@ -4164,11 +4162,12 @@ input.param-row-value {
 @container (max-width: 73.75rem) {
   .mixer-inspector {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
+    top: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
     z-index: 5;
-    width: min(var(--inspector-width), 100%);
+    width: min(var(--inspector-width), calc(100% - var(--space-4)));
+    margin: 0;
     flex: none;
   }
 
