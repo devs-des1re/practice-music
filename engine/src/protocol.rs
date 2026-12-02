@@ -228,7 +228,6 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
         "player_control" => {
             require_greeted(session).and_then(|_| player_api::control(session, &request.params))
         }
-        "player_status" => require_greeted(session).map(|_| player_api::status(session)),
         "metronome_set" => require_greeted(session).and_then(|_| {
             let handle = running_audio(session)?;
             metronome_api::set(&handle.shared, &request.params)
@@ -240,10 +239,6 @@ fn dispatch(session: &mut Session, request: &Request, recv_us: u64) -> Result<Va
         "mixer_set" => require_greeted(session).and_then(|_| {
             let handle = running_audio(session)?;
             mixer_api::apply(&handle.shared.params, &request.params)?;
-            Ok(mixer_api::state(&handle.shared.params))
-        }),
-        "mixer_get" => require_greeted(session).and_then(|_| {
-            let handle = running_audio(session)?;
             Ok(mixer_api::state(&handle.shared.params))
         }),
         "meters_reset" => require_greeted(session).and_then(|_| {
@@ -464,7 +459,6 @@ mod tests {
             "click",
             "metronome_set",
             "mixer_set",
-            "mixer_get",
             "meters_reset",
             "metronome_sound",
         ] {

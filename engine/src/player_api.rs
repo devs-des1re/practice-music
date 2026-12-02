@@ -330,19 +330,3 @@ pub fn control(session: &Session, params: &Value) -> Result<Value, ProtoError> {
     }
     Ok(json!({ "ok": true }))
 }
-
-pub fn status(session: &Session) -> Value {
-    match &session.audio {
-        Some(handle) => {
-            let (pos, playing, loops) = handle.shared.player_state();
-            let rate = f64::from(handle.shared.rate);
-            json!({
-                "loaded": session.loaded.as_ref().map(|l| l.path.clone()),
-                "positionMs": pos * 1000.0 / rate,
-                "playing": playing,
-                "loops": loops,
-            })
-        }
-        None => json!({ "loaded": null, "positionMs": 0.0, "playing": false, "loops": 0 }),
-    }
-}
