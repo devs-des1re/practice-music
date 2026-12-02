@@ -3,6 +3,7 @@ import { Menu, type MenuItem } from "../ui/menu";
 import { commandKeys } from "../../lib/keymap";
 import { RecordButton } from "./record-button";
 import { HandsFreeStatus } from "./handsfree-host";
+import { WindowControls } from "./window-controls";
 import type { PanelKey, PanelSet } from "../../lib/workspace";
 
 export interface TopbarProps {
@@ -136,6 +137,7 @@ export function Topbar(props: TopbarProps) {
       >
         <Icon name="lucide:menu" />
       </button>
+      <WindowControls />
 
       <Menu
         id="layout-menu"

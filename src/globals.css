@@ -1902,6 +1902,18 @@ input[type="number"].krate-input {
   padding: 0 var(--space-2) 0 var(--space-3);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+
+.topbar button,
+.topbar a,
+.topbar .record,
+.topbar .menu,
+.window-controls {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 .brand {
@@ -2003,6 +2015,37 @@ input[type="number"].krate-input {
 
 .menu-toggle {
   display: none;
+}
+
+.window-controls {
+  display: none;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border);
+  order: 5;
+}
+
+.window-controls[data-native="true"] {
+  display: flex;
+}
+
+.window-maximise,
+.window-restore {
+  display: inline-flex;
+}
+
+.window-controls[data-maximized="true"] .window-maximise,
+.window-controls[data-maximized="false"] .window-restore {
+  display: none;
+}
+
+.window-close:hover {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-solid-ink);
 }
 
 .ws {
@@ -4355,6 +4398,8 @@ input.param-row-value {
     padding: var(--space-2);
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
   }
 
   .topbar[data-menu="open"] .topbar-menu {

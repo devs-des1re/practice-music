@@ -215,7 +215,7 @@ All setup lives in Settings, so the other pages only hold what you use while pra
 
 Messages appear at the bottom right. Passing ones leave by themselves, warnings stay a little longer, and errors and anything with a button stay until you act or close them. Resting the pointer on a message keeps it there.
 
-The top bar holds Record, Hands-free, Trainer and, on the workspace, Layout, followed by the keyboard shortcut list and Settings. The Layout menu shows or hides the Library and Mixer panels and switches between the practice and mixing arrangements. On a small window the bar folds into a menu. Moving between pages fades, unless your system asks for reduced motion.
+The top bar holds Record, Hands-free, Trainer and, on the workspace, Layout, followed by the keyboard shortcut list and Settings. The Layout menu shows or hides the Library and Mixer panels and switches between the practice and mixing arrangements. The bar is also the title bar: drag it to move the window, double click it to maximise, and use the buttons at its right to minimise, maximise or close. On a small window the bar folds into a menu. Moving between pages fades, unless your system asks for reduced motion.
 
 **Packages** lists everything PracticeMusic can use that is installed separately, what each one is for, which features need it, where it is, its size and its licence. A feature that is missing something can install it all at once.
 

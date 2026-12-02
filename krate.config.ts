@@ -11,8 +11,12 @@ export default defineConfig({
     productName: "PracticeMusic",
     version: "0.1.0-alpha.4",
     icons: "assets/icon.png",
-    window: { width: 1280, height: 800 },
-    permissions: ["dialog", "app"],
+    window: {
+      width: 1280,
+      height: 800,
+      titleBar: "none",
+    },
+    permissions: ["dialog", "app", "window"],
     media: {
       usage: { microphone: "PracticeMusic reads your instrument or line input so you can hear it in the mix." },
     },
