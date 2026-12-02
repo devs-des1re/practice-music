@@ -65,7 +65,7 @@ export function Topbar(props: TopbarProps) {
   return (
     <header class="topbar" data-menu={menu() ? "open" : "closed"}>
       <div class="brand">
-        <img class="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
+        <img class="brand-logo" src="/logo.svg" alt="" width="26" height="26" />
         <span class="brand-name">PracticeMusic</span>
       </div>
 
@@ -92,6 +92,7 @@ export function Topbar(props: TopbarProps) {
             class="krate-button krate-button-ghost krate-button-sm layout-button"
             type="button"
             aria-haspopup="menu"
+            data-menu-for="layout-menu"
             showIf={!!props.panels}
             data-tip="Show or hide the library and mixer, or change the layout"
             onClick={openLayout}
