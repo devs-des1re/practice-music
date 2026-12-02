@@ -13,20 +13,15 @@ const (
 	LayoutPick Layout = iota
 	LayoutFlat
 	LayoutSingle
-	LayoutInstaller
 )
 
 const (
 	FFmpeg       = "ffmpeg"
-	YtDlp        = "yt-dlp"
-	Deno         = "deno"
 	Engine       = "separator"
 	SixPart      = "model-six"
 	DrumSplit    = "model-drumsplit"
 	Vocals       = "model-vocals"
-	SheetReader  = "sheet-reader"
 	SplitProgram = "stems-split"
-	SheetProgram = "Audiveris"
 )
 
 type Spec struct {
@@ -58,7 +53,7 @@ func pick(key string) []Download { return downloads[key] }
 func ffmpegSpec(goos, goarch string) Spec {
 	spec := Spec{
 		ID: FFmpeg, Name: "ffmpeg and ffprobe", Version: "9.1",
-		Purpose: "Reads and converts audio and video. Needed to download songs, read song details and even out loudness.",
+		Purpose: "Reads and converts audio and video. Needed to read song details, make artwork and even out loudness.",
 		Licence: "GPL version 3", Source: "https://www.gyan.dev/ffmpeg/builds/",
 		Layout: LayoutPick, Programs: []string{"ffmpeg", "ffprobe"},
 	}
@@ -76,29 +71,6 @@ func ffmpegSpec(goos, goarch string) Spec {
 	default:
 		spec.Version, spec.Source = "", "https://ffmpeg.org/download.html"
 		spec.Hint = "Install ffmpeg yourself, then point PracticeMusic at it."
-	}
-	return spec
-}
-
-func denoSpec(goos, goarch string) Spec {
-	spec := Spec{
-		ID: Deno, Name: "Deno", Version: "2.9.8",
-		Purpose: "yt-dlp uses it to run the JavaScript that YouTube needs before a video can be downloaded.",
-		Licence: "MIT", Source: "https://github.com/denoland/deno",
-		Layout: LayoutPick, Programs: []string{"deno"}, Probe: []string{"deno", "--version"},
-		Keep: []string{exe(goos, "deno")}, Required: []string{exe(goos, "deno")},
-	}
-	switch goos + "/" + goarch {
-	case "windows/amd64", "windows/arm64":
-		spec.Files = pick("denoWindows")
-	case "linux/amd64":
-		spec.Files = pick("denoLinux")
-	case "darwin/amd64":
-		spec.Files = pick("denoMacIntel")
-	case "darwin/arm64":
-		spec.Files = pick("denoMacArm")
-	default:
-		spec.Hint = "Install Deno yourself, then point PracticeMusic at it."
 	}
 	return spec
 }
@@ -135,36 +107,9 @@ func modelSpec(id, key, name, purpose, licence, source, warning string) Spec {
 	}
 }
 
-func sheetSpec(goos, goarch string) Spec {
-	spec := Spec{
-		ID: SheetReader, Name: "Sheet music reader (Audiveris)", Version: "5.11.0",
-		Purpose: "Reads a picture or PDF of sheet music for the drum trainer. Drum notation support is limited, so check the result.",
-		Licence: "AGPL version 3", Source: "https://github.com/Audiveris/audiveris",
-		Layout: LayoutInstaller, Programs: []string{SheetProgram},
-	}
-	if goos == "windows" && goarch == "amd64" {
-		spec.Files = pick("sheetWindows")
-		spec.Required = []string{"Audiveris.exe"}
-	} else {
-		spec.Version = ""
-		spec.Hint = "Install Audiveris yourself from its releases page, then point PracticeMusic at the program."
-	}
-	return spec
-}
-
-func ytdlpSpec() Spec {
-	return Spec{
-		ID: YtDlp, Name: "yt-dlp", Purpose: "Downloads songs from video sites.", Licence: "Unlicense",
-		Source: "https://github.com/yt-dlp/yt-dlp", Programs: []string{YtDlp},
-		Hint: "PracticeMusic installs the newest release from its own publisher.",
-	}
-}
-
 func Catalog(goos, goarch string) []Spec {
 	return []Spec{
 		ffmpegSpec(goos, goarch),
-		ytdlpSpec(),
-		denoSpec(goos, goarch),
 		engineSpec(goos, goarch),
 		modelSpec(SixPart, "sixPartModel", "Six instrument model (fast engine)",
 			"Splits a song into drums, bass, guitar, piano, vocals and everything else.",
@@ -176,6 +121,5 @@ func Catalog(goos, goarch string) []Spec {
 		modelSpec(Vocals, "vocalModel", "Better vocals model",
 			"A larger model that separates the voice more cleanly than the six instrument model.",
 			"MIT, as stated by its authors", "https://huggingface.co/thepatch/mel-band-roformer-kim-GGUF", ""),
-		sheetSpec(goos, goarch),
 	}
 }

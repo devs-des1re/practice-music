@@ -10,44 +10,20 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 
-	"practice-music/api/downloads"
 	"practice-music/api/library"
 	"practice-music/api/logger"
 	"practice-music/api/media"
 	"practice-music/api/packages"
 	"practice-music/api/refusal"
-	"practice-music/api/tools"
 )
 
 var (
 	lib      *library.DB
-	dl       *downloads.Manager
-	tm       *tools.Manager
 	thumbDir string
 	toolsDir string
 	importMu sync.Mutex
 )
-
-type libStore struct {
-	db *library.DB
-}
-
-func (s libStore) Insert(data []byte) (int64, error)  { return s.db.InsertJob(data) }
-func (s libStore) Update(id int64, data []byte) error { return s.db.UpdateJob(id, data) }
-func (s libStore) Delete(id int64) error              { return s.db.DeleteJob(id) }
-func (s libStore) All() ([]downloads.StoredJob, error) {
-	rows, err := s.db.Jobs()
-	if err != nil {
-		return nil, err
-	}
-	out := make([]downloads.StoredJob, len(rows))
-	for i, r := range rows {
-		out[i] = downloads.StoredJob{ID: r.ID, Data: r.Data}
-	}
-	return out, nil
-}
 
 func errLibrary() error {
 	return errors.New("the library database could not be opened")
@@ -70,7 +46,7 @@ func libraryFolders() ([]string, bool, error) {
 	return doc.Library.Folders, doc.Library.NormalizeOnImport, nil
 }
 
-func downloadDir() (string, error) {
+func libraryHome() (string, error) {
 	folders, _, err := libraryFolders()
 	if err != nil {
 		return "", err
@@ -84,66 +60,18 @@ func downloadDir() (string, error) {
 func bootMedia(dir string) {
 	toolsDir = filepath.Join(dir, "tools")
 	thumbDir = filepath.Join(dir, "thumbs")
-	tm = tools.New(toolsDir)
-	tm.Chosen = chosenYtDlp
-	tm.OnStatus = func(tools.YtDlpStatus) { publishTools() }
 	db, err := library.Open(filepath.Join(dir, "library.db"))
 	if err != nil {
 		logger.Errorf("library database: %v", err)
 		return
 	}
 	lib = db
-	runner := &downloads.YtdlpRunner{
-		Binary: func() (string, error) {
-			path, _ := tm.Locate()
-			if path == "" {
-				return "", refusal.New("yt-dlp is not installed. Install it in Settings, under Packages")
-			}
-			return path, nil
-		},
-		FFmpegDir: func() string {
-			t := mediaTools()
-			if t.FFmpeg == "" {
-				return ""
-			}
-			return filepath.Dir(t.FFmpeg)
-		},
-		JSRuntime: javascriptRuntime,
-		OutDir:    downloadDir,
-	}
-	dl = downloads.NewManager(libStore{db}, runner, downloads.Options{
-		Concurrency: 2,
-		OnChange:    func(jobs []downloads.Job) { DownloadList.Set(jobs) },
-		OnDone:      onDownloadDone,
-	})
-	if err := dl.Load(); err != nil {
-		logger.Errorf("could not restore downloads: %v", err)
-	}
-	DownloadList.Set(dl.Jobs())
 	go launchTasks()
 }
 
 func launchTasks() {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
 	if _, err := rescan(); err != nil {
 		logger.Warnf("initial library scan: %v", err)
-	}
-	tm.Refresh(ctx)
-	st, err := tm.Check(ctx)
-	if err != nil {
-		logger.Warnf("yt-dlp update check: %v", err)
-		return
-	}
-	doc, _, derr := store.Load()
-	if derr != nil {
-		return
-	}
-	if st.Source == tools.SourceManaged && st.UpdateAvailable && !doc.Library.DisableToolUpdates {
-		logger.Infof("updating yt-dlp %s to %s", st.Version, st.Latest)
-		if _, err := tm.Install(ctx); err != nil {
-			logger.Warnf("yt-dlp update failed: %v", err)
-		}
 	}
 }
 
@@ -186,18 +114,6 @@ func finishNewFile(path, sourceURL string, normalise bool) (int64, error) {
 	}
 	attachThumb(id)
 	return id, nil
-}
-
-func onDownloadDone(job downloads.Job) {
-	if lib == nil {
-		return
-	}
-	_, normalise, _ := libraryFolders()
-	if _, err := finishNewFile(job.FilePath, job.URL, normalise && job.Format == "mp3"); err != nil {
-		logger.Warnf("could not add %s to the library: %v", filepath.Base(job.FilePath), err)
-		return
-	}
-	bumpLibrary()
 }
 
 func rescan() (library.ScanResult, error) {

@@ -29,8 +29,6 @@ import {
 import type { PackageBoard, PackageInfo } from "../../lib/types";
 import { toastLine, toastState } from "../../lib/toast";
 
-import { CheckTools } from "../../../api/downloads.go";
-
 export function PackageSettings(props: { shown: boolean }) {
   const [packageList, setPackageList] = createSignal<PackageCard<PackageInfo>[]>([]);
   const [featureList, setFeatureList] = createSignal<FeatureRow[]>([]);
@@ -282,16 +280,6 @@ export function PackageSettings(props: { shown: boolean }) {
                 >
                   <Icon name="lucide:trash-2" />
                   Remove
-                </button>
-              )}
-              {card.item.id === "yt-dlp" && card.state !== "busy" && (
-                <button
-                  class="krate-button krate-button-secondary krate-button-sm"
-                  type="button"
-                  onClick={() => attemptChange("could not check yt-dlp", () => CheckTools())}
-                >
-                  <Icon name="lucide:refresh-cw" />
-                  Check for a newer version
                 </button>
               )}
               {card.item.source && (

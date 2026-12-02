@@ -70,7 +70,6 @@ type Manager struct {
 	Validate func(*url.URL) error
 	LookPath func(string) (string, error)
 	Probe    func(ctx context.Context, program string, args []string) error
-	Unpack   func(ctx context.Context, installer, target string) error
 
 	mu   sync.Mutex
 	own  map[string]string
@@ -86,7 +85,6 @@ func New(dir string) *Manager {
 		Validate: TrustedHost,
 		LookPath: exec.LookPath,
 		Probe:    runProbe,
-		Unpack:   unpackInstaller,
 		own:      map[string]string{},
 		busy:     map[string]bool{},
 	}
@@ -498,10 +496,6 @@ func (m *Manager) assemble(ctx context.Context, spec Spec, sources []string, tre
 			if err := moveOrCopy(source, filepath.Join(tree, spec.Files[i].Name)); err != nil {
 				return err
 			}
-		case LayoutInstaller:
-			if err := m.Unpack(ctx, source, tree); err != nil {
-				return err
-			}
 		case LayoutPick:
 			if err := unzip(source, tree, spec.Keep, &budget); err != nil {
 				return err
@@ -634,9 +628,6 @@ func (m *Manager) Install(ctx context.Context, id string, notify Progress) error
 	sources := []string{}
 	for i, file := range spec.Files {
 		target := filepath.Join(root, fmt.Sprintf("%d.download", i))
-		if spec.Layout == LayoutInstaller {
-			target = filepath.Join(root, "i.msi")
-		}
 		notify(PhaseDownloading, done, total)
 		if err := m.download(ctx, file, target, &done, total, notify); err != nil {
 			return err
@@ -682,18 +673,11 @@ func (m *Manager) InstallFrom(ctx context.Context, id string, chosen []string, n
 	if len(names) > 0 {
 		return refusal.Errorf("choose these files too: %s", strings.Join(names, ", "))
 	}
-	root, tree, cleanup, err := m.staging()
+	_, tree, cleanup, err := m.staging()
 	if err != nil {
 		return err
 	}
 	defer cleanup()
-	if spec.Layout == LayoutInstaller {
-		copied := filepath.Join(root, "i.msi")
-		if err := moveOrCopy(matched[0], copied); err != nil {
-			return err
-		}
-		matched[0] = copied
-	}
 	notify(PhaseUnpacking, 0, 0)
 	if err := m.assemble(ctx, spec, matched, tree); err != nil {
 		return err

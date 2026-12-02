@@ -14,7 +14,6 @@ import {
   TrainerStream,
   TrainerTestHit,
 } from "../../api/trainer.go";
-import { TrainerCancelSheet, TrainerReadSheet } from "../../api/sheet.go";
 import { Topbar } from "../components/blocks/topbar";
 import { ShortcutsHost } from "../components/blocks/shortcuts-dialog";
 import { ModalHost } from "../components/blocks/modal-host";
@@ -53,7 +52,7 @@ import {
   type RecordShape,
   type TotalShape,
 } from "../lib/trainer-view";
-import { showToast, toastLine } from "../lib/toast";
+import { toastLine } from "../lib/toast";
 import { openSettings } from "../lib/go";
 
 interface Setup {
@@ -151,8 +150,6 @@ export default function TrainerPage() {
   const [chartWarning, setChartWarning] = createSignal("");
   const [chartSummary, setChartSummary] = createSignal("");
   const [editingChart, setEditingChart] = createSignal(false);
-  const [readingSheet, setReadingSheet] = createSignal(false);
-  const [sheetStatus, setSheetStatus] = createSignal("");
   const view: View = { live: null, receivedAt: 0, chart: null, wanted: "", lanes: [], frame: 0, revision: -1 };
 
   function fail(context: string, e: unknown) {
@@ -315,48 +312,6 @@ export default function TrainerPage() {
       update({ mode: "chart", chartId: chart.id });
     } catch (e) {
       fail("the chart was not imported", e);
-    }
-  }
-
-  async function readSheet() {
-    if (readingSheet()) {
-      TrainerCancelSheet().catch((e) => fail("reading could not be cancelled", e));
-      return;
-    }
-    try {
-      const found = await TrainerGet();
-      if (!found.sheetReader) {
-        showToast({
-          key: "trainer-reader",
-          tone: "warning",
-          title: "The sheet music reader is not installed",
-          text: "It is one of the packages in Settings.",
-          actions: [{ id: "open", label: "Open Packages", main: true, run: () => openSettings("packages") }],
-          signature: "reader",
-          fresh: true,
-        });
-        return;
-      }
-      const files = await openFile({
-        title: "Read a picture of drum music",
-        filters: [
-          { name: "Pictures and PDF", patterns: ["*.png", "*.jpg", "*.jpeg", "*.tif", "*.tiff", "*.bmp", "*.pdf"] },
-        ],
-      });
-      if (!files || files.length === 0) return;
-      setTrainerError("");
-      setReadingSheet(true);
-      setSheetStatus("Reading the picture. This can take a few minutes.");
-      const chart = await TrainerReadSheet(files[0]);
-      refreshLists();
-      update({ mode: "chart", chartId: chart.id });
-      setSheetStatus("");
-      setReadingSheet(false);
-      edit(chart as unknown as ChartData);
-    } catch (e) {
-      setSheetStatus("");
-      setReadingSheet(false);
-      fail("the picture was not read", e);
     }
   }
 
@@ -583,19 +538,6 @@ export default function TrainerPage() {
                     Delete
                   </button>
                 </div>
-                <button
-                  class="krate-button krate-button-ghost krate-button-sm trainer-sheet"
-                  type="button"
-                  data-tip="Experimental: turn a picture of printed drum music into a chart"
-                  onClick={readSheet}
-                >
-                  <Icon name="lucide:image" />
-                  <LiveText
-                    class="trainer-sheet-label"
-                    text={readingSheet() ? "Cancel reading" : "Read a picture (experimental)"}
-                  />
-                </button>
-                <LiveText class="field-hint" text={sheetStatus()} />
                 <label class="field-label">Play with</label>
                 <Select
                   label="Play with"

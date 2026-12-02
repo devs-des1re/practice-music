@@ -228,26 +228,6 @@ func TestUpdateMetaAndMissingRows(t *testing.T) {
 	}
 }
 
-func TestJobsRoundTrip(t *testing.T) {
-	db := open(t)
-	id, err := db.InsertJob([]byte(`{"a":1}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := db.UpdateJob(id, []byte(`{"a":2}`)); err != nil {
-		t.Fatal(err)
-	}
-	rows, _ := db.Jobs()
-	if len(rows) != 1 || string(rows[0].Data) != `{"a":2}` {
-		t.Fatalf("%+v", rows)
-	}
-	db.DeleteJob(id)
-	rows, _ = db.Jobs()
-	if len(rows) != 0 {
-		t.Fatal("job not deleted")
-	}
-}
-
 type fakeProber struct {
 	calls []string
 }

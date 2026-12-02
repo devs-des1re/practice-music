@@ -31,7 +31,7 @@ test("every link into Settings names a section that exists", () => {
 });
 
 test("every settings section has something to show", () => {
-  assert.ok(sections.size >= 17);
+  assert.ok(sections.size >= 16);
   for (const name of sections) {
     const shown = settings.includes('showIf={section() === "' + name + '"}');
     const kept = settings.includes('data-hidden={section() === "' + name + '" ? "false" : "true"}');

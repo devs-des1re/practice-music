@@ -2,7 +2,6 @@ package packages
 
 import (
 	"context"
-	"fmt"
 	"os/exec"
 	"slices"
 	"strings"
@@ -38,19 +37,4 @@ func WebViewVersion() string {
 		}
 	}
 	return ""
-}
-
-func unpackInstaller(ctx context.Context, installer, target string) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(ctx, "msiexec.exe")
-	command.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow:    true,
-		CreationFlags: noWindow,
-		CmdLine:       fmt.Sprintf(`msiexec.exe /a "%s" /qn TARGETDIR="%s"`, installer, target),
-	}
-	if err := command.Run(); err != nil {
-		return fmt.Errorf("Windows could not unpack the installer: %w", err)
-	}
-	return nil
 }

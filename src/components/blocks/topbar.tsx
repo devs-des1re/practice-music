@@ -69,28 +69,6 @@ export function Topbar(props: TopbarProps) {
             <Icon name="lucide:sliders-vertical" />
             <span>Mixer</span>
           </button>
-          <button
-            class="tab"
-            type="button"
-            aria-pressed={props.panels && props.panels.downloads ? "true" : "false"}
-            data-tip="Show or hide downloads"
-            data-command="workspace.downloads"
-            onClick={() => toggle("downloads")}
-          >
-            <Icon name="lucide:download" />
-            <span>Downloads</span>
-          </button>
-          <button
-            class="tab"
-            type="button"
-            aria-pressed={props.panels && props.panels.browser ? "true" : "false"}
-            data-tip="Show or hide the browser"
-            data-command="workspace.browser"
-            onClick={() => toggle("browser")}
-          >
-            <Icon name="lucide:globe" />
-            <span>Browser</span>
-          </button>
         </nav>
 
         <Link class="krate-button krate-button-secondary krate-button-sm back-link" href="/" showIf={!props.panels}>

@@ -313,7 +313,7 @@ func ImportSongPack(path string) error {
 	if lib == nil {
 		return errLibrary()
 	}
-	dir, err := downloadDir()
+	dir, err := libraryHome()
 	if err != nil {
 		return err
 	}

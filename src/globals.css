@@ -1857,47 +1857,6 @@ input[type="number"].krate-input {
   background: var(--color-danger);
 }
 
-.job-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.job-row:last-child {
-  border-bottom: 0;
-}
-
-.job-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.job-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.job-title {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.job-info {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
-}
-
 .address-bar {
   display: flex;
   align-items: center;
@@ -2039,43 +1998,6 @@ input[type="number"].krate-input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dl-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--color-border);
-}
-
-.dl-queue {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.browser-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-}
-
-.browser-dl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: var(--space-1);
-}
-
-.browser-body .krate-input,
-.browser-body .krate-native-select,
-.browser-dl .krate-button {
-  min-height: var(--control-height-sm);
-  font-size: var(--text-sm);
 }
 
 .path {
@@ -6158,10 +6080,6 @@ input.param-row-value {
   gap: var(--space-1);
 }
 
-.trainer-sheet {
-  align-self: flex-start;
-}
-
 .trainer-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
@@ -6473,16 +6391,6 @@ input.param-row-value {
   }
 }
 
-.dl-needs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-}
-
-.dl-needs[data-hidden="true"],
 .rules-recording[data-hidden="true"],
 .engine-problem[data-hidden="true"] {
   display: none;

@@ -112,7 +112,6 @@ type TrainerDocument struct {
 	Charts       []ChartInfo     `json:"charts"`
 	History      []TrainerRecord `json:"history"`
 	Lanes        []trainer.Lane  `json:"lanes"`
-	SheetReader  bool            `json:"sheetReader"`
 }
 
 type TrainerState struct {
@@ -374,14 +373,13 @@ func TrainerGet() TrainerDocument {
 	for _, chart := range allCharts() {
 		charts = append(charts, chartInfo(chart))
 	}
-	reader := sheetReaderPath() != ""
 	drill.Lock()
 	defer drill.Unlock()
 	loadTrainerLocked()
 	publishTrainerLocked()
 	return TrainerDocument{
 		Setup: drill.file.Setup, OffsetMs: drill.file.OffsetMs, CalibratedAt: drill.file.CalibratedAt,
-		Charts: charts, History: slices.Clone(drill.file.History), Lanes: trainer.Lanes(), SheetReader: reader,
+		Charts: charts, History: slices.Clone(drill.file.History), Lanes: trainer.Lanes(),
 	}
 }
 

@@ -18,9 +18,8 @@ const Version = 1
 const FileName = "settings.json"
 
 type Library struct {
-	Folders            []string `json:"folders"`
-	NormalizeOnImport  bool     `json:"normalizeOnImport"`
-	DisableToolUpdates bool     `json:"disableToolUpdates"`
+	Folders           []string `json:"folders"`
+	NormalizeOnImport bool     `json:"normalizeOnImport"`
 }
 
 type Audio struct {

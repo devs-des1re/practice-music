@@ -18,20 +18,16 @@ import (
 	"practice-music/api/packages"
 	"practice-music/api/refusal"
 	"practice-music/api/stems"
-	"practice-music/api/tools"
 	"practice-music/api/update"
 )
 
 const (
-	ytdlpPackage   = packages.YtDlp
 	builtinPackage = "model-builtin"
 	kitPackage     = "muldjordkit"
 	webviewPackage = "webview"
 
-	ytdlpSource       = "https://github.com/yt-dlp/yt-dlp"
-	firstRuntimeYtdlp = "2025.11.12"
-	versionTimeout    = 15 * time.Second
-	publishPause      = 200 * time.Millisecond
+	versionTimeout = 15 * time.Second
+	publishPause   = 200 * time.Millisecond
 )
 
 type PackageInfo struct {
@@ -107,14 +103,12 @@ var featureList = []struct {
 	name  string
 	needs []string
 }{
-	{"download", "Download songs", []string{packages.FFmpeg, ytdlpPackage, packages.Deno}},
 	{"details", "Read song details and even out loudness", []string{packages.FFmpeg}},
 	{"split-fast", "Split songs with the fast engine", []string{packages.Engine, packages.SixPart}},
 	{"split-builtin", "Split songs with the built-in engine", []string{builtinPackage}},
 	{"split-drums", "Split drums into kick, snare, toms and cymbals", []string{packages.Engine, packages.DrumSplit}},
 	{"split-vocals", "Cleaner vocals", []string{packages.Engine, packages.Vocals}},
 	{"kit", "Sampled drum kit", []string{kitPackage}},
-	{"sheet", "Read pictures of sheet music", []string{packages.SheetReader}},
 }
 
 func loadPackages(dir string) {
@@ -146,8 +140,6 @@ func programVersion(id string, found packages.Found, spec packages.Spec) string 
 	switch id {
 	case packages.FFmpeg:
 		flag = "-version"
-	case packages.Deno:
-		flag = "--version"
 	default:
 		if found.Where == packages.FromApp {
 			return spec.Version
@@ -215,38 +207,6 @@ func catalogItem(manager *packages.Manager, spec packages.Spec) PackageInfo {
 	if own != "" && facts.found.Where != packages.FromOwn {
 		item.Error = "Your chosen copy at " + own + " cannot be used any more."
 		item.From = string(facts.found.Where)
-	}
-	return item
-}
-
-func ytdlpItem(manager *packages.Manager) PackageInfo {
-	item := PackageInfo{
-		ID: ytdlpPackage, Name: "yt-dlp", Purpose: "Downloads songs from video sites.", Licence: "Unlicense",
-		Source: ytdlpSource, Downloads: "the newest release from github.com, checked against its published checksums",
-		CanOwn: true,
-	}
-	if tm == nil {
-		item.Error = "The downloader is not available."
-		return item
-	}
-	status := tm.Status()
-	if status.Source == "" {
-		status.Path, status.Source = tm.Locate()
-	}
-	item.Installed = status.Source != tools.SourceMissing
-	item.Location, item.Version = status.Path, status.Version
-	switch status.Source {
-	case tools.SourceManaged:
-		item.From, item.CanRemove, item.Outdated = string(packages.FromApp), true, status.UpdateAvailable
-	case tools.SourceOwn:
-		item.From = string(packages.FromOwn)
-	case tools.SourcePath:
-		item.From = string(packages.FromSystem)
-	}
-	item.CanInstall = status.Source != tools.SourceOwn && (status.Source != tools.SourceManaged || status.UpdateAvailable)
-	item.Error = status.Error
-	if own := manager.OwnPath(ytdlpPackage); own != "" && status.Source != tools.SourceOwn {
-		item.Error = "Your chosen copy at " + own + " cannot be used any more."
 	}
 	return item
 }
@@ -377,10 +337,6 @@ func buildBoard() PackageBoard {
 	}
 	items := []PackageInfo{}
 	for _, spec := range manager.Specs {
-		if spec.ID == ytdlpPackage {
-			items = append(items, ytdlpItem(manager))
-			continue
-		}
 		items = append(items, catalogItem(manager, spec))
 	}
 	items = append(items, builtinItem(), kitItem(), webviewItem())
@@ -413,12 +369,6 @@ func touchPackages() {
 
 func packagesChanged() {
 	forgetPackageFacts()
-	if tm != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), versionTimeout)
-		defer cancel()
-		tm.Refresh(ctx)
-	}
-	publishTools()
 	refreshSeparationTools()
 	publishPackages()
 }
@@ -427,30 +377,6 @@ func separationBusy() bool {
 	instrumentMu.Lock()
 	defer instrumentMu.Unlock()
 	return instrumentStatus.Job.Running
-}
-
-func chosenYtDlp() string {
-	manager := packageStore()
-	if manager == nil {
-		return ""
-	}
-	found := manager.Locate(ytdlpPackage)
-	if found.Where != packages.FromOwn {
-		return ""
-	}
-	return found.Programs[ytdlpPackage]
-}
-
-func javascriptRuntime() string {
-	manager := packageStore()
-	if manager == nil || tm == nil {
-		return ""
-	}
-	version := tm.Status().Version
-	if version != "" && tools.CompareVersions(version, firstRuntimeYtdlp) < 0 {
-		return ""
-	}
-	return manager.Program(packages.Deno, packages.Deno)
 }
 
 func PackageList() PackageBoard {
@@ -518,14 +444,6 @@ func PackageInstall(id string) error {
 		err := DrumsKitDownload()
 		touchPackages()
 		return err
-	case ytdlpPackage:
-		if tm == nil {
-			return refusal.New("the downloader is not available")
-		}
-		return startPackageJob(id, func(ctx context.Context, _ packages.Progress) error {
-			_, err := tm.Install(ctx)
-			return err
-		})
 	}
 	if _, ok := manager.Spec(id); !ok {
 		return refusal.New("there is no such package")
@@ -572,10 +490,6 @@ func PackageRemove(id string) error {
 		err = RemoveInstrumentModel()
 	case kitPackage:
 		_, err = DrumsKitRemove()
-	case ytdlpPackage:
-		if tm != nil {
-			err = tm.Remove()
-		}
 	default:
 		if separationBusy() {
 			return refusal.New("wait for the separation to finish first")

@@ -33,9 +33,9 @@ function pack(over: Partial<PackageShape>): PackageShape {
 
 const downloading: FeatureShape = {
   id: "download",
-  name: "Download songs",
-  needs: ["ffmpeg", "deno"],
-  missing: ["ffmpeg", "deno"],
+  name: "Read song details",
+  needs: ["ffmpeg", "model-six"],
+  missing: ["ffmpeg", "model-six"],
   bytes: 0,
   ready: false,
   note: "",
@@ -53,7 +53,7 @@ test("a card says where it came from and what uses it", () => {
   assert.equal(card.state, "ready");
   assert.equal(card.fromText, "Found on this computer");
   assert.equal(card.sizeText, "119 MB download, 5.0 MB on disk");
-  assert.equal(card.usedBy, "Download songs");
+  assert.equal(card.usedBy, "Read song details");
   assert.equal(packageCards([pack({ installed: true, outdated: true })], [])[0].installText, "Update (119 MB)");
   assert.equal(packageCards([pack({ phase: "downloading" })], [])[0].state, "busy");
 });
@@ -67,16 +67,16 @@ test("progress shows how far a download has got", () => {
 });
 
 test("a feature offers to install only what it can", () => {
-  const items = [pack({}), pack({ id: "deno", name: "Deno", downloadBytes: 42_917_472 })];
+  const items = [pack({}), pack({ id: "model-six", name: "Six model", downloadBytes: 42_917_472 })];
   const [row] = featureRows([downloading], items);
-  assert.deepEqual(row.install, ["ffmpeg", "deno"]);
+  assert.deepEqual(row.install, ["ffmpeg", "model-six"]);
   assert.equal(row.button, "Install what it needs (162 MB)");
-  assert.equal(row.text, "Needs ffmpeg and Deno");
+  assert.equal(row.text, "Needs ffmpeg and Six model");
   const blocked = featureRows(
     [{ ...downloading, note: "ffmpeg: use your package manager" }],
     [pack({ canInstall: false }), items[1]],
   )[0];
-  assert.deepEqual(blocked.install, ["deno"]);
+  assert.deepEqual(blocked.install, ["model-six"]);
   assert.match(blocked.text, /package manager/);
   const busy = featureRows([downloading], [pack({ phase: "downloading" }), items[1]])[0];
   assert.deepEqual(busy.install, []);

@@ -1,35 +1,25 @@
 import { createEffect } from "@krate/runtime";
-import { DownloadList } from "../../../api/downloads.go";
 import { ImportState } from "../../../api/library.go";
 import { InstrumentStream } from "../../../api/instruments.go";
 import { CancelSongPack, DismissSongPack, PackStream } from "../../../api/packs.go";
-import { downloadNews, importNews, splitNews, type SplitSeen } from "../../lib/job-news";
+import { importNews, splitNews, type SplitSeen } from "../../lib/job-news";
 import { packText } from "../../lib/pack-model";
 import { say, showToast, closeToast } from "../../lib/toast";
 import { logger } from "../../lib/logger";
 
 interface JobMemory {
-  downloads: Record<number, string> | null;
   split: SplitSeen | null;
   importing: boolean;
 }
 
 function jobMemory(): JobMemory {
   const holder = globalThis as unknown as { __pmJobs?: JobMemory };
-  if (!holder.__pmJobs) holder.__pmJobs = { downloads: null, split: null, importing: false };
+  if (!holder.__pmJobs) holder.__pmJobs = { split: null, importing: false };
   return holder.__pmJobs;
 }
 
 export function JobWatch() {
   const packProblem = (e: unknown) => logger.warn("song pack action failed", e);
-
-  createEffect(() => {
-    const list = DownloadList();
-    if (!list) return;
-    const found = downloadNews(jobMemory().downloads, list);
-    jobMemory().downloads = found.states;
-    for (const item of found.news) say(item.tone, item.title, item.text, item.key);
-  });
 
   createEffect(() => {
     const state = InstrumentStream();

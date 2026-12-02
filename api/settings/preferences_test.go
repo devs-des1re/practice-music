@@ -59,12 +59,11 @@ func TestChangedPreferencesSurviveASave(t *testing.T) {
 
 func TestOutOfRangePreferencesAreRejected(t *testing.T) {
 	for name, change := range map[string]func(*Preferences){
-		"glass":  func(p *Preferences) { p.Glass = "frosted" },
-		"seek":   func(p *Preferences) { p.SeekSeconds = 0 },
-		"speed":  func(p *Preferences) { p.SpeedStep = 90 },
-		"fader":  func(p *Preferences) { p.FaderStepDb = 0.3 },
-		"tempo":  func(p *Preferences) { p.TempoStep = 0 },
-		"format": func(p *Preferences) { p.DownloadChoice = "wav:best" },
+		"glass": func(p *Preferences) { p.Glass = "frosted" },
+		"seek":  func(p *Preferences) { p.SeekSeconds = 0 },
+		"speed": func(p *Preferences) { p.SpeedStep = 90 },
+		"fader": func(p *Preferences) { p.FaderStepDb = 0.3 },
+		"tempo": func(p *Preferences) { p.TempoStep = 0 },
 	} {
 		in := Defaults("")
 		change(&in.Preferences)

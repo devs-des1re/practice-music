@@ -6,8 +6,6 @@ import { PlayerDeck } from "../components/blocks/player-deck";
 import { MetronomeDeck } from "../components/blocks/metronome-deck";
 import { LibraryPanel } from "../components/blocks/library-panel";
 import { MixerPanel } from "../components/blocks/mixer-panel";
-import { DownloadsPanel } from "../components/blocks/downloads-panel";
-import { BrowserPanel } from "../components/blocks/browser-panel";
 import {
   ALL_PANELS,
   PANEL_TITLES,
@@ -45,7 +43,7 @@ const STACK_WIDTH = 1000;
 const MOVE_THRESHOLD = 6;
 const GUTTER = 8;
 const REVEAL_MS = 120;
-const ALL_FOLDS: PanelId[] = ["player", "metronome", "library", "mixer", "downloads", "browser"];
+const ALL_FOLDS: PanelId[] = ["player", "metronome", "library", "mixer"];
 
 interface GutterView {
   path: string;
@@ -311,7 +309,7 @@ export default function Workspace() {
   }
 
   function runWorkspaceKey(name: string, at: number) {
-    if (name === "library" || name === "mixer" || name === "downloads" || name === "browser") {
+    if (name === "library" || name === "mixer") {
       setPanel(name, !panels()[name]);
     } else if (name === "practice" || name === "mixing") {
       applyPreset(name);
@@ -327,7 +325,7 @@ export default function Workspace() {
     if (e.target instanceof Element && e.target.matches("input, textarea, select")) return;
     const hit = commandFor(chordOf(e), "workspace");
     const area = hit ? hit.id.split(".")[0] : "";
-    if (area !== "library" && area !== "mixer" && area !== "downloads" && area !== "browser") return;
+    if (area !== "library" && area !== "mixer") return;
     if (panels()[area]) return;
     e.preventDefault();
     setPanel(area, true);
@@ -396,12 +394,6 @@ export default function Workspace() {
           </div>
           <div class="cell" data-tile="mixer" showIf={panels().mixer}>
             <MixerPanel />
-          </div>
-          <div class="cell" data-tile="downloads" showIf={panels().downloads}>
-            <DownloadsPanel />
-          </div>
-          <div class="cell" data-tile="browser" showIf={panels().browser}>
-            <BrowserPanel open={panels().browser} />
           </div>
           {gutters().map((g) => (
             <div

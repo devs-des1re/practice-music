@@ -23,16 +23,14 @@ type Preferences struct {
 	LibrarySort         string  `json:"librarySort"`
 	Artwork             bool    `json:"artwork"`
 	PlayOnLoad          bool    `json:"playOnLoad"`
-	DownloadChoice      string  `json:"downloadChoice"`
 	CheckUpdates        bool    `json:"checkUpdates"`
 }
 
 var (
-	allowedGlass    = []string{"full", "subtle", "off"}
-	allowedSnaps    = []string{"beat", "bar", "off"}
-	allowedSorts    = []string{"added", "title", "artist", "duration"}
-	allowedFaderDb  = []float64{0.1, 0.5, 1}
-	allowedDownload = []string{"last", "mp3:best", "mp3:320", "mp3:256", "mp3:192", "mp3:128", "mp4:best", "mp4:1080", "mp4:720", "mp4:480", "mp4:360"}
+	allowedGlass   = []string{"full", "subtle", "off"}
+	allowedSnaps   = []string{"beat", "bar", "off"}
+	allowedSorts   = []string{"added", "title", "artist", "duration"}
+	allowedFaderDb = []float64{0.1, 0.5, 1}
 )
 
 func DefaultPreferences() Preferences {
@@ -54,7 +52,6 @@ func DefaultPreferences() Preferences {
 		LibrarySort:         "added",
 		Artwork:             true,
 		PlayOnLoad:          false,
-		DownloadChoice:      "last",
 		CheckUpdates:        true,
 	}
 }
@@ -90,7 +87,6 @@ func normalizePreferences(in Preferences) (Preferences, error) {
 		within("tempo step", in.TempoStep, 0.1, 10),
 		within("large tempo step", in.TempoStepLarge, 0.1, 50),
 		oneOf("library sort", in.LibrarySort, allowedSorts),
-		oneOf("download format", in.DownloadChoice, allowedDownload),
 	}
 	for _, err := range checks {
 		if err != nil {

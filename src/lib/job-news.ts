@@ -7,37 +7,6 @@ export interface News {
   text: string;
 }
 
-export interface JobSeen {
-  id: number;
-  state: string;
-  title: string;
-  url: string;
-  error: string;
-}
-
-export function downloadNews(
-  before: Record<number, string> | null,
-  jobs: JobSeen[],
-): { states: Record<number, string>; news: News[] } {
-  const states: Record<number, string> = {};
-  const news: News[] = [];
-  for (const job of jobs) {
-    states[job.id] = job.state;
-    if (!before || before[job.id] === job.state) continue;
-    const name = job.title || job.url;
-    if (job.state === "done")
-      news.push({ key: "download-" + job.id, tone: "success", title: "Download finished", text: name });
-    if (job.state === "failed")
-      news.push({
-        key: "download-" + job.id,
-        tone: "error",
-        title: "Download failed",
-        text: job.error ? name + ": " + job.error : name,
-      });
-  }
-  return { states, news };
-}
-
 export interface SplitSeen {
   finished: number;
   problem: string;

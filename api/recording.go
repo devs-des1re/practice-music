@@ -75,7 +75,7 @@ func StartRecording() (RecordingState, error) {
 	if lib == nil {
 		return RecordingStream.Get(), errLibrary()
 	}
-	dir, err := downloadDir()
+	dir, err := libraryHome()
 	if err != nil {
 		return RecordingStream.Get(), err
 	}

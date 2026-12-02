@@ -6,13 +6,12 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3d3d44)
 ![Status](https://img.shields.io/badge/status-early%20development-3d3d44)
 
-A practice workstation for drummers. Download songs, loop the tricky parts, slow them down, play along with a click and mix everything out to your drum amp.
+A practice workstation for drummers. Load your own songs, loop the tricky parts, slow them down, play along with a click and mix everything out to your drum amp.
 
 The interface is built with Krate Native, the host layer is Go, and the audio runs in a separate Rust engine process so a crash in audio never takes the window down.
 
 ## Planned features
 
-- Browser pane with a yt-dlp powered downloader
 - Library with tags, playlists and loudness normalisation
 - Waveform player with beat-snapped loops, tempo and pitch control
 - Drum removal and drums-only through stem separation
@@ -31,8 +30,6 @@ In place so far:
 - App shell, settings and audio device pickers, with a supervised audio engine process
 - Low-latency audio output on Windows (about 6 ms from button to output) and a metronome with sample-accurate clicks
 - Library with search, tags, playlists, thumbnails and optional loudness normalisation
-- Downloader built on yt-dlp with a queue, progress, retry and cancel
-- Browser pane that sends the current page to the downloader
 - Waveform player with beat-snapped loops, tempo and pitch control, and saved sections
 - A metronome click that follows the loaded song on its own beat grid, through speed changes, loops and skips
 - Mixer with song, click and input channels, EQ, compressor, meters, a master limiter, and separate main and monitor mixes
@@ -51,7 +48,7 @@ In place so far:
 - Several songs selected at once for adding, moving between playlists, editing and deleting
 - Deleted song files go to the Recycle Bin on Windows or the Trash on macOS and Linux, so you can restore them
 - Hands-free rules built from blocks, triggered by your kit, a footswitch, the keyboard or the song, which your own AI model can write for you
-- A drum trainer that shows early and late hits, scores charts from MIDI, MusicXML or its own grid editor, and has an experimental reader for pictures of sheet music
+- A drum trainer that shows early and late hits, and scores charts from MIDI, MusicXML or its own grid editor
 - Sampled drums played from an e-kit over MIDI, with velocity layers, choking, your own sound files, per-pad settings, a hit monitor and a Drums mixer channel
 
 ## Requirements
@@ -76,7 +73,7 @@ PracticeMusic is developed and tested on Windows. The macOS and Linux installers
 
 The installers are not signed. Windows may show a SmartScreen warning. macOS will refuse to open the app until you allow it under System Settings, Privacy and Security.
 
-Downloading songs also needs ffmpeg, yt-dlp and, for YouTube, Deno. Settings, Packages installs them for you on Windows.
+Reading song details, artwork and loudness needs ffmpeg. Settings, Packages installs it for you on Windows.
 
 ## Finding your way around
 
@@ -89,7 +86,7 @@ All setup lives in Settings, so the other pages only hold what you use while pra
 | General  | Appearance, Updates               |
 | Sound    | Audio, Drums, Metronome, Mixer    |
 | Practice | Player, Trainer, Instruments      |
-| Library  | Library, Downloads                |
+| Library  | Library                           |
 | Add-ons  | Packages, AI models               |
 | System   | Backup, Logs, Audio engine, Reset |
 
@@ -99,17 +96,14 @@ Messages appear at the bottom right. Passing ones leave by themselves, warnings 
 
 Open Settings, Packages to see everything PracticeMusic can use that is installed separately, what each one is for, which features need it, where it is, its size and its licence. A feature that is missing something can install it all at once.
 
-Nothing is downloaded until you press Install and confirm. Each file is checked against a SHA-256 that is fixed in the app before it is used, except yt-dlp, which is checked against the checksum list its publisher releases with it. For a computer without internet, download the files elsewhere and use Install from file. For ffmpeg, yt-dlp, Deno and the sheet music reader you can also point PracticeMusic at your own copy.
+Nothing is downloaded until you press Install and confirm. Each file is checked against a SHA-256 that is fixed in the app before it is used. For a computer without internet, download the files elsewhere and use Install from file. For ffmpeg you can also point PracticeMusic at your own copy.
 
-| Package                                     | Used for                          | Installed by the app on |
-| ------------------------------------------- | --------------------------------- | ----------------------- |
-| ffmpeg and ffprobe                          | Downloads, song details, loudness | Windows                 |
-| yt-dlp                                      | Downloading songs                 | Windows, macOS, Linux   |
-| Deno                                        | YouTube downloads                 | Windows, macOS, Linux   |
-| Fast separation engine (stems.cpp)          | Splitting songs quickly           | Windows, macOS, Linux   |
-| Six instrument, drum split and vocal models | Splitting songs                   | Windows, macOS, Linux   |
-| MuldjordKit                                 | Sampled drum kit                  | Windows, macOS, Linux   |
-| Audiveris                                   | Reading sheet music pictures      | Windows                 |
+| Package                                     | Used for                        | Installed by the app on |
+| ------------------------------------------- | ------------------------------- | ----------------------- |
+| ffmpeg and ffprobe                          | Song details, artwork, loudness | Windows                 |
+| Fast separation engine (stems.cpp)          | Splitting songs quickly         | Windows, macOS, Linux   |
+| Six instrument, drum split and vocal models | Splitting songs                 | Windows, macOS, Linux   |
+| MuldjordKit                                 | Sampled drum kit                | Windows, macOS, Linux   |
 
 Where the app cannot install a package, the page says how to get it. The macOS and Linux downloads have not been tried on real machines.
 
@@ -280,11 +274,10 @@ Calibrate once for your kit and headphones under Settings, Trainer: press Calibr
 
 Results show your share of notes on time, how early or late you tend to play and how much you vary, for each drum, with a list of earlier practice. Hands-free rules can start the trainer and read your accuracy.
 
-Get a chart in three ways:
+Get a chart in two ways:
 
 - **Import** a MIDI file or a MusicXML file (`.musicxml`, `.xml` or `.mxl`), which MuseScore can export. Repeats, first and second endings and bar repeat signs are followed. Practice uses the first tempo, flams and other grace notes are not judged, and jumps such as D.S. or coda are not followed.
 - **Write one** in the grid editor, with 8th, 16th, triplet and 32nd note grids and a time signature for each bar. It works with the mouse or the keyboard.
-- **Read a picture** (experimental): with the sheet music reader installed from Settings, Packages, turn a picture or PDF of printed drum music into a chart. It opens in the editor so you can check it. A two bar sheet drawn by computer was read without mistakes, including a tilted and faded copy. Without a drum clef at the start of the line, nothing was read. Photographs of real pages, handwriting and other notation styles have not been tested, and the reader's support for drum notation is limited.
 
 In a test with hits sent from the screen at fixed intervals, measured times varied by about 2 ms and did not drift. This was not measured with a real e-kit.
 
@@ -315,8 +308,6 @@ The optional drum recordings are [MuldjordKit](https://github.com/sfzinstruments
 Instrument separation uses HT Demucs by Meta. The built-in engine runs the six part ONNX conversion published by [StemSplitio](https://huggingface.co/StemSplitio/htdemucs-6s-onnx), listed there under the MIT license, with [tract](https://github.com/sonos/tract) by Sonos.
 
 The fast engine is [stems.cpp](https://github.com/betweentwomidnights/stems.cpp) (MIT), with model files from [thepatch on Hugging Face](https://huggingface.co/thepatch): HT Demucs (MIT), Kim's Mel-Band RoFormer for cleaner vocals (MIT, as stated by its authors) and the aufr33 and jarredou MDX23C drum split model, for which no licence is stated. None of the engines or models are part of the app or the installer. Each one is downloaded only if you choose to.
-
-The experimental picture reader uses [Audiveris](https://github.com/Audiveris/audiveris) (AGPL-3.0), a separate program that is not part of the app or the installer.
 
 The block editor is [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache-2.0), drawn with PracticeMusic's own styles. Its licence is included with the app.
 

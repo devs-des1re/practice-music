@@ -1,27 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { downloadNews, importNews, splitNews } from "../../src/lib/job-news.ts";
+import { importNews, splitNews } from "../../src/lib/job-news.ts";
 import { updateToast, type UpdateView } from "../../src/lib/update-model.ts";
-
-const job = (id: number, state: string, error = "") => ({ id, state, title: "Song " + id, url: "u", error });
-
-test("downloads that finished before the app looked are not announced", () => {
-  const first = downloadNews(null, [job(1, "done"), job(2, "failed")]);
-  assert.deepEqual(first.news, []);
-  assert.deepEqual(downloadNews(first.states, [job(1, "done"), job(2, "failed")]).news, []);
-});
-
-test("a download is announced once when it finishes or fails", () => {
-  const first = downloadNews(null, [job(1, "running"), job(2, "queued")]);
-  const next = downloadNews(first.states, [job(1, "done"), job(2, "failed", "no network"), job(3, "cancelled")]);
-  assert.deepEqual(
-    next.news.map((n) => [n.tone, n.title, n.text]),
-    [
-      ["success", "Download finished", "Song 1"],
-      ["error", "Download failed", "Song 2: no network"],
-    ],
-  );
-});
 
 test("a split is announced when it succeeds or fails, never when cancelled", () => {
   const quiet = { finished: 0, finishedTitle: "", problem: "", modelProblem: "" };

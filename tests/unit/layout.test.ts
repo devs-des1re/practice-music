@@ -44,7 +44,7 @@ test("without lower panels only the two decks are laid out", () => {
 });
 
 test("every rectangle fills the area with no gaps", () => {
-  const tree = defaultTree(only("player", "metronome", "library", "mixer", "downloads"));
+  const tree = defaultTree(only("player", "metronome", "library", "mixer"));
   const geo = geometry(tree);
   const total = Object.values(geo.rects).reduce((sum, r) => sum + r!.w * r!.h, 0);
   assert.ok(Math.abs(total - 1) < 1e-9);
@@ -58,17 +58,13 @@ test("removing a panel hands its space to its neighbour", () => {
   assert.equal(remove({ kind: "leaf", id: "player" }, "player"), null);
 });
 
-test("a new side panel goes below the decks and the next one beside it", () => {
+test("a new side panel goes below the decks", () => {
   const base = defaultTree(only("player", "metronome"));
   const one = add(base, "mixer");
   const geo = geometry(one);
   assert.ok(geo.rects.mixer!.y > geo.rects.player!.y);
   assert.equal(geo.rects.mixer!.w, 1);
-  const two = add(one, "downloads");
-  const geo2 = geometry(two);
-  assert.equal(geo2.rects.downloads!.y, geo2.rects.mixer!.y);
-  assert.ok(geo2.rects.downloads!.x > geo2.rects.mixer!.x);
-  assert.equal(add(two, "mixer"), two);
+  assert.equal(add(one, "mixer"), one);
 });
 
 test("the library is added as a column on the left", () => {
@@ -149,8 +145,8 @@ test("normalise drops hidden panels, adds missing ones and rejects duplicates", 
   const fewer = normalise(saved, only("player", "metronome", "mixer"));
   assert.equal(has(fewer, "library"), false);
   assert.equal(has(fewer, "mixer"), true);
-  const more = normalise(saved, only("player", "metronome", "library", "mixer", "downloads"));
-  assert.equal(has(more, "downloads"), true);
+  const more = normalise(fewer, only("player", "metronome", "library", "mixer"));
+  assert.equal(has(more, "library"), true);
   const dupes: Node = {
     kind: "split",
     dir: "row",
@@ -199,4 +195,15 @@ test("collapsing needs a visible neighbour and a measured stage", () => {
   const everything = new Set<PanelId>(["player", "metronome"]);
   assert.equal(Object.keys(geometry(tree, { stage: { w: 1000, h: 600 }, collapsed: everything }).folds).length, 0);
   assert.equal(Object.keys(geometry(tree, { collapsed: new Set<PanelId>(["metronome"]) }).folds).length, 0);
+});
+
+test("a saved layout that holds a removed panel is thrown away", () => {
+  const old = {
+    kind: "split",
+    dir: "row",
+    ratio: 0.5,
+    a: { kind: "leaf", id: "player" },
+    b: { kind: "leaf", id: "downloads" },
+  };
+  assert.equal(parseTree(old), null);
 });

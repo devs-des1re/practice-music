@@ -113,10 +113,6 @@ CREATE TABLE IF NOT EXISTS sections (
 	end_ms REAL NOT NULL,
 	created_at INTEGER NOT NULL DEFAULT 0
 );
-CREATE TABLE IF NOT EXISTS jobs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	data TEXT NOT NULL
-);
 CREATE TABLE IF NOT EXISTS scenes (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	name TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -535,46 +531,4 @@ func (d *DB) MoveInPlaylist(playlistID, songID int64, newPosition int) error {
 		}
 	}
 	return nil
-}
-
-type JobRow struct {
-	ID   int64
-	Data []byte
-}
-
-func (d *DB) InsertJob(data []byte) (int64, error) {
-	res, err := d.db.Exec(`INSERT INTO jobs (data) VALUES (?)`, string(data))
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
-}
-
-func (d *DB) UpdateJob(id int64, data []byte) error {
-	res, err := d.db.Exec(`UPDATE jobs SET data = ? WHERE id = ?`, string(data), id)
-	return affected(res, err)
-}
-
-func (d *DB) DeleteJob(id int64) error {
-	_, err := d.db.Exec(`DELETE FROM jobs WHERE id = ?`, id)
-	return err
-}
-
-func (d *DB) Jobs() ([]JobRow, error) {
-	rows, err := d.db.Query(`SELECT id, data FROM jobs ORDER BY id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []JobRow
-	for rows.Next() {
-		var r JobRow
-		var data string
-		if err := rows.Scan(&r.ID, &data); err != nil {
-			return nil, err
-		}
-		r.Data = []byte(data)
-		out = append(out, r)
-	}
-	return out, rows.Err()
 }

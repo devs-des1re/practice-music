@@ -15,7 +15,6 @@ const (
 	SourceMIDI     = "midi"
 	SourceMusicXML = "musicxml"
 	SourceGrid     = "grid"
-	SourceSheet    = "sheet"
 
 	MinBpm = 20.0
 	MaxBpm = 400.0
@@ -170,7 +169,7 @@ func (c *Chart) Normalize() error {
 	if c.Name == "" {
 		c.Name = "Untitled chart"
 	}
-	if !slices.Contains([]string{SourceMIDI, SourceMusicXML, SourceGrid, SourceSheet}, c.Source) {
+	if !slices.Contains([]string{SourceMIDI, SourceMusicXML, SourceGrid}, c.Source) {
 		c.Source = SourceGrid
 	}
 	if math.IsNaN(c.Bpm) || c.Bpm <= 0 {

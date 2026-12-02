@@ -18,7 +18,7 @@ import { CheckForUpdate } from "../../api/updates.go";
 import { chordOf, commandFor, pressedCommand } from "../lib/keymap";
 import { applyScale } from "../lib/appearance";
 import { applyPrefs } from "../lib/prefs";
-import { DOWNLOAD_CHOICES, FALLBACK_PREFERENCES } from "../lib/prefs-model";
+import { FALLBACK_PREFERENCES } from "../lib/prefs-model";
 import { NumberInput } from "../components/ui/number-input";
 import { emptyDevices, loadDevices } from "../lib/devices";
 import { emptyEngine } from "../lib/engine";
@@ -76,7 +76,6 @@ const SECTION_CHOICES = [
   { value: "trainer", label: "Practice: Trainer" },
   { value: "instruments", label: "Practice: Instruments" },
   { value: "library", label: "Library: Library" },
-  { value: "downloads", label: "Library: Downloads" },
   { value: "packages", label: "Add-ons: Packages" },
   { value: "ai", label: "Add-ons: AI models" },
   { value: "backup", label: "System: Backup" },
@@ -119,7 +118,6 @@ const SORT_CHOICES = [
   { value: "duration", label: "Length" },
 ];
 
-const DOWNLOAD_DEFAULTS = [{ value: "last", label: "The one used last" }].concat(DOWNLOAD_CHOICES);
 const FALLBACK_RATES = [44100, 48000, 96000];
 
 function clone<T>(value: T): T {
@@ -680,18 +678,6 @@ export default function SettingsPage() {
                   Library
                 </span>
               </button>
-              <button
-                class="rail-item"
-                type="button"
-                data-section="downloads"
-                data-active={section() === "downloads" ? "true" : "false"}
-                onClick={() => setSection("downloads")}
-              >
-                <span class="rail-label">
-                  <Icon name="lucide:download" />
-                  Downloads
-                </span>
-              </button>
               <span class="rail-title">Add-ons</span>
               <button
                 class="rail-item"
@@ -967,6 +953,7 @@ export default function SettingsPage() {
                     <p class="empty" showIf={(draft()?.library.folders.length ?? 1) === 0}>
                       No library folder yet.
                     </p>
+                    <p class="field-hint">Recordings and song packs are saved in the first folder.</p>
                     <Toggle
                       id="library-normalize"
                       label="Normalise loudness on import"
@@ -1197,47 +1184,6 @@ export default function SettingsPage() {
                         onCommit={(v) => prefer((p) => (p.tempoStepLarge = v))}
                       />
                     </Field>
-                  </PanelBody>
-                </Panel>
-              </div>
-
-              <div class="pane" showIf={section() === "downloads"}>
-                <Panel>
-                  <PanelHead title="Downloads" />
-                  <PanelBody>
-                    <Field
-                      label="Default format and quality"
-                      htmlFor="pref-download"
-                      hint="What a new download starts with."
-                    >
-                      <Select
-                        id="pref-download"
-                        value={draft()?.preferences.downloadChoice ?? FALLBACK_PREFERENCES.downloadChoice}
-                        options={DOWNLOAD_DEFAULTS}
-                        onChange={(v) => prefer((p) => (p.downloadChoice = v))}
-                      />
-                    </Field>
-                    <Toggle
-                      id="library-tool-updates"
-                      label="Update yt-dlp automatically"
-                      hint="Only for the copy PracticeMusic manages."
-                      checked={!draft()?.library.disableToolUpdates}
-                      onChange={(v) => edit((s) => (s.library.disableToolUpdates = !v))}
-                    />
-                    <LiveText
-                      class="field-hint"
-                      text={"New downloads are saved in " + (draft()?.library.folders[0] || "the library folder") + "."}
-                    />
-                    <div class="actions">
-                      <button
-                        class="krate-button krate-button-secondary krate-button-sm"
-                        type="button"
-                        onClick={() => setSection("packages")}
-                      >
-                        <Icon name="lucide:package" />
-                        yt-dlp, ffmpeg and Deno in Packages
-                      </button>
-                    </div>
                   </PanelBody>
                 </Panel>
               </div>

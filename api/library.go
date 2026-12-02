@@ -171,7 +171,7 @@ func ImportFiles(paths []string, playlistID int64) error {
 	if lib == nil {
 		return errLibrary()
 	}
-	dir, err := downloadDir()
+	dir, err := libraryHome()
 	if err != nil {
 		return err
 	}

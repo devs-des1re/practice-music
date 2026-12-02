@@ -1,4 +1,4 @@
-export type PanelId = "player" | "metronome" | "library" | "mixer" | "downloads" | "browser";
+export type PanelId = "player" | "metronome" | "library" | "mixer";
 
 export type Dir = "row" | "col";
 
@@ -49,9 +49,9 @@ export interface Geometry {
   folds: Partial<Record<PanelId, Fold>>;
 }
 
-export const ALL_PANELS: PanelId[] = ["player", "metronome", "library", "mixer", "downloads", "browser"];
+export const ALL_PANELS: PanelId[] = ["player", "metronome", "library", "mixer"];
 
-export const LOWER_PANELS: PanelId[] = ["library", "mixer", "downloads", "browser"];
+export const LOWER_PANELS: PanelId[] = ["library", "mixer"];
 
 export const FIXED_PANELS: PanelId[] = ["player", "metronome"];
 
@@ -60,8 +60,6 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   metronome: "Metronome",
   library: "Library",
   mixer: "Mixer",
-  downloads: "Downloads",
-  browser: "Browser",
 };
 
 export const MIN_RATIO = 0.08;
@@ -90,7 +88,7 @@ function withLead(lead: PanelId, ratio: number, ids: PanelId[]): Node {
   return split("row", ratio, leaf(lead), chain(rest));
 }
 
-const SIDE_PANELS: PanelId[] = ["mixer", "downloads", "browser"];
+const SIDE_PANELS: PanelId[] = ["mixer"];
 
 function framed(decks: Node, below: PanelId[], visible: (id: PanelId) => boolean, ratio: number, lead?: PanelId): Node {
   const others = below.filter(visible);
