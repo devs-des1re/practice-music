@@ -201,7 +201,8 @@
   --color-accent-text: #0a0a0a;
   --color-accent-soft: #262626;
   --color-accent-line: #5e5e5e;
-  --color-glass: #2a2a2e94;
+  --color-glass: #1f1f23f2;
+  --color-menu: #1c1c20;
   --color-glass-edge: #ffffff2b;
   --color-glass-line: #ffffff1f;
   --color-sheen: #ffffff14;
@@ -4595,6 +4596,12 @@ input.param-row-value {
   box-shadow: var(--glass-rim);
 }
 
+.menu {
+  background-color: var(--color-menu);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .pm-modal .pm-modal-content {
   box-shadow:
     var(--glass-rim),
@@ -4609,7 +4616,7 @@ input.param-row-value {
 :root[data-glass="subtle"] {
   --color-sheen: #ffffff0a;
   --color-glass-edge: #ffffff17;
-  --color-glass: #222225d6;
+  --color-glass: #1b1b1ef8;
   --glass-blur: blur(12px) saturate(130%);
 }
 
