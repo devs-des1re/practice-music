@@ -649,6 +649,7 @@ export function MixerPanel() {
               class="krate-button krate-button-secondary krate-button-sm"
               type="button"
               aria-haspopup="menu"
+              data-menu-for="scene-menu"
               data-tip="Save, rename or delete scenes"
               onClick={openSceneMenu}
             >

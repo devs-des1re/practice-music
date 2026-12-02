@@ -59,6 +59,7 @@ export function Menu(props: MenuProps) {
       if (!props.open) return;
       const el = document.getElementById(props.id);
       if (el && e.target instanceof Node && el.contains(e.target)) return;
+      if (e.target instanceof Element && e.target.closest('[data-menu-for="' + props.id + '"]')) return;
       props.onClose();
     };
     const key = (e: KeyboardEvent) => {
