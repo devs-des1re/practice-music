@@ -6,6 +6,7 @@ export interface MenuItem {
   keys?: string;
   tone?: string;
   disabled?: boolean;
+  checked?: boolean;
   separator?: boolean;
   onSelect?: () => void;
 }
@@ -110,10 +111,14 @@ export function Menu(props: MenuProps) {
             role="menuitem"
             key={item.label + i}
             data-tone={item.tone || ""}
+            data-checked={item.checked === undefined ? "none" : item.checked ? "true" : "false"}
             disabled={item.disabled}
             onClick={() => choose(item)}
           >
-            <span>{item.label}</span>
+            <span class="menu-check">
+              <Icon name="lucide:check" />
+            </span>
+            <span class="menu-label">{item.label}</span>
             <span class="menu-key" showIf={!!item.keys}>
               {item.keys || ""}
             </span>

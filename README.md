@@ -77,7 +77,7 @@ Reading song details, artwork and loudness needs ffmpeg. Settings, Packages inst
 
 ## Finding your way around
 
-The top bar holds Record, Hands-free, Trainer and, on the workspace, Layout, followed by the keyboard shortcut list and Settings. On a small window it folds into a menu.
+The top bar holds Record, Hands-free, Trainer and, on the workspace, Layout, followed by the keyboard shortcut list and Settings. The Layout menu shows or hides the Library and Mixer panels and switches between the practice and mixing arrangements. On a small window the bar folds into a menu. Moving between pages fades, unless your system asks for reduced motion.
 
 All setup lives in Settings, so the other pages only hold what you use while practising.
 

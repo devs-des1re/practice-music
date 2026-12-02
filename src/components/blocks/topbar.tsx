@@ -1,5 +1,6 @@
-import { createSignal } from "@krate/runtime";
-import { Menu } from "../ui/menu";
+import { createSignal, createEffect } from "@krate/runtime";
+import { Menu, type MenuItem } from "../ui/menu";
+import { commandKeys } from "../../lib/keymap";
 import { RecordButton } from "./record-button";
 import { HandsFreeStatus } from "./handsfree-host";
 import type { PanelKey, PanelSet } from "../../lib/workspace";
@@ -14,12 +15,12 @@ export interface TopbarProps {
 export function Topbar(props: TopbarProps) {
   const [menu, setMenu] = createSignal(false);
   const [layoutOpen, setLayoutOpen] = createSignal(false);
+  const [layoutItems, setLayoutItems] = createSignal<MenuItem[]>([]);
   const [layoutX, setLayoutX] = createSignal(0);
   const [layoutY, setLayoutY] = createSignal(0);
 
   const toggle = (key: PanelKey) => {
     if (props.onToggle) props.onToggle(key);
-    setMenu(false);
   };
   const preset = (name: string) => {
     if (props.onPreset) props.onPreset(name);
@@ -27,6 +28,28 @@ export function Topbar(props: TopbarProps) {
   const reset = () => {
     if (props.onReset) props.onReset();
   };
+  createEffect(() => {
+    const shown = props.panels;
+    setLayoutItems([
+      {
+        label: "Library",
+        keys: commandKeys("workspace.library"),
+        checked: !!shown?.library,
+        onSelect: () => toggle("library"),
+      },
+      {
+        label: "Mixer",
+        keys: commandKeys("workspace.mixer"),
+        checked: !!shown?.mixer,
+        onSelect: () => toggle("mixer"),
+      },
+      { label: "", separator: true },
+      { label: "Practice layout", checked: false, onSelect: () => preset("practice") },
+      { label: "Mixing layout", checked: false, onSelect: () => preset("mixing") },
+      { label: "", separator: true },
+      { label: "Reset panels", checked: false, onSelect: reset },
+    ]);
+  });
   const shortcuts = () => {
     window.dispatchEvent(new CustomEvent("pm:help"));
   };
@@ -46,31 +69,6 @@ export function Topbar(props: TopbarProps) {
       </div>
 
       <div class="topbar-menu">
-        <nav class="nav-tabs" aria-label="Panels" showIf={!!props.panels}>
-          <button
-            class="tab"
-            type="button"
-            aria-pressed={props.panels && props.panels.library ? "true" : "false"}
-            data-tip="Show or hide the library"
-            data-command="workspace.library"
-            onClick={() => toggle("library")}
-          >
-            <Icon name="lucide:library-big" />
-            <span>Library</span>
-          </button>
-          <button
-            class="tab"
-            type="button"
-            aria-pressed={props.panels && props.panels.mixer ? "true" : "false"}
-            data-tip="Show or hide the mixer"
-            data-command="workspace.mixer"
-            onClick={() => toggle("mixer")}
-          >
-            <Icon name="lucide:sliders-vertical" />
-            <span>Mixer</span>
-          </button>
-        </nav>
-
         <Link class="krate-button krate-button-secondary krate-button-sm back-link" href="/" showIf={!props.panels}>
           <Icon name="lucide:arrow-left" />
           Workspace
@@ -94,7 +92,7 @@ export function Topbar(props: TopbarProps) {
             type="button"
             aria-haspopup="menu"
             showIf={!!props.panels}
-            data-tip="Workspace layouts"
+            data-tip="Show or hide the library and mixer, or change the layout"
             onClick={openLayout}
           >
             <Icon name="lucide:layout-template" />
@@ -145,12 +143,7 @@ export function Topbar(props: TopbarProps) {
         x={layoutX()}
         y={layoutY()}
         onClose={() => setLayoutOpen(false)}
-        items={[
-          { label: "Practice layout", onSelect: () => preset("practice") },
-          { label: "Mixing layout", onSelect: () => preset("mixing") },
-          { label: "", separator: true },
-          { label: "Reset panels", onSelect: reset },
-        ]}
+        items={layoutItems()}
       />
     </header>
   );

@@ -17,5 +17,6 @@ export default defineConfig({
       usage: { microphone: "PracticeMusic reads your instrument or line input so you can hear it in the mix." },
     },
     lean: { ignore: ["KR7272"] },
+    viewTransitions: "auto",
   },
 });
