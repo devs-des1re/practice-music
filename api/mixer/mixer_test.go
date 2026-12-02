@@ -194,9 +194,3 @@ func TestSameNoticesAnyDifference(t *testing.T) {
 		t.Fatal("master change missed")
 	}
 }
-
-func TestChannelLabelsAreOneBased(t *testing.T) {
-	if ChannelLabel(0) != "1-2" || ChannelLabel(2) != "3-4" {
-		t.Fatalf("%s %s", ChannelLabel(0), ChannelLabel(2))
-	}
-}

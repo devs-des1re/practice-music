@@ -195,7 +195,3 @@ func Same(a, b Board) bool {
 	}
 	return true
 }
-
-func ChannelLabel(offset int) string {
-	return fmt.Sprintf("%d-%d", offset+1, offset+2)
-}

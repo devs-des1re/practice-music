@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -209,19 +208,6 @@ func catalogItem(manager *packages.Manager, spec packages.Spec) PackageInfo {
 		item.From = string(facts.found.Where)
 	}
 	return item
-}
-
-func folderBytes(root string) int64 {
-	total := int64(0)
-	_ = filepath.WalkDir(root, func(_ string, entry os.DirEntry, err error) error {
-		if err == nil && entry.Type().IsRegular() {
-			if info, err := entry.Info(); err == nil {
-				total += info.Size()
-			}
-		}
-		return nil
-	})
-	return total
 }
 
 func builtinItem() PackageInfo {
@@ -437,7 +423,7 @@ func PackageInstall(id string) error {
 	manager := packageStore()
 	switch id {
 	case builtinPackage:
-		err := DownloadInstrumentModel()
+		err := downloadInstrumentModel()
 		touchPackages()
 		return err
 	case kitPackage:
@@ -469,7 +455,7 @@ func PackageCancel(id string) {
 	boot()
 	switch id {
 	case builtinPackage:
-		CancelInstrumentDownload()
+		cancelInstrumentDownload()
 	case kitPackage:
 		DrumsKitCancel()
 	default:
@@ -487,7 +473,7 @@ func PackageRemove(id string) error {
 	var err error
 	switch id {
 	case builtinPackage:
-		err = RemoveInstrumentModel()
+		err = removeInstrumentModel()
 	case kitPackage:
 		_, err = DrumsKitRemove()
 	default:

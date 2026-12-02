@@ -219,20 +219,6 @@ func PlayerCurrent() (PlayerOpened, error) {
 	return PlayerOpened{DurationMs: ps.DurationMs, Peaks: playerPeaks, Grid: ps.Grid}, nil
 }
 
-func PlayerClose() error {
-	boot()
-	if !playerSnapshot().Loaded {
-		return nil
-	}
-	_ = playerControl(engine.PlayerControl{Action: "pause"})
-	playerMu.Lock()
-	playerPeaks = nil
-	playerMu.Unlock()
-	playerUpdate(func(p *PlayerState) { *p = defaultPlayerState() })
-	detachInstruments()
-	return nil
-}
-
 func PlayerPlay() error {
 	boot()
 	return playerControl(engine.PlayerControl{Action: "play"})

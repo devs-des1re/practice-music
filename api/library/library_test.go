@@ -169,16 +169,12 @@ func TestPlaylistsKeepOrderAndSurviveSongDeletion(t *testing.T) {
 	if !reflect.DeepEqual(list(), []string{"B", "C", "A"}) {
 		t.Fatalf("after move %v", list())
 	}
-	db.RemoveFromPlaylist(pl.ID, c)
-	if !reflect.DeepEqual(list(), []string{"B", "A"}) {
-		t.Fatalf("after remove %v", list())
-	}
 	db.Delete(b)
-	if !reflect.DeepEqual(list(), []string{"A"}) {
+	if !reflect.DeepEqual(list(), []string{"C", "A"}) {
 		t.Fatalf("deleting a song should drop it from playlists: %v", list())
 	}
 	pls, _ := db.Playlists()
-	if len(pls) != 1 || pls[0].Count != 1 {
+	if len(pls) != 1 || pls[0].Count != 2 {
 		t.Fatalf("playlists %+v", pls)
 	}
 	if err := db.RenamePlaylist(pl.ID, "Groove"); err != nil {

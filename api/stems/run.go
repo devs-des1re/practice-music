@@ -12,13 +12,12 @@ import (
 )
 
 const (
-	StageReading    = "reading"
-	StagePreparing  = "preparing"
-	StageSeparating = "separating"
-	StageParts      = "parts"
-	stageDone       = "done"
-	stageError      = "error"
-	keptErrorBytes  = 2000
+	StageReading   = "reading"
+	StagePreparing = "preparing"
+	StageParts     = "parts"
+	stageDone      = "done"
+	stageError     = "error"
+	keptErrorBytes = 2000
 )
 
 type Progress struct {

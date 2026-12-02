@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	ModelName    = "htdemucs_6s"
 	ModelCommit  = "49df9b6989cf2150840ea65b0bef77a2e471b678"
 	ModelFile    = "htdemucs_6s_fp16weights.onnx"
 	ModelURL     = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/" + ModelCommit + "/" + ModelFile

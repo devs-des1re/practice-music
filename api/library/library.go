@@ -296,11 +296,6 @@ func (d *DB) SetThumb(id int64, name string) error {
 	return affected(res, err)
 }
 
-func (d *DB) SetSourceURL(id int64, url string) error {
-	res, err := d.db.Exec(`UPDATE songs SET source_url = ? WHERE id = ?`, url, id)
-	return affected(res, err)
-}
-
 func (d *DB) Delete(id int64) error {
 	res, err := d.db.Exec(`DELETE FROM songs WHERE id = ?`, id)
 	return affected(res, err)
@@ -466,13 +461,6 @@ func (d *DB) AddToPlaylist(playlistID int64, songIDs []int64) error {
 		}
 	}
 	return nil
-}
-
-func (d *DB) RemoveFromPlaylist(playlistID, songID int64) error {
-	if _, err := d.db.Exec(`DELETE FROM playlist_items WHERE playlist_id = ? AND song_id = ?`, playlistID, songID); err != nil {
-		return err
-	}
-	return d.compact(playlistID)
 }
 
 func (d *DB) compact(playlistID int64) error {

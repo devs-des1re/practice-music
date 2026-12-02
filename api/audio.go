@@ -314,21 +314,6 @@ func ResetLatency() LatencyState {
 	return Latency.Get()
 }
 
-func SetMetronome(bpm float64, volume float64, beatsPerBar int, running bool) (engine.MetronomeState, error) {
-	boot()
-	st := GetMetronome()
-	st.Bpm = bpm
-	st.Volume = volume
-	st.BeatsPerBar = beatsPerBar
-	if _, err := SetMetronomeState(st); err != nil {
-		return engine.MetronomeState{}, err
-	}
-	if running {
-		return startMetronome()
-	}
-	return stopMetronome()
-}
-
 func MeasureLoopback(inputDevice string, count int) (engine.LoopbackResult, error) {
 	boot()
 	ctx, cancel := context.WithCancel(context.Background())

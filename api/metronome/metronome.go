@@ -15,7 +15,6 @@ const (
 	MaxBars        = 64
 
 	LevelMute   = 0
-	LevelSoft   = 1
 	LevelNormal = 2
 	LevelAccent = 3
 )

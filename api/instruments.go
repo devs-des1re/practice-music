@@ -74,13 +74,6 @@ type InstrumentState struct {
 	Song          SongInstruments     `json:"song"`
 }
 
-type InstrumentModelInfo struct {
-	Bytes   int64  `json:"bytes"`
-	Source  string `json:"source"`
-	Credit  string `json:"credit"`
-	License string `json:"license"`
-}
-
 type SeparationEstimate struct {
 	Known      bool    `json:"known"`
 	Seconds    float64 `json:"seconds"`
@@ -234,11 +227,7 @@ func Instruments() InstrumentState {
 	return publishInstruments()
 }
 
-func InstrumentModel() InstrumentModelInfo {
-	return InstrumentModelInfo{Bytes: stems.ModelBytes, Source: stems.ModelSource, Credit: stems.ModelCredit, License: stems.ModelLicense}
-}
-
-func DownloadInstrumentModel() error {
+func downloadInstrumentModel() error {
 	boot()
 	model, _ := instrumentParts()
 	instrumentMu.Lock()
@@ -270,7 +259,7 @@ func DownloadInstrumentModel() error {
 	return nil
 }
 
-func CancelInstrumentDownload() {
+func cancelInstrumentDownload() {
 	boot()
 	instrumentMu.Lock()
 	defer instrumentMu.Unlock()
@@ -279,7 +268,7 @@ func CancelInstrumentDownload() {
 	}
 }
 
-func RemoveInstrumentModel() error {
+func removeInstrumentModel() error {
 	boot()
 	model, _ := instrumentParts()
 	instrumentMu.Lock()

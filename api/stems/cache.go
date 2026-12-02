@@ -28,7 +28,6 @@ const (
 	MaxDB         = 12.0
 	MaxParts      = 16
 	DrumsPart     = "drums"
-	RestPart      = "kitrest"
 	manifestName  = "stems.json"
 	mixName       = "mix.json"
 	partSuffix    = ".part"

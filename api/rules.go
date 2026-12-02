@@ -22,7 +22,6 @@ const (
 	rulesPublishPause = 100 * time.Millisecond
 	maxFeedbackKept   = 20
 	maxRulesBytes     = 2 << 20
-	takeQuietEnds     = 4 * time.Second
 )
 
 type RuleFeedback struct {
