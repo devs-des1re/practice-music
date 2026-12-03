@@ -83,7 +83,7 @@ func (f *updateFlow) snapshot() UpdateState {
 	return f.state
 }
 
-func (f *updateFlow) check(ctx context.Context, quiet bool) (UpdateState, error) {
+func (f *updateFlow) check(ctx context.Context) (UpdateState, error) {
 	f.mu.Lock()
 	busy := f.state.Phase == updateChecking || f.state.Phase == updateDownloading
 	f.mu.Unlock()
@@ -93,13 +93,7 @@ func (f *updateFlow) check(ctx context.Context, quiet bool) (UpdateState, error)
 	f.set(func(s *UpdateState) { *s = UpdateState{Phase: updateChecking, Current: f.current} })
 	found, err := f.client.Newest(ctx, f.current, f.system)
 	if err != nil {
-		return f.set(func(s *UpdateState) {
-			if quiet {
-				s.Phase = updateIdle
-				return
-			}
-			s.Phase, s.Error = updateFailed, err.Error()
-		}), err
+		return f.set(func(s *UpdateState) { s.Phase, s.Error = updateFailed, err.Error() }), err
 	}
 	f.mu.Lock()
 	f.found = found
@@ -191,8 +185,8 @@ func AutoCheckForUpdate() UpdateState {
 			_ = os.RemoveAll(flow.dir)
 			ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
 			defer cancel()
-			if _, err := flow.check(ctx, true); err != nil {
-				logger.Infof("update check skipped: %v", err)
+			if _, err := flow.check(ctx); err != nil {
+				logger.Warnf("update check failed: %v", err)
 			}
 		}()
 	})
@@ -202,7 +196,7 @@ func AutoCheckForUpdate() UpdateState {
 func CheckForUpdate() (UpdateState, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
 	defer cancel()
-	return updater().check(ctx, false)
+	return updater().check(ctx)
 }
 
 func InstallUpdate() error {

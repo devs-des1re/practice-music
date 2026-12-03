@@ -47,16 +47,31 @@ export interface UpdateCard extends UpdateBanner {
   tone: "info" | "warning";
   title: string;
   percent: number | null;
+  sticky: boolean;
 }
 
+export const CHECK_FAILED_TITLE = "Failed checking new updates!";
+export const CHECK_FAILED_TEXT = "Please check your internet connection and try again";
+
 export function updateToast(state: UpdateView): UpdateCard {
+  if (state.phase === "failed")
+    return {
+      shown: true,
+      text: CHECK_FAILED_TEXT,
+      offer: false,
+      busy: false,
+      tone: "warning",
+      title: CHECK_FAILED_TITLE,
+      percent: null,
+      sticky: false,
+    };
   const banner = updateBanner(state);
   let title = "Update available";
   if (state.phase === "downloading") title = "Downloading the update";
   else if (state.phase === "opened") title = "Installing the update";
   const percent = banner.busy && state.size > 0 ? Math.min(100, Math.floor((state.done / state.size) * 100)) : null;
   const failed = state.phase === "available" && state.error !== "";
-  return { ...banner, tone: failed ? "warning" : "info", title, percent };
+  return { ...banner, tone: failed ? "warning" : "info", title, percent, sticky: true };
 }
 
 export function updateStatus(state: UpdateView): string {

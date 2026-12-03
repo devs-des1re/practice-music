@@ -64,7 +64,7 @@ The installers are not signed. Windows may show a SmartScreen warning. macOS wil
 
 ### Updates
 
-When it starts, PracticeMusic asks GitHub for the newest release, pre-releases included. If there is a newer one, a message offers it. Nothing is downloaded until you press Update and confirm. The app then downloads the installer for your system, checks it against the SHA-256 that GitHub publishes for it, opens it and closes itself. You finish the steps in the installer.
+When it starts, PracticeMusic asks GitHub for the newest release, pre-releases included. If there is a newer one, a message offers it. If GitHub cannot be reached, a message says the check failed. Nothing is downloaded until you press Update and confirm. The app then downloads the installer for your system, checks it against the SHA-256 that GitHub publishes for it, opens it and closes itself. You finish the steps in the installer.
 
 The check protects against a damaged or swapped download, but the installers are not signed, so it trusts whoever can publish releases in this repository. Turn the check at startup off, or check by hand, under Settings, Updates.
 

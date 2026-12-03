@@ -47,3 +47,20 @@ test("the update toast warns after a failed try and counts while downloading", (
   const busy = updateToast({ ...found, phase: "downloading", done: 1048576 });
   assert.deepEqual([busy.title, busy.percent], ["Downloading the update", 25]);
 });
+
+test("a failed update check shows a short warning asking to check the connection", () => {
+  const card = updateToast({ ...found, phase: "failed", latest: "", error: "dial tcp: no such host" });
+  assert.deepEqual(
+    [card.shown, card.tone, card.sticky, card.offer, card.title, card.text],
+    [
+      true,
+      "warning",
+      false,
+      false,
+      "Failed checking new updates!",
+      "Please check your internet connection and try again",
+    ],
+  );
+  assert.equal(updateToast({ ...found, phase: "current" }).shown, false);
+  assert.equal(updateToast(found).sticky, true);
+});

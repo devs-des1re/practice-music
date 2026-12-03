@@ -56,7 +56,7 @@ export function UpdateWatch() {
         text: card.text,
         progress: card.percent,
         actions: buttons,
-        sticky: true,
+        sticky: card.sticky,
         signature: state.phase + " " + state.latest + " " + state.error,
         onDismiss: state.phase === "available" ? () => hideOffer() : undefined,
       });

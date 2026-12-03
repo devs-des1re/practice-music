@@ -70,7 +70,7 @@ func TestAnUpdateIsDownloadedCheckedAndOpened(t *testing.T) {
 	if _, err := rig.flow.start(); err == nil {
 		t.Fatal("nothing can be installed before a check")
 	}
-	state, err := rig.flow.check(context.Background(), false)
+	state, err := rig.flow.check(context.Background())
 	if err != nil || state.Phase != updateAvailable || state.Latest != "0.2.0" || !state.CanInstall || state.Notes != "Better" {
 		t.Fatalf("%+v %v", state, err)
 	}
@@ -96,7 +96,7 @@ func TestAnUpdateIsDownloadedCheckedAndOpened(t *testing.T) {
 func TestARefusedInstallerLeavesTheUpdateOnOffer(t *testing.T) {
 	rig := newFlowRig(t, "0.1.0", http.StatusOK)
 	rig.refuse = errors.New("Windows did not give permission to run it")
-	if _, err := rig.flow.check(context.Background(), false); err != nil {
+	if _, err := rig.flow.check(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	work, err := rig.flow.start()
@@ -112,7 +112,7 @@ func TestARefusedInstallerLeavesTheUpdateOnOffer(t *testing.T) {
 
 func TestACancelledDownloadOpensNothing(t *testing.T) {
 	rig := newFlowRig(t, "0.1.0", http.StatusOK)
-	if _, err := rig.flow.check(context.Background(), false); err != nil {
+	if _, err := rig.flow.check(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	work, err := rig.flow.start()
@@ -126,13 +126,9 @@ func TestACancelledDownloadOpensNothing(t *testing.T) {
 	}
 }
 
-func TestAFailedCheckOnlySpeaksUpWhenAsked(t *testing.T) {
+func TestAFailedCheckSaysSo(t *testing.T) {
 	rig := newFlowRig(t, "0.1.0", http.StatusForbidden)
-	state, err := rig.flow.check(context.Background(), true)
-	if err == nil || state.Phase != updateIdle || state.Error != "" {
-		t.Fatalf("%+v %v", state, err)
-	}
-	state, err = rig.flow.check(context.Background(), false)
+	state, err := rig.flow.check(context.Background())
 	if err == nil || state.Phase != updateFailed || !strings.Contains(state.Error, "403") {
 		t.Fatalf("%+v %v", state, err)
 	}
@@ -140,7 +136,7 @@ func TestAFailedCheckOnlySpeaksUpWhenAsked(t *testing.T) {
 
 func TestTheNewestVersionReportsItselfUpToDate(t *testing.T) {
 	rig := newFlowRig(t, "0.2.0", http.StatusOK)
-	state, err := rig.flow.check(context.Background(), false)
+	state, err := rig.flow.check(context.Background())
 	if err != nil || state.Phase != updateCurrent || state.Latest != "" {
 		t.Fatalf("%+v %v", state, err)
 	}
