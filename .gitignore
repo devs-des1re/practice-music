@@ -2,10 +2,7 @@ node_modules
 dist
 dist-native
 public/vendor
-.krate/*
-!.krate/cache
-.krate/cache/*
-!.krate/cache/icons
+.krate
 engine/target
 *.log
 .env
