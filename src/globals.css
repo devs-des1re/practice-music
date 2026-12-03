@@ -370,6 +370,16 @@ svg {
   --color-accent-line: var(--color-song-line);
 }
 
+.player-panel {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.player-panel input[type="text"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .metro-panel {
   --color-accent: var(--color-click);
   --color-accent-hover: var(--color-click-hover);
