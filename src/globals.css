@@ -3174,7 +3174,6 @@ input.param-row-value {
 
 .song-row[data-selected="true"] {
   background: var(--color-accent-soft);
-  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .song-row[data-loading="true"] {
