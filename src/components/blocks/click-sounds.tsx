@@ -96,7 +96,7 @@ export function ClickSounds(props: { shown: boolean }) {
                 data-tip="Choose a file"
                 onClick={() => pickSound(row.role, row.label)}
               >
-                <Icon name="lucide:folder-open" />
+                <Icon name="folder-open" />
               </button>
               <button
                 class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
@@ -106,7 +106,7 @@ export function ClickSounds(props: { shown: boolean }) {
                 disabled={!row.path}
                 onClick={() => restoreSound(row.role, row.label)}
               >
-                <Icon name="lucide:rotate-ccw" />
+                <Icon name="rotate-ccw" />
               </button>
             </div>
           ))}
@@ -117,7 +117,7 @@ export function ClickSounds(props: { shown: boolean }) {
             type="button"
             onClick={() => pickSound("all", "")}
           >
-            <Icon name="lucide:folder-open" />
+            <Icon name="folder-open" />
             Same sound for all
           </button>
           <button
@@ -125,7 +125,7 @@ export function ClickSounds(props: { shown: boolean }) {
             type="button"
             onClick={() => restoreSound("all", "")}
           >
-            <Icon name="lucide:rotate-ccw" />
+            <Icon name="rotate-ccw" />
             Reset all sounds
           </button>
         </div>

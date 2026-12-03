@@ -236,7 +236,7 @@ export function RuleWriter() {
           type="button"
           onClick={() => openSettings("ai")}
         >
-          <Icon name="lucide:settings" />
+          <Icon name="settings" />
           Manage AI models
         </button>
       </section>
@@ -268,7 +268,7 @@ export function RuleWriter() {
         />
         <div class="writer-row writer-actions" data-busy={aiBusy() ? "true" : "false"}>
           <button class="krate-button krate-button-primary krate-button-sm writer-write" type="button" onClick={write}>
-            <Icon name="lucide:sparkles" />
+            <Icon name="sparkles" />
             Write the blocks
           </button>
           <button
@@ -276,7 +276,7 @@ export function RuleWriter() {
             type="button"
             onClick={stopWaiting}
           >
-            <Icon name="lucide:x" />
+            <Icon name="x" />
             Cancel
           </button>
         </div>
@@ -310,11 +310,11 @@ export function RuleWriter() {
         <LiveText class="field-warn" text={armedWarning()} />
         <div class="writer-row">
           <button class="krate-button krate-button-primary krate-button-sm writer-add" type="button" onClick={accept}>
-            <Icon name="lucide:check" />
+            <Icon name="check" />
             Add to my rules
           </button>
           <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={forgetProposal}>
-            <Icon name="lucide:x" />
+            <Icon name="x" />
             Discard
           </button>
         </div>

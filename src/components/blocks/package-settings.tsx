@@ -156,7 +156,7 @@ export function PackageSettings(props: { shown: boolean }) {
       <Panel hue="library">
         <PanelHead title="Packages">
           <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={checkAgain}>
-            <Icon name="lucide:refresh-cw" />
+            <Icon name="refresh-cw" />
             Check again
           </button>
         </PanelHead>
@@ -178,7 +178,7 @@ export function PackageSettings(props: { shown: boolean }) {
                     type="button"
                     onClick={() => installPackages(row.install)}
                   >
-                    <Icon name="lucide:download" />
+                    <Icon name="download" />
                     {row.button}
                   </button>
                 )}
@@ -227,7 +227,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => attemptChange("could not cancel", () => PackageCancel(card.item.id))}
                 >
-                  <Icon name="lucide:x" />
+                  <Icon name="x" />
                   Cancel
                 </button>
               )}
@@ -237,7 +237,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => installPackages([card.item.id])}
                 >
-                  <Icon name="lucide:download" />
+                  <Icon name="download" />
                   {card.installText}
                 </button>
               )}
@@ -248,7 +248,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   data-tip="Use files you downloaded on another computer"
                   onClick={() => installFromFiles(card.item.id)}
                 >
-                  <Icon name="lucide:file-up" />
+                  <Icon name="file-up" />
                   Install from file
                 </button>
               )}
@@ -258,7 +258,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => useMine(card.item.id)}
                 >
-                  <Icon name="lucide:folder-open" />
+                  <Icon name="folder-open" />
                   Use my own copy
                 </button>
               )}
@@ -268,7 +268,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => attemptChange("could not forget your copy", () => PackageForgetOwn(card.item.id))}
                 >
-                  <Icon name="lucide:unlink" />
+                  <Icon name="unlink" />
                   Stop using my copy
                 </button>
               )}
@@ -278,7 +278,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => removePackage(card.item.id)}
                 >
-                  <Icon name="lucide:trash-2" />
+                  <Icon name="trash-2" />
                   Remove
                 </button>
               )}
@@ -288,7 +288,7 @@ export function PackageSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => attemptChange("could not open the page", () => PackageOpenSource(card.item.id))}
                 >
-                  <Icon name="lucide:external-link" />
+                  <Icon name="external-link" />
                   Source page
                 </button>
               )}

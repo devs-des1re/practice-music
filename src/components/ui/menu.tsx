@@ -117,7 +117,7 @@ export function Menu(props: MenuProps) {
             onClick={() => choose(item)}
           >
             <span class="menu-check">
-              <Icon name="lucide:check" />
+              <Icon name="check" />
             </span>
             <span class="menu-label">{item.label}</span>
             <span class="menu-key" showIf={!!item.keys}>

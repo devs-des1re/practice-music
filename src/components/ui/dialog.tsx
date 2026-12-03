@@ -35,7 +35,7 @@ export function Dialog(props: DialogProps) {
             data-keys="Esc"
             onClick={props.onClose}
           >
-            <Icon name="lucide:x" />
+            <Icon name="x" />
           </button>
         </header>
         <div class="dialog-body" tabindex={-1}>

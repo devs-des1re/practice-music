@@ -529,7 +529,7 @@ export default function SettingsPage() {
         <main class="page settings-page">
           <header class="page-head">
             <h1 class="page-title">
-              <Icon name="lucide:settings" />
+              <Icon name="settings" />
               Settings
             </h1>
             <div class="actions section-picker">
@@ -563,7 +563,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("appearance")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:palette" />
+                  <Icon name="palette" />
                   Appearance
                 </span>
               </button>
@@ -575,7 +575,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("updates")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:circle-arrow-up" />
+                  <Icon name="circle-arrow-up" />
                   Updates
                 </span>
               </button>
@@ -588,7 +588,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("audio")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:monitor-speaker" />
+                  <Icon name="monitor-speaker" />
                   Audio
                 </span>
               </button>
@@ -600,7 +600,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("drums")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:drum" />
+                  <Icon name="drum" />
                   Drums
                 </span>
               </button>
@@ -612,7 +612,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("metronome")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:metronome" />
+                  <Icon name="metronome" />
                   Metronome
                 </span>
               </button>
@@ -624,7 +624,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("mixer")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:sliders-vertical" />
+                  <Icon name="sliders-vertical" />
                   Mixer
                 </span>
               </button>
@@ -637,7 +637,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("player")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:audio-waveform" />
+                  <Icon name="audio-waveform" />
                   Player
                 </span>
               </button>
@@ -649,7 +649,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("trainer")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:target" />
+                  <Icon name="target" />
                   Trainer
                 </span>
               </button>
@@ -661,7 +661,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("instruments")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:split" />
+                  <Icon name="split" />
                   Instruments
                 </span>
               </button>
@@ -674,7 +674,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("library")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:folder" />
+                  <Icon name="folder" />
                   Library
                 </span>
               </button>
@@ -687,7 +687,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("packages")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:package" />
+                  <Icon name="package" />
                   Packages
                 </span>
               </button>
@@ -699,7 +699,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("ai")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:sparkles" />
+                  <Icon name="sparkles" />
                   AI models
                 </span>
               </button>
@@ -712,7 +712,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("backup")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:archive-restore" />
+                  <Icon name="archive-restore" />
                   Backup
                 </span>
               </button>
@@ -724,7 +724,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("logs")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:scroll-text" />
+                  <Icon name="scroll-text" />
                   Logs
                 </span>
               </button>
@@ -736,7 +736,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("engine")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:cpu" />
+                  <Icon name="cpu" />
                   Audio engine
                 </span>
               </button>
@@ -748,7 +748,7 @@ export default function SettingsPage() {
                 onClick={() => setSection("reset")}
               >
                 <span class="rail-label">
-                  <Icon name="lucide:rotate-ccw" />
+                  <Icon name="rotate-ccw" />
                   Reset
                 </span>
               </button>
@@ -763,7 +763,7 @@ export default function SettingsPage() {
                       disabled={devicesLoading()}
                       onClick={rescan}
                     >
-                      <Icon name="lucide:refresh-cw" />
+                      <Icon name="refresh-cw" />
                       Rescan
                     </button>
                   </PanelHead>
@@ -861,7 +861,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => RestartEngine()}
                     >
-                      <Icon name="lucide:rotate-cw" />
+                      <Icon name="rotate-cw" />
                       Restart
                     </button>
                   </PanelHead>
@@ -927,7 +927,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={addFolder}
                     >
-                      <Icon name="lucide:folder-plus" />
+                      <Icon name="folder-plus" />
                       Add folder
                     </button>
                   </PanelHead>
@@ -945,7 +945,7 @@ export default function SettingsPage() {
                             data-tip="Stop watching this folder"
                             onClick={() => removeFolder(f, i)}
                           >
-                            <Icon name="lucide:x" />
+                            <Icon name="x" />
                           </button>
                         </div>
                       ))}
@@ -1212,7 +1212,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={refreshLog}
                     >
-                      <Icon name="lucide:refresh-cw" />
+                      <Icon name="refresh-cw" />
                       Refresh
                     </button>
                   </PanelHead>
@@ -1220,11 +1220,11 @@ export default function SettingsPage() {
                     <LiveText class="field-hint" text={savedLogAbout()} />
                     <div class="detail-actions">
                       <button class="krate-button krate-button-secondary" type="button" onClick={openLogs}>
-                        <Icon name="lucide:folder-open" />
+                        <Icon name="folder-open" />
                         Open log folder
                       </button>
                       <button class="krate-button krate-button-secondary" type="button" onClick={copyLog}>
-                        <Icon name="lucide:copy" />
+                        <Icon name="copy" />
                         Copy lines
                       </button>
                     </div>
@@ -1246,11 +1246,11 @@ export default function SettingsPage() {
                     </p>
                     <div class="detail-actions">
                       <button class="krate-button krate-button-secondary" type="button" onClick={exportAll}>
-                        <Icon name="lucide:download" />
+                        <Icon name="download" />
                         Export backup
                       </button>
                       <button class="krate-button krate-button-secondary" type="button" onClick={importAll}>
-                        <Icon name="lucide:upload" />
+                        <Icon name="upload" />
                         Import backup
                       </button>
                     </div>
@@ -1297,7 +1297,7 @@ export default function SettingsPage() {
                     </p>
                     <div class="detail-actions">
                       <button class="krate-button krate-button-destructive" type="button" onClick={resetPreferences}>
-                        <Icon name="lucide:rotate-ccw" />
+                        <Icon name="rotate-ccw" />
                         Reset preferences
                       </button>
                     </div>

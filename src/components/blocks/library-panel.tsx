@@ -692,7 +692,7 @@ export function LibraryPanel() {
     <section class="panel ws-panel library-panel" data-panel="library" aria-label="Library">
       <header class="panel-head" data-drag="true">
         <h2 class="panel-title">
-          <Icon name="lucide:library-big" />
+          <Icon name="library-big" />
           Library
           <span class="panel-count">{String(songs().length)}</span>
         </h2>
@@ -705,7 +705,7 @@ export function LibraryPanel() {
             data-command="library.rescan"
             onClick={rescan}
           >
-            <Icon name="lucide:refresh-cw" />
+            <Icon name="refresh-cw" />
           </button>
           <button
             class="krate-button krate-button-primary krate-button-sm"
@@ -716,7 +716,7 @@ export function LibraryPanel() {
             disabled={importing().running}
             onClick={chooseFiles}
           >
-            <Icon name="lucide:file-plus" />
+            <Icon name="file-plus" />
             Import
           </button>
           <FoldButton />
@@ -725,7 +725,7 @@ export function LibraryPanel() {
 
       <div class="lib-toolbar">
         <div class="search-box">
-          <Icon name="lucide:search" />
+          <Icon name="search" />
           <input
             class="krate-input"
             type="search"
@@ -763,7 +763,7 @@ export function LibraryPanel() {
             data-command="library.list-new"
             onClick={createList}
           >
-            <Icon name="lucide:list-plus" />
+            <Icon name="list-plus" />
           </button>
           <button
             class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -774,7 +774,7 @@ export function LibraryPanel() {
             disabled={!playlistId()}
             onClick={renameList}
           >
-            <Icon name="lucide:pencil" />
+            <Icon name="pencil" />
           </button>
           <button
             class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
@@ -785,7 +785,7 @@ export function LibraryPanel() {
             disabled={!playlistId()}
             onClick={deleteList}
           >
-            <Icon name="lucide:trash-2" />
+            <Icon name="trash-2" />
           </button>
         </div>
       </div>
@@ -802,7 +802,7 @@ export function LibraryPanel() {
               data-command="library.list-new"
               onClick={createList}
             >
-              <Icon name="lucide:plus" />
+              <Icon name="plus" />
             </button>
             <button
               class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -813,7 +813,7 @@ export function LibraryPanel() {
               disabled={!playlistId()}
               onClick={renameList}
             >
-              <Icon name="lucide:pencil" />
+              <Icon name="pencil" />
             </button>
             <button
               class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
@@ -824,7 +824,7 @@ export function LibraryPanel() {
               disabled={!playlistId()}
               onClick={deleteList}
             >
-              <Icon name="lucide:trash-2" />
+              <Icon name="trash-2" />
             </button>
           </div>
           <button
@@ -834,7 +834,7 @@ export function LibraryPanel() {
             onClick={() => setPlaylistId(0)}
           >
             <span class="rail-label">
-              <Icon name="lucide:music" />
+              <Icon name="music" />
               All songs
             </span>
           </button>
@@ -847,7 +847,7 @@ export function LibraryPanel() {
               onClick={() => setPlaylistId(p.id)}
             >
               <span class="rail-label">
-                <Icon name="lucide:list-music" />
+                <Icon name="list-music" />
                 {p.name}
               </span>
               <span class="rail-count">{p.count}</span>
@@ -865,7 +865,7 @@ export function LibraryPanel() {
               onClick={() => setTag(tag() === t.name ? "" : t.name)}
             >
               <span class="rail-label">
-                <Icon name="lucide:tag" />
+                <Icon name="tag" />
                 {t.name}
               </span>
               <span class="rail-count">{t.count}</span>
@@ -891,7 +891,7 @@ export function LibraryPanel() {
               onClick={() => setSort("title")}
             >
               Title
-              <Icon name="lucide:arrow-down" />
+              <Icon name="arrow-down" />
             </button>
             <button
               class="col-head col-artist"
@@ -900,7 +900,7 @@ export function LibraryPanel() {
               onClick={() => setSort("artist")}
             >
               Artist
-              <Icon name="lucide:arrow-down" />
+              <Icon name="arrow-down" />
             </button>
             <span class="col-head col-album">Album</span>
             <button
@@ -911,18 +911,18 @@ export function LibraryPanel() {
               onClick={() => setSort("duration")}
             >
               Time
-              <Icon name="lucide:arrow-down" />
+              <Icon name="arrow-down" />
             </button>
             <span />
           </div>
 
           <div class="loading-state" data-on={!ready() ? "true" : "false"}>
-            <Icon name="lucide:loader" />
+            <Icon name="loader" />
             Loading the library
           </div>
           <div class="empty-state" showIf={ready() && songs().length === 0 && !text() && !tag() && !playlistId()}>
             <span class="empty-icon">
-              <Icon name="lucide:list-music" />
+              <Icon name="list-music" />
             </span>
             <span class="empty-title">Your library is empty</span>
             <span>Import audio files or download a song to start practising.</span>
@@ -932,20 +932,20 @@ export function LibraryPanel() {
               disabled={importing().running}
               onClick={chooseFiles}
             >
-              <Icon name="lucide:file-plus" />
+              <Icon name="file-plus" />
               Import songs
             </button>
           </div>
           <div class="empty-state" showIf={ready() && songs().length === 0 && (!!text() || !!tag())}>
             <span class="empty-icon">
-              <Icon name="lucide:search-x" />
+              <Icon name="search-x" />
             </span>
             <span class="empty-title">Nothing matches</span>
             <span>Clear the search, tag or playlist to see more songs.</span>
           </div>
           <div class="empty-state" showIf={ready() && songs().length === 0 && !text() && !tag() && !!playlistId()}>
             <span class="empty-icon">
-              <Icon name="lucide:list-plus" />
+              <Icon name="list-plus" />
             </span>
             <span class="empty-title">This playlist is empty</span>
             <span>Import songs straight into it, or right-click a song in All songs to add it.</span>
@@ -955,7 +955,7 @@ export function LibraryPanel() {
               disabled={importing().running}
               onClick={chooseFiles}
             >
-              <Icon name="lucide:file-plus" />
+              <Icon name="file-plus" />
               Import to playlist
             </button>
           </div>
@@ -977,11 +977,11 @@ export function LibraryPanel() {
               >
                 <span class="song-state">
                   <span class="song-index mono">{String(i + 1)}</span>
-                  <Icon name="lucide:audio-lines" />
+                  <Icon name="audio-lines" />
                 </span>
                 <span class="song-cell song-title-cell">
                   <span class="thumb">
-                    {artwork() && thumbs()[s.id] ? <img alt="" src={thumbs()[s.id]} /> : <Icon name="lucide:music" />}
+                    {artwork() && thumbs()[s.id] ? <img alt="" src={thumbs()[s.id]} /> : <Icon name="music" />}
                   </span>
                   <span class="song-title">{s.title}</span>
                 </span>
@@ -996,7 +996,7 @@ export function LibraryPanel() {
                     data-tip="Edit details"
                     onClick={() => edit(s.id)}
                   >
-                    <Icon name="lucide:pencil" />
+                    <Icon name="pencil" />
                   </button>
                   <button
                     class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -1005,7 +1005,7 @@ export function LibraryPanel() {
                     data-tip="Add to a playlist, remove or delete"
                     onClick={(e: MouseEvent) => openMenu(e, s.id)}
                   >
-                    <Icon name="lucide:ellipsis" />
+                    <Icon name="ellipsis" />
                   </button>
                   <button
                     class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -1015,7 +1015,7 @@ export function LibraryPanel() {
                     data-keys="Enter"
                     onClick={() => loadSong(s.id)}
                   >
-                    <Icon name="lucide:arrow-right-to-line" />
+                    <Icon name="arrow-right-to-line" />
                   </button>
                 </span>
               </div>
@@ -1033,7 +1033,7 @@ export function LibraryPanel() {
           data-tip="Clear the selection"
           onClick={() => setPicked(nothingPicked())}
         >
-          <Icon name="lucide:x" />
+          <Icon name="x" />
         </button>
         <div class="bulk-actions">
           <button
@@ -1042,7 +1042,7 @@ export function LibraryPanel() {
             aria-haspopup="menu"
             onClick={(e: MouseEvent) => openBulkMenu(e, addItems)}
           >
-            <Icon name="lucide:list-plus" />
+            <Icon name="list-plus" />
             Add to
           </button>
           <button
@@ -1052,7 +1052,7 @@ export function LibraryPanel() {
             showIf={!!playlistId()}
             onClick={(e: MouseEvent) => openBulkMenu(e, moveItems)}
           >
-            <Icon name="lucide:list-end" />
+            <Icon name="list-end" />
             Move to
           </button>
           <button
@@ -1061,7 +1061,7 @@ export function LibraryPanel() {
             data-tip="Edit artist, album and tags together"
             onClick={() => void editMany(chosenIds())}
           >
-            <Icon name="lucide:pencil" />
+            <Icon name="pencil" />
             Edit
           </button>
           <button
@@ -1070,7 +1070,7 @@ export function LibraryPanel() {
             aria-haspopup="menu"
             onClick={(e: MouseEvent) => openBulkMenu(e, removeItems)}
           >
-            <Icon name="lucide:trash-2" />
+            <Icon name="trash-2" />
             Remove
           </button>
         </div>

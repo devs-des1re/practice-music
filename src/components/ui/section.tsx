@@ -10,7 +10,7 @@ export function Section(props: SectionProps) {
     <section class="inspector-section" data-open={props.open ? "true" : "false"}>
       <div class="section-head">
         <button class="section-toggle" type="button" aria-expanded={props.open} onClick={props.onToggle}>
-          <Icon name="lucide:chevron-down" />
+          <Icon name="chevron-down" />
           <span class="section-title">{props.title}</span>
         </button>
       </div>

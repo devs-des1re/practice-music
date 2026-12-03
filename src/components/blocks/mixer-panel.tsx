@@ -608,7 +608,7 @@ export function MixerPanel() {
     <section class="panel ws-panel mixer-panel" data-panel="mixer" aria-label="Mixer">
       <header class="panel-head" data-drag="true">
         <h2 class="panel-title">
-          <Icon name="lucide:sliders-vertical" />
+          <Icon name="sliders-vertical" />
           Mixer
         </h2>
         <div class="segmented mixer-views" role="group" aria-label="Mixer view">
@@ -654,9 +654,9 @@ export function MixerPanel() {
               data-tip="Save, rename or delete scenes"
               onClick={openSceneMenu}
             >
-              <Icon name="lucide:bookmark" />
+              <Icon name="bookmark" />
               Scenes
-              <Icon name="lucide:chevron-down" />
+              <Icon name="chevron-down" />
             </button>
             <span class="tool-divider" />
             <button
@@ -667,7 +667,7 @@ export function MixerPanel() {
               data-command="mixer.clear"
               onClick={() => guard(() => ResetMeters())}
             >
-              <Icon name="lucide:lightbulb-off" />
+              <Icon name="lightbulb-off" />
             </button>
             <button
               class="krate-button krate-button-destructive krate-button-icon krate-button-sm"
@@ -677,7 +677,7 @@ export function MixerPanel() {
               data-command="mixer.reset"
               onClick={resetAll}
             >
-              <Icon name="lucide:rotate-ccw" />
+              <Icon name="rotate-ccw" />
             </button>
             <button
               class="krate-button krate-button-ghost krate-button-icon krate-button-sm"
@@ -688,7 +688,7 @@ export function MixerPanel() {
               data-on={inspect() ? "true" : "false"}
               onClick={() => showInspector(!inspect())}
             >
-              <Icon name="lucide:panel-right" />
+              <Icon name="panel-right" />
             </button>
           </div>
           <FoldButton />
@@ -705,7 +705,7 @@ export function MixerPanel() {
       >
         <div class="channels">
           <div class="loading-state" data-on={board().strips.length === 0 ? "true" : "false"}>
-            <Icon name="lucide:loader" />
+            <Icon name="loader" />
             Waiting for the audio engine
           </div>
           {inDisplayOrder(board().strips).map((s) => (
@@ -734,7 +734,7 @@ export function MixerPanel() {
                       showInspector(true);
                     }}
                   >
-                    <Icon name="lucide:sliders-horizontal" />
+                    <Icon name="sliders-horizontal" />
                   </button>
                 </div>
 
@@ -795,7 +795,7 @@ export function MixerPanel() {
                     data-command="mixer.listen"
                     onClick={() => toggleListen(s.index)}
                   >
-                    <Icon name="lucide:volume-2" />
+                    <Icon name="volume-2" />
                     Listen
                   </button>
                   <div class="strip-buttons">
@@ -877,7 +877,7 @@ export function MixerPanel() {
                   showInspector(true);
                 }}
               >
-                <Icon name="lucide:route" />
+                <Icon name="route" />
               </button>
             </div>
             <div class="master-buses">
@@ -1009,7 +1009,7 @@ export function MixerPanel() {
               data-tip="Close channel settings"
               onClick={() => showInspector(false)}
             >
-              <Icon name="lucide:x" />
+              <Icon name="x" />
             </button>
           </header>
 
@@ -1060,7 +1060,7 @@ export function MixerPanel() {
                   type="button"
                   onClick={() => openSettings("audio")}
                 >
-                  <Icon name="lucide:settings" />
+                  <Icon name="settings" />
                   Change in Settings
                 </button>
               </Section>
@@ -1232,7 +1232,7 @@ export function MixerPanel() {
                 type="button"
                 onClick={() => openSettings("audio")}
               >
-                <Icon name="lucide:settings" />
+                <Icon name="settings" />
                 Change or measure in Settings
               </button>
             </Section>

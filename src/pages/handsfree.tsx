@@ -447,7 +447,7 @@ export default function HandsFreePage() {
           <header class="page-head">
             <div class="page-lead">
               <h1 class="page-title">
-                <Icon name="lucide:hand" />
+                <Icon name="hand" />
                 Hands-free
               </h1>
               <LiveText class="page-note" text={saveText()} />
@@ -463,7 +463,7 @@ export default function HandsFreePage() {
                 data-command="app.panic"
                 onClick={() => askHandsFree("panic")}
               >
-                <Icon name="lucide:octagon-x" />
+                <Icon name="octagon-x" />
                 Stop all
               </button>
               <button
@@ -473,11 +473,11 @@ export default function HandsFreePage() {
                 data-tip="Describe a rule and let your own AI model write the blocks"
                 onClick={toggleWriter}
               >
-                <Icon name="lucide:bot" />
+                <Icon name="bot" />
                 Write with AI
               </button>
               <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={addExample}>
-                <Icon name="lucide:sparkles" />
+                <Icon name="sparkles" />
                 Add example
               </button>
               <button
@@ -486,19 +486,19 @@ export default function HandsFreePage() {
                 data-on={recordingNow() ? "true" : "false"}
                 onClick={toggleRecording}
               >
-                <Icon name="lucide:circle-dot" />
+                <Icon name="circle-dot" />
                 <LiveText class="button-text" text={recordingNow() ? "Stop recording" : "Record a pattern"} />
               </button>
               <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={tryRules}>
-                <Icon name="lucide:flask-conical" />
+                <Icon name="flask-conical" />
                 Try on that playing
               </button>
               <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={importRules}>
-                <Icon name="lucide:upload" />
+                <Icon name="upload" />
                 Import
               </button>
               <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={exportRules}>
-                <Icon name="lucide:download" />
+                <Icon name="download" />
                 Export
               </button>
             </div>
@@ -551,7 +551,7 @@ export default function HandsFreePage() {
                 <div class="test-pad">
                   <Select label="Pad to hit" value={testPad()} options={testPads()} onChange={setTestPad} />
                   <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={hitPad}>
-                    <Icon name="lucide:drum" />
+                    <Icon name="drum" />
                     Hit it
                   </button>
                 </div>
@@ -568,7 +568,7 @@ export default function HandsFreePage() {
                     type="button"
                     onClick={() => HandsFreeClearLog().catch((e) => fail("could not clear", e))}
                   >
-                    <Icon name="lucide:list-x" />
+                    <Icon name="list-x" />
                     Clear
                   </button>
                 </div>

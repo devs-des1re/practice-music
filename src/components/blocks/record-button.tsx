@@ -56,10 +56,10 @@ export function RecordButton() {
         onClick={() => void toggleTake()}
       >
         <span class="record-start" showIf={!take().active}>
-          <Icon name="lucide:circle-dot" />
+          <Icon name="circle-dot" />
         </span>
         <span class="record-stop" showIf={take().active}>
-          <Icon name="lucide:square" />
+          <Icon name="square" />
         </span>
         <LiveText class="record-label" text={takeLabel(take())} />
       </button>

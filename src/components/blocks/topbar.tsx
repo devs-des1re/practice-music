@@ -71,7 +71,7 @@ export function Topbar(props: TopbarProps) {
 
       <div class="topbar-menu">
         <Link class="krate-button krate-button-secondary krate-button-sm back-link" href="/" showIf={!props.panels}>
-          <Icon name="lucide:arrow-left" />
+          <Icon name="arrow-left" />
           Workspace
         </Link>
 
@@ -85,7 +85,7 @@ export function Topbar(props: TopbarProps) {
             data-tip="Drum trainer"
             data-command="app.trainer"
           >
-            <Icon name="lucide:target" />
+            <Icon name="target" />
             Trainer
           </Link>
           <button
@@ -97,10 +97,10 @@ export function Topbar(props: TopbarProps) {
             data-tip="Show or hide the library and mixer, or change the layout"
             onClick={openLayout}
           >
-            <Icon name="lucide:layout-template" />
+            <Icon name="layout-template" />
             <span>Layout</span>
             <span class="layout-chevron">
-              <Icon name="lucide:chevron-down" />
+              <Icon name="chevron-down" />
             </span>
           </button>
           <button
@@ -111,7 +111,7 @@ export function Topbar(props: TopbarProps) {
             data-command="app.help"
             onClick={shortcuts}
           >
-            <Icon name="lucide:keyboard" />
+            <Icon name="keyboard" />
             <span class="menu-name">Keyboard shortcuts</span>
           </button>
           <Link
@@ -121,7 +121,7 @@ export function Topbar(props: TopbarProps) {
             data-tip="Settings"
             data-command="app.settings"
           >
-            <Icon name="lucide:settings" />
+            <Icon name="settings" />
             <span class="menu-name">Settings</span>
           </Link>
         </div>
@@ -136,7 +136,7 @@ export function Topbar(props: TopbarProps) {
         data-tip="Show or hide the menu"
         onClick={() => setMenu(!menu())}
       >
-        <Icon name="lucide:menu" />
+        <Icon name="menu" />
       </button>
       <WindowControls />
 

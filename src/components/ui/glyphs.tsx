@@ -8,11 +8,11 @@ export function PlayGlyph(props: GlyphProps) {
   return (
     <span class="glyph" data-on={props.on ? "true" : "false"}>
       <span class="glyph-off">
-        <Icon name="lucide:play" />
+        <Icon name="play" />
         {props.offLabel}
       </span>
       <span class="glyph-on">
-        <Icon name="lucide:pause" />
+        <Icon name="pause" />
         {props.onLabel}
       </span>
     </span>
@@ -23,11 +23,11 @@ export function RunGlyph(props: GlyphProps) {
   return (
     <span class="glyph" data-on={props.on ? "true" : "false"}>
       <span class="glyph-off">
-        <Icon name="lucide:play" />
+        <Icon name="play" />
         {props.offLabel}
       </span>
       <span class="glyph-on">
-        <Icon name="lucide:square" />
+        <Icon name="square" />
         {props.onLabel}
       </span>
     </span>

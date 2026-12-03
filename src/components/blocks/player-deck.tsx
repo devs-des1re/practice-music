@@ -508,7 +508,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={previous}
           >
-            <Icon name="lucide:skip-back" />
+            <Icon name="skip-back" />
           </button>
           <button
             class="tp-btn"
@@ -519,7 +519,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={stop}
           >
-            <Icon name="lucide:square" />
+            <Icon name="square" />
           </button>
           <button
             class="tp-btn tp-play"
@@ -542,7 +542,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={next}
           >
-            <Icon name="lucide:skip-forward" />
+            <Icon name="skip-forward" />
           </button>
           <span class="tp-gap" />
           <button
@@ -556,7 +556,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={toggleClick}
           >
-            <Icon name="lucide:metronome" />
+            <Icon name="metronome" />
             Click with song
           </button>
           <button
@@ -570,7 +570,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={() => setSelecting(!selecting())}
           >
-            <Icon name="lucide:square-dashed-mouse-pointer" />
+            <Icon name="square-dashed-mouse-pointer" />
             Select loop
           </button>
           <button
@@ -583,7 +583,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded}
             onClick={toggleLoop}
           >
-            <Icon name="lucide:repeat" />
+            <Icon name="repeat" />
           </button>
           <button
             class="tp-btn"
@@ -594,7 +594,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             disabled={!st().loaded || st().loop.endMs <= st().loop.startMs}
             onClick={() => guard(() => PlayerSetLoop(0, 0, false))}
           >
-            <Icon name="lucide:circle-x" />
+            <Icon name="circle-x" />
           </button>
         </div>
 
@@ -714,7 +714,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
       <div class="timeline" onContextMenu={timelineMenu}>
         <div class="timeline-empty" data-on={!st().loaded ? "true" : "false"}>
           <span class="timeline-title">
-            <Icon name="lucide:audio-waveform" />
+            <Icon name="audio-waveform" />
             No song loaded
           </span>
           <span class="timeline-hint">Double-click a song in the library to load it.</span>
@@ -723,13 +723,13 @@ export function PlayerDeck(props: PlayerDeckProps) {
             type="button"
             onClick={props.onShowLibrary}
           >
-            <Icon name="lucide:library-big" />
+            <Icon name="library-big" />
             Show library
           </button>
         </div>
         <div class="timeline-empty" data-on={st().loaded && reading() ? "true" : "false"}>
           <span class="timeline-title">
-            <Icon name="lucide:loader" />
+            <Icon name="loader" />
             Reading the waveform
           </span>
         </div>
@@ -810,7 +810,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
                   data-tip="Rename this section"
                   onClick={() => renameSection(s)}
                 >
-                  <Icon name="lucide:pencil" />
+                  <Icon name="pencil" />
                 </button>
                 <button
                   class="section-chip-x"
@@ -819,7 +819,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
                   data-tip="Delete this section"
                   onClick={() => deleteSection(s)}
                 >
-                  <Icon name="lucide:trash-2" />
+                  <Icon name="trash-2" />
                 </button>
               </span>
             ))}
@@ -832,7 +832,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             data-command="player.save-loop"
             onClick={saveSection}
           >
-            <Icon name="lucide:bookmark-plus" />
+            <Icon name="bookmark-plus" />
             Save loop
           </button>
         </div>
@@ -848,7 +848,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
               data-command="player.detect"
               onClick={detectGrid}
             >
-              <Icon name="lucide:scan-search" />
+              <Icon name="scan-search" />
               Detect
             </button>
             <button
@@ -859,7 +859,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
               data-command="player.beat-one"
               onClick={markBeatOne}
             >
-              <Icon name="lucide:flag" />
+              <Icon name="flag" />
               Beat one here
             </button>
             <button
@@ -868,7 +868,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
               disabled={!st().loaded}
               onClick={editGrid}
             >
-              <Icon name="lucide:pencil" />
+              <Icon name="pencil" />
               Edit grid
             </button>
           </div>
@@ -897,7 +897,7 @@ export function PlayerDeck(props: PlayerDeckProps) {
             data-command="player.reset"
             onClick={resetTempo}
           >
-            <Icon name="lucide:rotate-ccw" />
+            <Icon name="rotate-ccw" />
             Reset
           </button>
         </div>

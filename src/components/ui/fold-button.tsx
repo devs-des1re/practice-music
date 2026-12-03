@@ -7,8 +7,8 @@ export function FoldButton() {
       aria-label="Collapse or expand this panel"
       data-tip="Collapse or expand this panel"
     >
-      <Icon name="lucide:chevron-down" />
-      <Icon name="lucide:chevrons-up-down" />
+      <Icon name="chevron-down" />
+      <Icon name="chevrons-up-down" />
     </button>
   );
 }

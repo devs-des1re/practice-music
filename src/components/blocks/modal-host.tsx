@@ -178,7 +178,7 @@ export function ModalHost() {
         </div>
         <div class="pm-modal-actions">
           <button class="krate-button krate-button-secondary" type="button" onClick={() => settleModal(null)}>
-            <Icon name="lucide:x" />
+            <Icon name="x" />
             Cancel
           </button>
           <button
@@ -188,7 +188,7 @@ export function ModalHost() {
             data-danger={modalDanger() ? "true" : "false"}
             onClick={submitModal}
           >
-            <Icon name="lucide:check" />
+            <Icon name="check" />
             <LiveText class="pm-modal-confirm-text" text={modalConfirm()} />
           </button>
         </div>

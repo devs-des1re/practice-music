@@ -326,7 +326,7 @@ export function MetronomeDeck() {
     >
       <header class="panel-head" data-drag="true">
         <h2 class="panel-title">
-          <Icon name="lucide:metronome" />
+          <Icon name="metronome" />
           Metronome
         </h2>
         <div class="metro-mini">
@@ -389,7 +389,7 @@ export function MetronomeDeck() {
             data-on={large() ? "true" : "false"}
             onClick={toggleLarge}
           >
-            <Icon name="lucide:maximize-2" />
+            <Icon name="maximize-2" />
           </button>
           <FoldButton />
         </div>
@@ -419,7 +419,7 @@ export function MetronomeDeck() {
               data-command="metro.faster"
               onClick={(e: MouseEvent) => nudge(1, e.shiftKey)}
             >
-              <Icon name="lucide:plus" />
+              <Icon name="plus" />
             </button>
             <button
               class="tp-btn"
@@ -429,7 +429,7 @@ export function MetronomeDeck() {
               data-command="metro.slower"
               onClick={(e: MouseEvent) => nudge(-1, e.shiftKey)}
             >
-              <Icon name="lucide:minus" />
+              <Icon name="minus" />
             </button>
           </div>
         </div>
@@ -466,7 +466,7 @@ export function MetronomeDeck() {
             data-command="metro.tap"
             onClick={tap}
           >
-            <Icon name="lucide:hand" />
+            <Icon name="hand" />
             Tap
           </button>
           <button
@@ -479,7 +479,7 @@ export function MetronomeDeck() {
             disabled={!songLoaded()}
             onClick={() => guard(() => PlayerSetClick(!songClick()))}
           >
-            <Icon name="lucide:audio-waveform" />
+            <Icon name="audio-waveform" />
             Click with song
           </button>
         </div>
@@ -618,7 +618,7 @@ export function MetronomeDeck() {
           <div class="setup-row">
             <LiveText class="setup-summary" text={silentText()} />
             <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={editSilentBars}>
-              <Icon name="lucide:pencil" />
+              <Icon name="pencil" />
               Set silent bars
             </button>
           </div>
@@ -638,7 +638,7 @@ export function MetronomeDeck() {
             type="button"
             onClick={() => openSettings("metronome")}
           >
-            <Icon name="lucide:folder-open" />
+            <Icon name="folder-open" />
             Use your own sound files
           </button>
         </div>

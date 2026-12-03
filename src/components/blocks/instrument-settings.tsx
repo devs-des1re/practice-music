@@ -88,7 +88,7 @@ export function InstrumentSettings(props: { shown: boolean }) {
             type="button"
             onClick={() => openSettings("packages")}
           >
-            <Icon name="lucide:package" />
+            <Icon name="package" />
             Engines and models in Packages
           </button>
         </div>

@@ -38,7 +38,7 @@ export function UpdateCheck() {
         data-command="settings.updates"
         onClick={() => CheckForUpdate().catch((e) => logger.warn("update check failed", e))}
       >
-        <Icon name="lucide:refresh-cw" />
+        <Icon name="refresh-cw" />
         Check now
       </button>
     </div>

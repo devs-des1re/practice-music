@@ -15,11 +15,11 @@ export default function PageError(props: { error?: Error; reset?: () => void }) 
       <p>This screen could not be shown. Your songs and settings are safe.</p>
       <div class="page-error-actions">
         <button class="krate-button krate-button-primary" type="button" onClick={() => props.reset?.()}>
-          <Icon name="lucide:rotate-ccw" />
+          <Icon name="rotate-ccw" />
           Try again
         </button>
         <a class="krate-button krate-button-secondary" href="/">
-          <Icon name="lucide:arrow-left" />
+          <Icon name="arrow-left" />
           Back to the workspace
         </a>
       </div>

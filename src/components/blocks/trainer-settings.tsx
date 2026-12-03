@@ -89,7 +89,7 @@ export function TrainerSettings(props: { shown: boolean }) {
             data-command="trainer.calibrate"
             onClick={startMeasure}
           >
-            <Icon name="lucide:crosshair" />
+            <Icon name="crosshair" />
             Calibrate
           </button>
           <button
@@ -98,7 +98,7 @@ export function TrainerSettings(props: { shown: boolean }) {
             disabled={!measuring()}
             onClick={stopMeasure}
           >
-            <Icon name="lucide:x" />
+            <Icon name="x" />
             Stop
           </button>
         </div>

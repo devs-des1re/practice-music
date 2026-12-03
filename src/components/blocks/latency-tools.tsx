@@ -307,7 +307,7 @@ export function LatencyTools(props: { shown: boolean }) {
               disabled={busy()}
               onClick={toggleAudio}
             >
-              <Icon name="lucide:power" />
+              <Icon name="power" />
               <LiveText class="button-text" text={running() ? "Stop audio" : "Start audio"} />
             </button>
           </PanelHead>
@@ -349,7 +349,7 @@ export function LatencyTools(props: { shown: boolean }) {
                 onPointerDown={onPress}
                 onKeyDown={onKey}
               >
-                <Icon name="lucide:hand" />
+                <Icon name="hand" />
                 Press for a click
               </button>
               <button
@@ -358,11 +358,11 @@ export function LatencyTools(props: { shown: boolean }) {
                 disabled={!running() || batch()}
                 onClick={runBatch}
               >
-                <Icon name="lucide:play" />
+                <Icon name="play" />
                 Run 20 clicks
               </button>
               <button class="krate-button krate-button-secondary" type="button" onClick={() => ResetLatency()}>
-                <Icon name="lucide:list-x" />
+                <Icon name="list-x" />
                 Clear results
               </button>
             </div>
@@ -431,7 +431,7 @@ export function LatencyTools(props: { shown: boolean }) {
                 disabled={!running() || loopBusy()}
                 onClick={runLoopback}
               >
-                <Icon name="lucide:activity" />
+                <Icon name="activity" />
                 <LiveText class="button-text" text={loopBusy() ? "Measuring" : "Measure round trip"} />
               </button>
             </div>

@@ -285,7 +285,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             type="button"
             onClick={() => void partGuard(() => CancelSeparation())}
           >
-            <Icon name="lucide:circle-x" />
+            <Icon name="circle-x" />
             Cancel this song
           </button>
         </div>
@@ -297,7 +297,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
               type="button"
               onClick={() => void partGuard(() => PauseSeparationQueue(!parts().queuePaused))}
             >
-              <Icon name="lucide:list-ordered" />
+              <Icon name="list-ordered" />
               <LiveText class="button-text" text={parts().queuePaused ? "Resume queue" : "Pause after this song"} />
             </button>
             <button
@@ -305,7 +305,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
               type="button"
               onClick={() => void partGuard(() => ClearSeparationQueue())}
             >
-              <Icon name="lucide:list-x" />
+              <Icon name="list-x" />
               Clear queue
             </button>
           </div>
@@ -319,7 +319,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
                   aria-label={"Remove " + item.title + " from the queue"}
                   onClick={() => void partGuard(() => RemoveQueuedSeparation(item.songId))}
                 >
-                  <Icon name="lucide:x" />
+                  <Icon name="x" />
                   Remove
                 </button>
               </li>
@@ -332,7 +332,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
         <div class="instrument-step" showIf={view() === "install"}>
           <p>Split a song into drums, bass, guitar, piano, vocals and the rest, then mix them like channels.</p>
           <button class="krate-button krate-button-primary" type="button" onClick={() => openSettings("packages")}>
-            <Icon name="lucide:package" />
+            <Icon name="package" />
             Install a separation engine in Settings
           </button>
         </div>
@@ -379,7 +379,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             disabled={!partCanStart()}
             onClick={() => startSeparation(partChoices())}
           >
-            <Icon name="lucide:split" />
+            <Icon name="split" />
             {parts().job.running ? "Add to the queue" : "Separate this song"}
           </button>
           <button
@@ -387,7 +387,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             type="button"
             onClick={() => openSettings("instruments")}
           >
-            <Icon name="lucide:settings" />
+            <Icon name="settings" />
             Engine settings
           </button>
         </div>
@@ -404,7 +404,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-command="mixer.no-drums"
             onClick={() => applyMix(drumless(partNames(), partMix()))}
           >
-            <Icon name="lucide:volume-x" />
+            <Icon name="volume-x" />
             No drums
           </button>
           <button
@@ -415,7 +415,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-tip="Hear only the drums, to learn the part"
             onClick={() => applyMix(drumsOnly(partNames(), partMix()))}
           >
-            <Icon name="lucide:drum" />
+            <Icon name="drum" />
             Drums only
           </button>
           <button
@@ -424,7 +424,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-tip="Every instrument at 0 dB, nothing muted"
             onClick={() => applyMix(flatParts(partNames().length))}
           >
-            <Icon name="lucide:rotate-ccw" />
+            <Icon name="rotate-ccw" />
             Reset levels
           </button>
           <button
@@ -439,7 +439,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             data-tip="Split the drum part into kick, snare, toms, hi-hat, ride and crash"
             onClick={() => startSeparation({ ...partChoices(), drums: true, vocals: false })}
           >
-            <Icon name="lucide:drum" />
+            <Icon name="drum" />
             Split the drums
           </button>
           <span class="instrument-bar-space" />
@@ -449,7 +449,7 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
             disabled={!parts().song.ready}
             onClick={() => void removeParts()}
           >
-            <Icon name="lucide:trash-2" />
+            <Icon name="trash-2" />
             Remove instruments
           </button>
         </div>

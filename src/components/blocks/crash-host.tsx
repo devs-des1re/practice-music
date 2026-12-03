@@ -97,7 +97,7 @@ export function CrashHost() {
     >
       <Dialog.Content class="pm-modal-content pm-crash-content">
         <div class="pm-modal-title pm-crash-title">
-          <Icon name="lucide:triangle-alert" />
+          <Icon name="triangle-alert" />
           Something went wrong
         </div>
         <div class="pm-crash-error" role="alert">
@@ -139,7 +139,7 @@ export function CrashHost() {
         </div>
         <div class="pm-modal-actions">
           <button class="krate-button krate-button-secondary" type="button" onClick={() => closeCrash()}>
-            <Icon name="lucide:x" />
+            <Icon name="x" />
             Close
           </button>
           <button
@@ -148,7 +148,7 @@ export function CrashHost() {
             showIf={crashStage() === "unavailable"}
             onClick={() => void copyCrash()}
           >
-            <Icon name="lucide:copy" />
+            <Icon name="copy" />
             Copy details
           </button>
           <button
@@ -158,7 +158,7 @@ export function CrashHost() {
             disabled={crashStage() === "sending"}
             onClick={() => void sendCrash()}
           >
-            <Icon name="lucide:send" />
+            <Icon name="send" />
             Send report
           </button>
         </div>

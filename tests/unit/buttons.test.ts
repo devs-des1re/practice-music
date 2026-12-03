@@ -32,6 +32,6 @@ test("every button that shows only an icon has a spoken name and a tooltip", () 
 
 test("one icon never stands for several different kinds of clearing", () => {
   for (const file of sources("src")) {
-    assert.ok(!readFileSync(file, "utf8").includes("lucide:eraser"), file);
+    assert.ok(!readFileSync(file, "utf8").includes('name="eraser"'), file);
   }
 });

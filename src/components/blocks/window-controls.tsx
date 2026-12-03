@@ -49,7 +49,7 @@ export function WindowControls() {
         data-tip="Minimise"
         onClick={minimize}
       >
-        <Icon name="lucide:minus" />
+        <Icon name="minus" />
       </button>
       <button
         class="krate-button krate-button-ghost krate-button-icon"
@@ -59,10 +59,10 @@ export function WindowControls() {
         onClick={toggle}
       >
         <span class="window-maximise">
-          <Icon name="lucide:square" />
+          <Icon name="square" />
         </span>
         <span class="window-restore">
-          <Icon name="lucide:copy" />
+          <Icon name="copy" />
         </span>
       </button>
       <button
@@ -72,7 +72,7 @@ export function WindowControls() {
         data-tip="Close"
         onClick={close}
       >
-        <Icon name="lucide:x" />
+        <Icon name="x" />
       </button>
     </div>
   );

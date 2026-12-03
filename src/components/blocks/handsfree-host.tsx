@@ -145,7 +145,7 @@ export function HandsFreeStatus() {
         data-tip={armedNow() ? "Hands-free is armed and listening" : "Hands-free rules"}
         data-command="app.handsfree"
       >
-        <Icon name="lucide:hand" />
+        <Icon name="hand" />
         Hands-free
         <span class="armed-dot" role="img" aria-label={armedNow() ? "Armed" : "Not armed"} />
       </Link>

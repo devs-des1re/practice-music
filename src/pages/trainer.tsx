@@ -431,7 +431,7 @@ export default function TrainerPage() {
           <header class="page-head">
             <div class="page-lead">
               <h1 class="page-title">
-                <Icon name="lucide:target" />
+                <Icon name="target" />
                 Trainer
               </h1>
               <LiveText class="page-note" text={stageText()} />
@@ -447,11 +447,11 @@ export default function TrainerPage() {
                 onClick={toggleRun}
               >
                 <span class="trainer-run-start">
-                  <Icon name="lucide:play" />
+                  <Icon name="play" />
                   Start
                 </span>
                 <span class="trainer-run-stop">
-                  <Icon name="lucide:square" />
+                  <Icon name="square" />
                   Stop
                 </span>
               </button>
@@ -514,7 +514,7 @@ export default function TrainerPage() {
                     type="button"
                     onClick={importChart}
                   >
-                    <Icon name="lucide:upload" />
+                    <Icon name="upload" />
                     Import
                   </button>
                   <button
@@ -522,11 +522,11 @@ export default function TrainerPage() {
                     type="button"
                     onClick={() => edit(newChart())}
                   >
-                    <Icon name="lucide:plus" />
+                    <Icon name="plus" />
                     New
                   </button>
                   <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={editChosen}>
-                    <Icon name="lucide:pencil" />
+                    <Icon name="pencil" />
                     Edit
                   </button>
                   <button
@@ -534,7 +534,7 @@ export default function TrainerPage() {
                     type="button"
                     onClick={deleteChart}
                   >
-                    <Icon name="lucide:trash-2" />
+                    <Icon name="trash-2" />
                     Delete
                   </button>
                 </div>
@@ -736,7 +736,7 @@ export default function TrainerPage() {
                   type="button"
                   onClick={() => openSettings("trainer")}
                 >
-                  <Icon name="lucide:crosshair" />
+                  <Icon name="crosshair" />
                   Calibrate in Settings
                 </button>
               </section>
@@ -764,7 +764,7 @@ export default function TrainerPage() {
                     type="button"
                     onClick={clearHistory}
                   >
-                    <Icon name="lucide:trash-2" />
+                    <Icon name="trash-2" />
                     Clear
                   </button>
                 </div>

@@ -176,7 +176,7 @@ export function AiSettings(props: { shown: boolean }) {
             type="button"
             onClick={() => openForm(blankModel)}
           >
-            <Icon name="lucide:plus" />
+            <Icon name="plus" />
             Add model
           </button>
         </PanelHead>
@@ -200,7 +200,7 @@ export function AiSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => openForm(entry)}
                 >
-                  <Icon name="lucide:pencil" />
+                  <Icon name="pencil" />
                   Edit
                 </button>
                 <button
@@ -208,7 +208,7 @@ export function AiSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => void runTest(entry.id)}
                 >
-                  <Icon name="lucide:plug-zap" />
+                  <Icon name="plug-zap" />
                   Test
                 </button>
                 <button
@@ -216,7 +216,7 @@ export function AiSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => void dropModel(entry)}
                 >
-                  <Icon name="lucide:trash-2" />
+                  <Icon name="trash-2" />
                   Remove
                 </button>
               </li>
@@ -304,11 +304,11 @@ export function AiSettings(props: { shown: boolean }) {
               <LiveText class="field-hint" text={keyPlace()} />
               <div class="actions">
                 <button class="krate-button krate-button-primary krate-button-sm" type="submit">
-                  <Icon name="lucide:check" />
+                  <Icon name="check" />
                   Save
                 </button>
                 <button class="krate-button krate-button-secondary krate-button-sm" type="button" onClick={saveAndTest}>
-                  <Icon name="lucide:plug-zap" />
+                  <Icon name="plug-zap" />
                   Save and test
                 </button>
                 <button
@@ -316,7 +316,7 @@ export function AiSettings(props: { shown: boolean }) {
                   type="button"
                   onClick={() => setFormShown(false)}
                 >
-                  <Icon name="lucide:x" />
+                  <Icon name="x" />
                   Cancel
                 </button>
               </div>

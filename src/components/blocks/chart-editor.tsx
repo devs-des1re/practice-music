@@ -288,11 +288,11 @@ export function ChartEditor() {
         </label>
         <span class="chart-space" />
         <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={cancel}>
-          <Icon name="lucide:x" />
+          <Icon name="x" />
           Cancel
         </button>
         <button class="krate-button krate-button-primary krate-button-sm" type="button" onClick={save}>
-          <Icon name="lucide:save" />
+          <Icon name="save" />
           Save chart
         </button>
       </div>
@@ -304,7 +304,7 @@ export function ChartEditor() {
           data-tip="Previous bar (Page Up)"
           onClick={() => showBar(-1)}
         >
-          <Icon name="lucide:chevron-left" />
+          <Icon name="chevron-left" />
         </button>
         <LiveText class="chart-bar-label" text={barLabel()} />
         <button
@@ -314,14 +314,14 @@ export function ChartEditor() {
           data-tip="Next bar (Page Down)"
           onClick={() => showBar(1)}
         >
-          <Icon name="lucide:chevron-right" />
+          <Icon name="chevron-right" />
         </button>
         <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={() => barAction("add")}>
-          <Icon name="lucide:plus" />
+          <Icon name="plus" />
           Add bar
         </button>
         <button class="krate-button krate-button-ghost krate-button-sm" type="button" onClick={() => barAction("copy")}>
-          <Icon name="lucide:copy" />
+          <Icon name="copy" />
           Copy bar
         </button>
         <button
@@ -329,7 +329,7 @@ export function ChartEditor() {
           type="button"
           onClick={() => barAction("clear")}
         >
-          <Icon name="lucide:circle-x" />
+          <Icon name="circle-x" />
           Clear bar
         </button>
         <button
@@ -337,7 +337,7 @@ export function ChartEditor() {
           type="button"
           onClick={() => barAction("remove")}
         >
-          <Icon name="lucide:trash-2" />
+          <Icon name="trash-2" />
           Remove bar
         </button>
       </div>

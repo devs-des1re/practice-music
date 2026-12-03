@@ -525,7 +525,7 @@ export function DrumSetup(props: { shown: boolean }) {
                 data-tip="Look for MIDI devices again"
                 onClick={() => DrumsScan(true).then(setDrumStatus).catch(drumFail("the MIDI scan failed"))}
               >
-                <Icon name="lucide:refresh-cw" />
+                <Icon name="refresh-cw" />
               </button>
             </header>
             <PanelBody>
@@ -572,7 +572,7 @@ export function DrumSetup(props: { shown: boolean }) {
                     type="button"
                     onClick={downloadKit}
                   >
-                    <Icon name="lucide:download" />
+                    <Icon name="download" />
                     {drumView().download}
                   </button>
                 </div>
@@ -585,7 +585,7 @@ export function DrumSetup(props: { shown: boolean }) {
                     showIf={drumStatus().kit.phase !== "removing"}
                     onClick={() => DrumsKitCancel()}
                   >
-                    <Icon name="lucide:x" />
+                    <Icon name="x" />
                     Cancel
                   </button>
                 </div>
@@ -615,7 +615,7 @@ export function DrumSetup(props: { shown: boolean }) {
                     type="button"
                     onClick={removeKit}
                   >
-                    <Icon name="lucide:trash-2" />
+                    <Icon name="trash-2" />
                     Remove downloaded kit
                   </button>
                 </div>
@@ -702,7 +702,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   type="button"
                   onClick={restoreAll}
                 >
-                  <Icon name="lucide:rotate-ccw" />
+                  <Icon name="rotate-ccw" />
                   Reset drum settings
                 </button>
               </div>
@@ -721,7 +721,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   type="button"
                   onClick={() => setDrumLearning("")}
                 >
-                  <Icon name="lucide:x" />
+                  <Icon name="x" />
                   Cancel
                 </button>
               </div>
@@ -766,7 +766,7 @@ export function DrumSetup(props: { shown: boolean }) {
                 type="button"
                 onClick={() => setDrumHits([])}
               >
-                <Icon name="lucide:list-x" />
+                <Icon name="list-x" />
                 Clear hits
               </button>
             </header>
@@ -795,7 +795,7 @@ export function DrumSetup(props: { shown: boolean }) {
                 type="button"
                 onClick={() => restorePad(drumSelected())}
               >
-                <Icon name="lucide:rotate-ccw" />
+                <Icon name="rotate-ccw" />
                 Reset pad
               </button>
             </header>
@@ -806,7 +806,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   type="button"
                   onClick={() => playPad(drumSelected(), 110)}
                 >
-                  <Icon name="lucide:play" />
+                  <Icon name="play" />
                   Play
                 </button>
                 <button
@@ -815,7 +815,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   data-tip="Hit a drum to give its note to this pad"
                   onClick={() => setDrumLearning(drumSelected())}
                 >
-                  <Icon name="lucide:ear" />
+                  <Icon name="ear" />
                   Learn note
                 </button>
               </div>
@@ -832,7 +832,7 @@ export function DrumSetup(props: { shown: boolean }) {
                       onClick={() => editPad((p) => ({ ...p, notes: p.notes.filter((x) => x !== n) }))}
                     >
                       {n}
-                      <Icon name="lucide:x" />
+                      <Icon name="x" />
                     </button>
                   ))}
                 </div>
@@ -865,7 +865,7 @@ export function DrumSetup(props: { shown: boolean }) {
                         data-tip="Take this file off the pad"
                         onClick={() => dropFile(f)}
                       >
-                        <Icon name="lucide:x" />
+                        <Icon name="x" />
                       </button>
                     </div>
                   ))}
@@ -875,7 +875,7 @@ export function DrumSetup(props: { shown: boolean }) {
                   type="button"
                   onClick={() => chooseFiles(drumSelected())}
                 >
-                  <Icon name="lucide:folder-open" />
+                  <Icon name="folder-open" />
                   Add sound files
                 </button>
                 <p class="field-hint">

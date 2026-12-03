@@ -16,19 +16,19 @@ export function ToastHost() {
     <div class="app-hosts">
       <div hidden>
         <span data-toast-icon="info">
-          <Icon name="lucide:info" />
+          <Icon name="info" />
         </span>
         <span data-toast-icon="success">
-          <Icon name="lucide:circle-check" />
+          <Icon name="circle-check" />
         </span>
         <span data-toast-icon="warning">
-          <Icon name="lucide:triangle-alert" />
+          <Icon name="triangle-alert" />
         </span>
         <span data-toast-icon="error">
-          <Icon name="lucide:circle-alert" />
+          <Icon name="circle-alert" />
         </span>
         <span data-toast-icon="close">
-          <Icon name="lucide:x" />
+          <Icon name="x" />
         </span>
       </div>
       <div class="goto-links" hidden>
