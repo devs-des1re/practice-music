@@ -99,7 +99,7 @@ To hear a drum kit or instrument along with the music, choose its input device u
 
 Open the Instruments view in the mixer to split the loaded song into drums, bass, guitar, piano, vocals and everything else. Each part then has its own fader, mute, solo and meter. No drums mutes the drums so you can play them, and Drums only lets you learn the part. Speed, pitch, loops and recording work as usual, and each song remembers its instrument mix.
 
-There are two engines. Install what you want under Settings, Packages, and choose which one to use and where it runs under Settings, Instruments. Your songs are never uploaded.
+There are two engines on your computer, and you can also rent a graphics card in the cloud (see [Cloud separation](#cloud-separation)). Install what you want under Settings, Packages, and choose which one to use and where it runs under Settings, Instruments. Your songs are only uploaded if you turn on cloud separation.
 
 - **Fast engine** (stems.cpp). Uses your graphics card through Vulkan or Metal when it can, and the processor otherwise. It splits the song in pieces, starting where you are in the song, and the player uses each finished piece while the rest is still being made. Until a piece is ready you hear the original.
 - **Built-in engine.** Runs on the processor only and needs about 4 GB of free memory for a short while at the start. It is the fallback when the fast engine is not installed.
@@ -115,6 +115,31 @@ On one desktop with an AMD Radeon RX 7600, a 3 minute test song took about 40 se
 
 - The separated parts take about 250 MB of disk space for a four minute song with six parts, and about twice that with split drums. Remove instruments in the same view deletes them.
 - The result is not perfect. Parts can bleed into each other, and the piano is the weakest.
+
+#### Cloud separation
+
+On a slow laptop, songs can be split on a graphics card rented from [Modal](https://modal.com) instead. You pay Modal for the seconds it runs. Everything else works the same: the same progress bar, parts that play while the rest is being made, split drums and cleaner vocals.
+
+1. Make a Modal account, then create an API token in Modal's settings, under API tokens.
+2. In PracticeMusic, open Settings, Cloud separation, and enter the token ID and token secret.
+3. Choose the graphics card (T4 is the cheapest, L4 is a little faster), set a monthly limit if you want one, turn on Use the cloud and press Save. Test connection checks the token.
+
+The engine choice Best available then uses the cloud first, and Modal cloud uses only the cloud. The first split sets up an app called `practicemusic` in your Modal account and pulls the separator image there, so it takes longer than later ones.
+
+What it costs and how long it takes, measured on a T4 with a 1 minute 55 second song:
+
+| Split                      | First part playable | Finished    | Cost (Modal prices on 2026-12-04) |
+| -------------------------- | ------------------- | ----------- | --------------------------------- |
+| Six parts                  | 28 seconds          | 64 seconds  | about $0.02                       |
+| Six parts with split drums | 58 seconds          | 229 seconds | about $0.06                       |
+
+The times include starting the container. Settings shows what this month has cost so far, worked out from Modal's prices, and the price per minute of the card you chose. Modal's own bill is the final word.
+
+- **Several songs** in the queue share one container. The next song is uploaded while the current one is still splitting, and the container stays up for 45 seconds after the last song in case you start another.
+- **If the cloud cannot be used,** because the token is wrong, Modal is unreachable or the monthly limit is reached, the song is split on this computer instead and a message says why.
+- **Cancel** stops the split, and the container stops too when nothing else is queued. A container left behind by a crash stops by itself after 2 minutes without work, and the next start checks for leftovers.
+- **Your song** is uploaded to a container in your own Modal account and deleted there after the split. Only the separated parts come back.
+- **The token** is kept the same way as AI model keys: encrypted by Windows for your user account, or in the Keychain on macOS and the desktop keyring on Linux. It is not put in backups or logs.
 
 ### Song packs
 
@@ -204,14 +229,14 @@ Under Settings, Audio you can measure how long it takes from a button press to s
 
 All setup lives in Settings, so the other pages only hold what you use while practising.
 
-| Group    | Sections                          |
-| -------- | --------------------------------- |
-| General  | Appearance, Updates               |
-| Sound    | Audio, Drums, Metronome, Mixer    |
-| Practice | Player, Trainer, Instruments      |
-| Library  | Library                           |
-| Add-ons  | Packages, AI models               |
-| System   | Backup, Logs, Audio engine, Reset |
+| Group    | Sections                              |
+| -------- | ------------------------------------- |
+| General  | Appearance, Updates                   |
+| Sound    | Audio, Drums, Metronome, Mixer        |
+| Practice | Player, Trainer, Instruments          |
+| Library  | Library                               |
+| Add-ons  | Packages, AI models, Cloud separation |
+| System   | Backup, Logs, Audio engine, Reset     |
 
 Messages appear at the bottom right. Passing ones leave by themselves, warnings stay a little longer, and errors and anything with a button stay until you act or close them. Resting the pointer on a message keeps it there.
 
@@ -320,6 +345,12 @@ The engine binary is located automatically. To use a specific build, set `PM_ENG
 
 ```sh
 PM_ENGINE_PATH=/path/to/pm-engine npm run dev
+```
+
+Cloud separation uses the separator image published with each release, `ghcr.io/devs-des1re/practicemusic-separator:<version>`. To try another one, set `PM_CLOUD_IMAGE` to an image reference or a Modal image ID (`im-...`). With a Modal token saved by the Modal CLI, this runs one real split of two songs, given in `PM_CLOUD_SONGS` separated as in `PATH`, and costs a few cents:
+
+```sh
+PM_CLOUD_IMAGE=im-... PM_CLOUD_SONGS="one.mp3:two.mp3" go test -tags modal -run TestRealModal ./api/cloud
 ```
 
 Settings are stored as JSON in the per-user config folder. Changes made in Settings save automatically. To keep a test run away from your real data, set `PM_CONFIG_DIR` to another folder.
