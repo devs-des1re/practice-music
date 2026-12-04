@@ -34,6 +34,7 @@ import { ContextHost } from "../components/blocks/context-host";
 import { TooltipHost } from "../components/ui/tooltip";
 import { closeToast, toastLine, toastState } from "../lib/toast";
 import { AiSettings } from "../components/blocks/ai-settings";
+import { CloudSettings } from "../components/blocks/cloud-settings";
 import { ClickSounds } from "../components/blocks/click-sounds";
 import { DrumSetup } from "../components/blocks/drum-setup";
 import { InputRouting } from "../components/blocks/input-routing";
@@ -78,6 +79,7 @@ const SECTION_CHOICES = [
   { value: "library", label: "Library: Library" },
   { value: "packages", label: "Add-ons: Packages" },
   { value: "ai", label: "Add-ons: AI models" },
+  { value: "cloud", label: "Add-ons: Cloud separation" },
   { value: "backup", label: "System: Backup" },
   { value: "logs", label: "System: Logs" },
   { value: "engine", label: "System: Audio engine" },
@@ -703,6 +705,18 @@ export default function SettingsPage() {
                   AI models
                 </span>
               </button>
+              <button
+                class="rail-item"
+                type="button"
+                data-section="cloud"
+                data-active={section() === "cloud" ? "true" : "false"}
+                onClick={() => setSection("cloud")}
+              >
+                <span class="rail-label">
+                  <Icon name="cloud" />
+                  Cloud separation
+                </span>
+              </button>
               <span class="rail-title">System</span>
               <button
                 class="rail-item"
@@ -1285,6 +1299,10 @@ export default function SettingsPage() {
 
               <div class="pane" data-hidden={section() === "ai" ? "false" : "true"}>
                 <AiSettings shown={section() === "ai"} />
+              </div>
+
+              <div class="pane" data-hidden={section() === "cloud" ? "false" : "true"}>
+                <CloudSettings shown={section() === "cloud"} />
               </div>
 
               <div class="pane" showIf={section() === "reset"}>

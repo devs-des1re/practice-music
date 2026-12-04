@@ -4,7 +4,7 @@ import { importNews, splitNews } from "../../src/lib/job-news.ts";
 import { updateToast, type UpdateView } from "../../src/lib/update-model.ts";
 
 test("a split is announced when it succeeds or fails, never when cancelled", () => {
-  const quiet = { finished: 0, finishedTitle: "", problem: "", modelProblem: "" };
+  const quiet = { finished: 0, finishedTitle: "", problem: "", modelProblem: "", notice: "", notices: 0 };
   const first = splitNews(null, quiet);
   assert.deepEqual(first.news, []);
   assert.deepEqual(splitNews(first.seen, quiet).news, []);
@@ -17,6 +17,20 @@ test("a split is announced when it succeeds or fails, never when cancelled", () 
   });
   const broken = splitNews(ready.seen, { ...quiet, finished: 1, problem: "Could not separate" });
   assert.equal(broken.news[0].tone, "error");
+});
+
+test("a move from the cloud to this computer is announced each time it happens", () => {
+  const quiet = { finished: 0, finishedTitle: "", problem: "", modelProblem: "", notice: "", notices: 0 };
+  const first = splitNews(null, { ...quiet, notice: "old", notices: 2 });
+  assert.deepEqual(first.news, []);
+  const moved = splitNews(first.seen, { ...quiet, notice: "Not using the cloud", notices: 3 });
+  assert.deepEqual(moved.news[0], {
+    key: "split-notice",
+    tone: "warning",
+    title: "Cloud separation",
+    text: "Not using the cloud",
+  });
+  assert.deepEqual(splitNews(moved.seen, { ...quiet, notice: "Not using the cloud", notices: 3 }).news, []);
 });
 
 test("an import shows progress, then says how it ended", () => {

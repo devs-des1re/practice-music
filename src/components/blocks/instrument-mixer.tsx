@@ -49,6 +49,7 @@ import {
   type PartView,
   type SeparationChoices,
 } from "../../lib/instrument-model";
+import { cloudEstimateText } from "../../lib/cloud-model";
 import { toastLine } from "../../lib/toast";
 import { openSettings } from "../../lib/go";
 
@@ -155,7 +156,8 @@ export function InstrumentMixer(props: InstrumentMixerProps) {
     EstimateSeparation(song, choices)
       .then((estimate) => {
         if (estimating.key !== key) return;
-        setPartEstimate(estimateText(estimate, choices));
+        const cloudText = estimate.engine === "cloud" && !estimate.problem && !estimate.alreadyHas;
+        setPartEstimate(cloudText ? cloudEstimateText(estimate) : estimateText(estimate, choices));
         setPartCanStart(!estimate.problem && !estimate.alreadyHas);
       })
       .catch((e) => logFailure("could not estimate the separation", e));

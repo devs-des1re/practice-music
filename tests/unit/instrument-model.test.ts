@@ -59,6 +59,8 @@ test("progress is described in plain words", () => {
   assert.equal(jobDevice(busy), "");
   assert.equal(jobDevice({ ...busy, backend: "CPU" }), "on the processor");
   assert.equal(jobDevice({ ...busy, backend: "Vulkan0" }), "on the graphics card (Vulkan0)");
+  assert.equal(jobText({ ...busy, stage: "cloud" }), "Starting the cloud graphics card");
+  assert.equal(jobDevice({ ...busy, engine: "cloud", backend: "Modal T4, CUDA0" }), "on Modal T4");
   assert.equal(percentOf(2, 9), 22);
   assert.equal(percentOf(20, 10), 100);
   assert.equal(megabytes(136428532), "136 MB");
@@ -72,7 +74,16 @@ test("finished stretches are drawn as part of the song", () => {
 
 test("estimates say what is known", () => {
   const choices = { drums: false, vocals: false, engine: "auto", device: "auto" };
-  const known = { known: true, seconds: 41, engine: "fast", drumsOnly: false, problem: "", alreadyHas: false };
+  const known = {
+    known: true,
+    seconds: 41,
+    engine: "fast",
+    drumsOnly: false,
+    problem: "",
+    alreadyHas: false,
+    gpu: "",
+    cost: 0,
+  };
   assert.equal(durationText(41), "about 40 seconds");
   assert.equal(durationText(400), "about 7 minutes");
   assert.match(estimateText(known, choices), /about 40 seconds with the fast engine/);

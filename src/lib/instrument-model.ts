@@ -46,6 +46,7 @@ export interface EngineChoices {
   builtin: boolean;
   drums: boolean;
   vocals: boolean;
+  cloud: boolean;
 }
 
 export interface PartState {
@@ -60,6 +61,8 @@ export interface PartState {
   queue: QueuedSong[];
   queuePaused: boolean;
   problem: string;
+  notice: string;
+  notices: number;
   problemSongId: number;
   finished: number;
   finishedTitle: string;
@@ -115,7 +118,7 @@ export function noParts(): PartState {
     downloading: false,
     downloaded: 0,
     modelProblem: "",
-    tools: { fast: false, builtin: false, drums: false, vocals: false },
+    tools: { fast: false, builtin: false, drums: false, vocals: false, cloud: false },
     options: { drums: false, vocals: false, engine: "auto", device: "auto" },
     job: {
       running: false,
@@ -132,6 +135,8 @@ export function noParts(): PartState {
     queue: [],
     queuePaused: false,
     problem: "",
+    notice: "",
+    notices: 0,
     problemSongId: 0,
     finished: 0,
     finishedTitle: "",
@@ -175,11 +180,13 @@ export function jobText(job: PartJob): string {
     if (job.total > 0 && job.done >= job.total) return "Finishing";
     return "Separating, " + Math.round(job.percent) + "% done";
   }
+  if (job.stage === "cloud") return "Starting the cloud graphics card";
   return job.stage === "preparing" ? "Loading the models" : "Reading the song";
 }
 
 export function jobDevice(job: PartJob): string {
   if (!job.backend) return "";
+  if (job.engine === "cloud") return "on " + job.backend.replace(/, CUDA\d*$/, "");
   return job.backend === "CPU" ? "on the processor" : "on the graphics card (" + job.backend + ")";
 }
 
@@ -208,6 +215,8 @@ export interface EstimateShape {
   drumsOnly: boolean;
   problem: string;
   alreadyHas: boolean;
+  gpu: string;
+  cost: number;
 }
 
 export function estimateText(estimate: EstimateShape | null, choices: SeparationChoices): string {

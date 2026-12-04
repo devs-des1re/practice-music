@@ -10,7 +10,8 @@ import { openSettings } from "../../lib/go";
 import { toastLine } from "../../lib/toast";
 
 const SPLIT_ENGINES = [
-  { value: "auto", label: "Fast engine when installed" },
+  { value: "auto", label: "Best available" },
+  { value: "cloud", label: "Modal cloud" },
   { value: "fast", label: "Fast engine" },
   { value: "builtin", label: "Built-in engine" },
 ];
@@ -21,10 +22,15 @@ const SPLIT_DEVICES = [
 ];
 
 function readyText(state: PartState): string {
-  const ready = [state.tools.fast ? "the fast engine" : "", state.tools.builtin ? "the built-in engine" : ""].filter(
-    Boolean,
-  );
-  return ready.length > 0 ? "Installed now: " + ready.join(" and ") + "." : "No separation engine is installed yet.";
+  const ready = [
+    state.tools.cloud ? "the Modal cloud" : "",
+    state.tools.fast ? "the fast engine" : "",
+    state.tools.builtin ? "the built-in engine" : "",
+  ].filter(Boolean);
+  const best = " Best available picks the first of these.";
+  return ready.length > 0
+    ? "Ready now: " + ready.join(", ") + "." + (ready.length > 1 ? best : "")
+    : "No separation engine is ready yet.";
 }
 
 export function InstrumentSettings(props: { shown: boolean }) {
@@ -90,6 +96,14 @@ export function InstrumentSettings(props: { shown: boolean }) {
           >
             <Icon name="package" />
             Engines and models in Packages
+          </button>
+          <button
+            class="krate-button krate-button-secondary krate-button-sm"
+            type="button"
+            onClick={() => openSettings("cloud")}
+          >
+            <Icon name="cloud" />
+            Cloud separation
           </button>
         </div>
         <p class="field-hint">What to split out of each song is chosen under Instruments in the mixer.</p>
