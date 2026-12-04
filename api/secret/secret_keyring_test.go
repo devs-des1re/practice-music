@@ -10,6 +10,8 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
+func init() { keyring.MockInit() }
+
 func TestValuesLiveInTheKeyringAndOnlyAReferenceIsKept(t *testing.T) {
 	keyring.MockInit()
 	sealed, err := Seal([]byte("a value to keep private"))
@@ -39,6 +41,7 @@ func TestOldUnprotectedValuesStillOpen(t *testing.T) {
 
 func TestNothingIsSavedWhenTheKeyringIsMissing(t *testing.T) {
 	keyring.MockInitWithError(errors.New("no secret service"))
+	defer keyring.MockInit()
 	if _, err := Seal([]byte("value")); err == nil {
 		t.Fatal("a value was sealed without a keyring")
 	}
