@@ -60,6 +60,7 @@ func boot() {
 		loadSession(configDir())
 		loadDrums(configDir())
 		loadCloud(configDir())
+		go protectOldKeys()
 		loadInstruments(configDir())
 		loadRules(configDir())
 		sup = engine.New(engine.Config{Path: engine.ResolveDefault})

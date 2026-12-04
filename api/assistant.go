@@ -122,6 +122,33 @@ func (f assistantFile) keys() map[string]bool {
 	return out
 }
 
+func protectOldKeys() {
+	helper.Lock()
+	file, err := loadAssistantLocked()
+	helper.Unlock()
+	if err != nil || !slices.ContainsFunc(file.Models, func(m savedModel) bool { return len(m.Key) > 0 && !secret.Protected(m.Key) }) {
+		return
+	}
+	_, err = changeAssistant(func(f *assistantFile) error {
+		for i, m := range f.Models {
+			if len(m.Key) == 0 || secret.Protected(m.Key) {
+				continue
+			}
+			sealed, err := secret.Seal(m.Key)
+			if err != nil {
+				return err
+			}
+			f.Models[i].Key = sealed
+		}
+		return nil
+	})
+	if err != nil {
+		logger.Warnf("old AI model keys were left unencrypted: %v", err)
+		return
+	}
+	logger.Infof("old AI model keys are now encrypted")
+}
+
 func forgetKeys(from, kept map[string]bool) {
 	for key := range from {
 		if !kept[key] {
