@@ -3,14 +3,25 @@ name: CI
 on:
   push:
     branches: ["**"]
+  workflow_dispatch:
   workflow_call:
+    inputs:
+      installers:
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/dev' && github.event_name == 'push' && 'latest' || github.sha }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/dev' && github.event_name == 'push' }}
 
 permissions:
   contents: read
 
 jobs:
-  ci:
+  lint:
+    name: Lint and format
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,44 +31,72 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - run: npm ci
+      - name: Prettier
+        run: npx prettier --check .
+      - name: ESLint
+        run: npx eslint src scripts
+      - name: Go vet
+        run: go vet ./api/... && go vet -tags modal ./api/cloud
+
+  types:
+    name: Types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+
+  go:
+    name: Go tests (Linux, race)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Go tests
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race ./api/...
+
+  engine:
+    name: Engine tests (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: engine
-      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev ffmpeg
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test --if-present
-      - run: npm run build
+      - name: Install the ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - name: Clippy
+        run: cargo clippy --manifest-path engine/Cargo.toml --all-targets -- -D warnings
+      - name: Engine tests
+        run: cargo test --manifest-path engine/Cargo.toml
 
-  installers:
-    needs: ci
-    name: installers (${{ matrix.system }})
-    runs-on: ${{ matrix.runner }}
-    env:
-      PM_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - system: windows
-            runner: windows-latest
-            arch: ""
-            rust-targets: ""
-            installers: "*-windows-amd64-setup.exe"
-          - system: macos
-            runner: macos-latest
-            arch: universal
-            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
-            installers: "*.dmg"
-          - system: linux
-            runner: ubuntu-22.04
-            arch: ""
-            rust-targets: ""
-            installers: "*.deb *.rpm"
+  build:
+    name: App build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,59 +107,19 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.rust-targets }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: engine
-      - name: Install the Linux audio headers
-        if: runner.os == 'Linux'
+      - name: Install the ALSA headers
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev
-      - name: Install NSIS
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-            choco install nsis -y --no-progress
-          }
-          "C:\Program Files (x86)\NSIS" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - run: npm ci
-      - name: Build the audio engine
-        if: runner.os != 'macOS'
-        run: npm run build:engine
-      - name: Build the audio engine for Apple silicon and Intel
-        if: runner.os == 'macOS'
-        run: |
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            cargo build --release --manifest-path engine/Cargo.toml --target "$target"
-          done
-          mkdir -p engine/target/release
-          lipo -create -output engine/target/release/pm-engine \
-            engine/target/aarch64-apple-darwin/release/pm-engine \
-            engine/target/x86_64-apple-darwin/release/pm-engine
-          lipo -info engine/target/release/pm-engine
-      - name: Build the installers
-        run: node scripts/package.mjs
-        env:
-          PM_ARCH: ${{ matrix.arch }}
-          RUSTRAK_DSN: ${{ github.ref_type == 'tag' && vars.RUSTRAK_DSN || '' }}
-      - name: Collect the installers
-        shell: bash
-        env:
-          INSTALLERS: ${{ matrix.installers }}
-        run: |
-          mkdir -p installers
-          cd dist-native/packages
-          ls -la
-          set -f
-          for pattern in $INSTALLERS; do
-            set +f
-            cp -v $pattern ../../installers/
-            set -f
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installer-${{ matrix.system }}
-          path: installers/
-          if-no-files-found: error
-          retention-days: 14
+      - name: Build
+        run: npm run build
+
+  installers:
+    name: Installers
+    needs: [lint, types, go, engine, build]
+    if: ${{ inputs.installers != false }}
+    uses: ./.github/workflows/installers.yml
+    with:
+      version: ""
