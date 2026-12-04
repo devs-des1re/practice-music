@@ -42,3 +42,7 @@ func through(proc *syscall.LazyProc, in []byte) ([]byte, error) {
 func Seal(plain []byte) ([]byte, error) { return through(protect, plain) }
 
 func Open(sealed []byte) ([]byte, error) { return through(unprotect, sealed) }
+
+func Protected(sealed []byte) bool { return len(sealed) > 0 }
+
+func Forget([]byte) {}

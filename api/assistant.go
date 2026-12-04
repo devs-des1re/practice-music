@@ -99,13 +99,35 @@ func changeAssistant(change func(*assistantFile) error) (AssistantDocument, erro
 	if err != nil {
 		return file.document(), err
 	}
+	before := file.keys()
 	if err := change(&file); err != nil {
+		forgetKeys(file.keys(), before)
 		return file.document(), err
 	}
 	if err := persist.Save(assistantPath(), file); err != nil {
+		forgetKeys(file.keys(), before)
 		return file.document(), err
 	}
+	forgetKeys(before, file.keys())
 	return file.document(), nil
+}
+
+func (f assistantFile) keys() map[string]bool {
+	out := map[string]bool{}
+	for _, m := range f.Models {
+		if len(m.Key) > 0 {
+			out[string(m.Key)] = true
+		}
+	}
+	return out
+}
+
+func forgetKeys(from, kept map[string]bool) {
+	for key := range from {
+		if !kept[key] {
+			secret.Forget([]byte(key))
+		}
+	}
 }
 
 func AssistantGet() (AssistantDocument, error) {
