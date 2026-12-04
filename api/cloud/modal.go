@@ -12,6 +12,8 @@ import (
 	modal "github.com/modal-labs/modal-client/go"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"practice-music/api/logger"
 )
 
 const (
@@ -123,23 +125,38 @@ func Sweep(ctx context.Context, cfg Config) (int, error) {
 	return stopped, nil
 }
 
+type plainError struct {
+	text  string
+	cause error
+}
+
+func (e plainError) Error() string { return e.text }
+
+func (e plainError) Unwrap() error { return e.cause }
+
+func plain(text string, cause error) error {
+	logger.Warnf("%s (%v)", text, cause)
+	return plainError{text: text, cause: cause}
+}
+
 func Explain(err error) error {
 	if err == nil {
 		return nil
 	}
 	var busy modal.ResourceExhaustedError
 	var missing modal.NotFoundError
+	var done plainError
 	switch code := status.Code(err); {
-	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded), errors.As(err, &done):
 		return err
 	case code == codes.Unauthenticated || code == codes.PermissionDenied:
-		return fmt.Errorf("Modal refused the token. Check the token ID and secret in Settings: %w", err)
+		return plain("Modal refused the token. Check the token ID and secret in Settings", err)
 	case code == codes.Unavailable:
-		return fmt.Errorf("Modal could not be reached. Check your internet connection: %w", err)
+		return plain("Modal could not be reached. Check your internet connection", err)
 	case errors.As(err, &busy):
-		return fmt.Errorf("Modal has no free GPU or your account limit was reached: %w", err)
+		return plain("Modal has no free graphics card right now, or your Modal account limit was reached", err)
 	case errors.As(err, &missing):
-		return fmt.Errorf("the separator image was not found on Modal: %w", err)
+		return plain("the separator image was not found on Modal", err)
 	}
 	return fmt.Errorf("Modal: %w", err)
 }

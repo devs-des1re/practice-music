@@ -21,6 +21,8 @@ import (
 	"github.com/mewkiz/flac"
 	"github.com/mewkiz/flac/frame"
 	"github.com/mewkiz/flac/meta"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"practice-music/api/separation"
 	"practice-music/api/stems"
@@ -384,5 +386,19 @@ func TestTheLocalPartsMatchTheEngineLayout(t *testing.T) {
 	data, _ = os.ReadFile(partFile(dir, "vocals"))
 	if !bytes.Equal(data[headerBytes+20:headerBytes+24], []byte{1, 2, 3, 4}) {
 		t.Fatal("frames were written in the wrong place")
+	}
+}
+
+func TestModalErrorsAreShortButKeepTheirCause(t *testing.T) {
+	cause := fmt.Errorf("failed to get auth token: %w", status.Error(codes.Unauthenticated, "Token not found."))
+	err := Explain(cause)
+	if err.Error() != "Modal refused the token. Check the token ID and secret in Settings" {
+		t.Fatalf("got %q", err)
+	}
+	if !errors.Is(err, cause) || Explain(err) != err {
+		t.Fatal("the cause was lost or explained twice")
+	}
+	if Explain(context.Canceled) != context.Canceled {
+		t.Fatal("a cancel was rewritten")
 	}
 }
