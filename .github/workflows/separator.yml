@@ -1,0 +1,49 @@
+name: Separator image
+
+on:
+  push:
+    branches: ["dev"]
+    paths:
+      - "separator/**"
+      - ".github/workflows/separator.yml"
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room for the CUDA build
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - name: Build the Linux engine
+        run: |
+          cargo build --release --manifest-path engine/Cargo.toml
+          cp engine/target/release/pm-engine separator/pm-engine
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the separator image
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/practicemusic-separator
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then VERSION="$(node -p "require('./package.json').version")"; fi
+          VERSION="${VERSION#v}"
+          echo "Publishing $IMAGE:$VERSION"
+          docker build -t "$IMAGE:$VERSION" separator
+          docker push "$IMAGE:$VERSION"

@@ -99,14 +99,6 @@ jobs:
             engine/target/aarch64-apple-darwin/release/pm-engine \
             engine/target/x86_64-apple-darwin/release/pm-engine
           lipo -info engine/target/release/pm-engine
-      - name: Keep the Linux engine for the separator image
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
-        with:
-          name: separator-engine
-          path: engine/target/release/pm-engine
-          if-no-files-found: error
-          retention-days: 14
       - name: Build the installers
         run: node scripts/package.mjs
         env:
