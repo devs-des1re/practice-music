@@ -50,7 +50,7 @@ test("the limit and spending are explained in plain words", () => {
   const spend = cloudSpendText(view);
   assert.equal(spend.spent, "$0.46");
   assert.equal(spend.songs, "12");
-  assert.equal(spend.perMinute, "$0.02");
+  assert.equal(spend.perMinute, "$0.015");
   assert.equal(spend.limit, "$10.00");
   assert.match(spend.note, /2026-12-04/);
   assert.equal(cloudSpendText({ ...view, limit: 0 }).limit, "None");

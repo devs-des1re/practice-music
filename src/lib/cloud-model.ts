@@ -100,7 +100,7 @@ export function cloudSpendText(view: CloudView | null): CloudSpend {
   return {
     spent: dollars(view.spent),
     songs: String(view.songs),
-    perMinute: dollars(view.perMinute),
+    perMinute: "$" + view.perMinute.toFixed(3),
     limit: view.limit > 0 ? dollars(view.limit) : "None",
     note:
       "Worked out on this computer from Modal's prices on " +

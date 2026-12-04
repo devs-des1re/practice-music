@@ -79,7 +79,11 @@ export function InstrumentSettings(props: { shown: boolean }) {
             onChange={(v) => pickOption({ engine: v })}
           />
         </Field>
-        <Field label="Runs on" htmlFor="separate-device" hint="Use the processor if the graphics card gives trouble.">
+        <Field
+          label="Runs on"
+          htmlFor="separate-device"
+          hint="Use the processor if the graphics card gives trouble. The cloud always uses its graphics card."
+        >
           <Select
             id="separate-device"
             value={splitOptions().device}

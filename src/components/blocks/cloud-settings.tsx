@@ -140,7 +140,7 @@ export function CloudSettings(props: { shown: boolean }) {
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder={view()?.hasToken ? "Saved: " + view()?.tokenHint + " Leave empty to keep it" : "ak-..."}
+                placeholder={view()?.hasToken ? "Saved (" + view()?.tokenHint + "). Leave empty to keep it" : "ak-..."}
                 value={tokenId()}
                 onChange={(e: Event) => setTokenId((e.target as HTMLInputElement).value)}
               />
