@@ -45,7 +45,7 @@ func client(cfg Config) (*modal.Client, error) {
 	return mc, nil
 }
 
-var ErrNoImage = errors.New("the separator image could not be loaded")
+var ErrNoImage = errors.New("the cloud image could not be loaded")
 
 func image(ctx context.Context, mc *modal.Client, app *modal.App, ref string) (*modal.Image, error) {
 	var img *modal.Image
@@ -63,7 +63,7 @@ func image(ctx context.Context, mc *modal.Client, app *modal.App, ref string) (*
 		code == codes.PermissionDenied || code == codes.Unavailable {
 		return nil, Explain(err)
 	}
-	return nil, plain("the separator image "+ref+" could not be loaded on Modal. One is published with each release, so this version may not have one yet", errors.Join(ErrNoImage, err))
+	return nil, plain("the cloud image "+ref+" could not be loaded on Modal. One is published with each release, so this version may not have one yet", errors.Join(ErrNoImage, err))
 }
 
 func OpenModal(ctx context.Context, cfg Config) (Box, error) {
@@ -170,7 +170,7 @@ func Explain(err error) error {
 	case errors.As(err, &busy):
 		return plain("Modal has no free graphics card right now, or your Modal account limit was reached", err)
 	case errors.As(err, &missing):
-		return plain("the separator image was not found on Modal", err)
+		return plain("the cloud image was not found on Modal", err)
 	}
 	return fmt.Errorf("Modal: %w", err)
 }

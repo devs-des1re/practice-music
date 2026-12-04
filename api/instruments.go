@@ -510,7 +510,7 @@ func cloudPlan(tools separation.Tools, item *separation.Queued, plan separation.
 		err = refusal.New("this month's cloud spending limit is reached")
 	}
 	if err == nil && cloudImageMissing() {
-		err = refusal.New("the separator image could not be loaded on Modal earlier")
+		err = refusal.New("the cloud image could not be loaded on Modal earlier")
 	}
 	if err == nil {
 		return plan, cfg, "", nil

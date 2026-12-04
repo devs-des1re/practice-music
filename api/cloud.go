@@ -21,7 +21,7 @@ import (
 const (
 	cloudLinger   = 45 * time.Second
 	cloudMaxLimit = 1000
-	cloudImageRef = "ghcr.io/devs-des1re/practicemusic-separator:"
+	cloudImageRef = "ghcr.io/devs-des1re/practicemusic:"
 )
 
 type cloudFile struct {
