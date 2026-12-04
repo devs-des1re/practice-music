@@ -79,7 +79,7 @@ jobs:
     if: ${{ needs.ci-gate.outputs.needed == 'true' }}
     uses: ./.github/workflows/ci.yml
     with:
-      installers: false
+      no_installers: true
 
   installers:
     name: Installers

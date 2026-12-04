@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
-      installers:
+      no_installers:
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/dev' && github.event_name == 'push' && 'latest' || github.sha }}
@@ -119,7 +119,7 @@ jobs:
   installers:
     name: Installers
     needs: [lint, types, go, engine, build]
-    if: ${{ inputs.installers != false }}
+    if: ${{ !inputs.no_installers }}
     uses: ./.github/workflows/installers.yml
     with:
       version: ""
