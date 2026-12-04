@@ -15,7 +15,7 @@ const view: CloudView = {
   gpu: "L4",
   gpus: [
     { name: "T4", perMinute: 0.0153 },
-    { name: "A100-80GB", perMinute: 0.0544 },
+    { name: "L40S", perMinute: 0.0399 },
   ],
   limit: 10,
   hasToken: true,
@@ -75,7 +75,7 @@ test("a cloud split says how long it takes and what it costs", () => {
 test("each graphics card shows its price a minute", () => {
   assert.deepEqual(gpuChoices(view.gpus), [
     { value: "T4", label: "T4, $0.015 a minute, cheapest" },
-    { value: "A100-80GB", label: "A100 80 GB, $0.054 a minute" },
+    { value: "L40S", label: "L40S, $0.040 a minute" },
   ]);
   assert.deepEqual(gpuChoices([]), [{ value: "T4", label: "T4, cheapest" }]);
 });

@@ -32,7 +32,7 @@ func TestPricesAddUpAndRollOverEachMonth(t *testing.T) {
 	if got := PerSecond("T4"); math.Abs(got-0.00025552) > 1e-9 {
 		t.Fatalf("%v", got)
 	}
-	if CleanGPU("B300") != "T4" || CleanGPU("H100") != "H100" || len(GPUs()) != len(gpuPerSecond) {
+	if CleanGPU("H100") != "T4" || CleanGPU("L40S") != "L40S" || len(GPUs()) != len(gpuPerSecond) {
 		t.Fatal("only the offered GPUs can be chosen, and each has a price")
 	}
 	for _, gpu := range GPUs() {

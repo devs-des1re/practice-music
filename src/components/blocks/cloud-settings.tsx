@@ -157,7 +157,7 @@ export function CloudSettings(props: { shown: boolean }) {
             <Field
               label="Graphics card"
               htmlFor="cloud-gpu"
-              hint="The T4 is enough. Bigger cards finish sooner but cost more for each song."
+              hint="The T4 is enough. The others finish sooner but cost more for each song."
             >
               <Select id="cloud-gpu" value={draft().gpu} options={gpuOptions()} onChange={(gpu) => change({ gpu })} />
             </Field>
