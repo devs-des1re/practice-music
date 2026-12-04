@@ -1,0 +1,225 @@
+package cloud
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+	"time"
+
+	modal "github.com/modal-labs/modal-client/go"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+const (
+	maxLife      = 3 * time.Hour
+	idleLife     = 2 * time.Minute
+	keptErrBytes = 2000
+	tagKey       = "made-by"
+	tagValue     = "practicemusic"
+)
+
+type modalBox struct {
+	client *modal.Client
+	sb     *modal.Sandbox
+}
+
+func client(cfg Config) (*modal.Client, error) {
+	if cfg.TokenID == "" || cfg.TokenSecret == "" {
+		return nil, errors.New("add a Modal token first")
+	}
+	mc, err := modal.NewClientWithOptions(&modal.ClientParams{TokenID: cfg.TokenID, TokenSecret: cfg.TokenSecret})
+	if err != nil {
+		return nil, Explain(err)
+	}
+	return mc, nil
+}
+
+func image(ctx context.Context, mc *modal.Client, ref string) (*modal.Image, error) {
+	if strings.HasPrefix(ref, "im-") {
+		return mc.Images.FromID(ctx, ref, nil)
+	}
+	return mc.Images.FromRegistry(ref, nil), nil
+}
+
+func OpenModal(ctx context.Context, cfg Config) (Box, error) {
+	mc, err := client(cfg)
+	if err != nil {
+		return nil, err
+	}
+	app, err := mc.Apps.FromName(ctx, AppName, &modal.AppFromNameParams{CreateIfMissing: true})
+	if err != nil {
+		mc.Close()
+		return nil, Explain(err)
+	}
+	img, err := image(ctx, mc, cfg.Image)
+	if err != nil {
+		mc.Close()
+		return nil, Explain(err)
+	}
+	sb, err := mc.Sandboxes.Create(ctx, app, img, &modal.SandboxCreateParams{
+		GPU:         CleanGPU(cfg.GPU),
+		CPU:         Cores,
+		MemoryMiB:   MemoryMiB,
+		Timeout:     maxLife,
+		IdleTimeout: idleLife,
+		Workdir:     remoteWork,
+		Tags:        map[string]string{tagKey: tagValue},
+	})
+	if err != nil {
+		mc.Close()
+		return nil, Explain(err)
+	}
+	return &modalBox{client: mc, sb: sb}, nil
+}
+
+func Check(ctx context.Context, cfg Config) error {
+	mc, err := client(cfg)
+	if err != nil {
+		return err
+	}
+	defer mc.Close()
+	if _, err := mc.Apps.FromName(ctx, AppName, &modal.AppFromNameParams{CreateIfMissing: true}); err != nil {
+		return Explain(err)
+	}
+	return nil
+}
+
+func Sweep(ctx context.Context, cfg Config) (int, error) {
+	mc, err := client(cfg)
+	if err != nil {
+		return 0, err
+	}
+	defer mc.Close()
+	app, err := mc.Apps.FromName(ctx, AppName, nil)
+	if err != nil {
+		var missing modal.NotFoundError
+		if errors.As(err, &missing) {
+			return 0, nil
+		}
+		return 0, Explain(err)
+	}
+	found, err := mc.Sandboxes.List(ctx, &modal.SandboxListParams{AppID: app.AppID, Tags: map[string]string{tagKey: tagValue}})
+	if err != nil {
+		return 0, Explain(err)
+	}
+	stopped := 0
+	for sb, err := range found {
+		if err != nil {
+			return stopped, Explain(err)
+		}
+		if _, err := sb.Terminate(ctx, nil); err == nil {
+			stopped++
+		}
+	}
+	return stopped, nil
+}
+
+func Explain(err error) error {
+	if err == nil {
+		return nil
+	}
+	var busy modal.ResourceExhaustedError
+	var missing modal.NotFoundError
+	switch code := status.Code(err); {
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return err
+	case code == codes.Unauthenticated || code == codes.PermissionDenied:
+		return fmt.Errorf("Modal refused the token. Check the token ID and secret in Settings: %w", err)
+	case code == codes.Unavailable:
+		return fmt.Errorf("Modal could not be reached. Check your internet connection: %w", err)
+	case errors.As(err, &busy):
+		return fmt.Errorf("Modal has no free GPU or your account limit was reached: %w", err)
+	case errors.As(err, &missing):
+		return fmt.Errorf("the separator image was not found on Modal: %w", err)
+	}
+	return fmt.Errorf("Modal: %w", err)
+}
+
+func (b *modalBox) Upload(ctx context.Context, local, remote string) error {
+	return Explain(b.sb.Filesystem.CopyFromLocal(ctx, local, remote, nil))
+}
+
+func (b *modalBox) Start(ctx context.Context, args []string) (Process, error) {
+	p, err := b.sb.Exec(ctx, args, &modal.SandboxExecParams{Stdout: modal.Pipe, Stderr: modal.Pipe})
+	if err != nil {
+		return nil, Explain(err)
+	}
+	out := &modalProcess{p: p, errDone: make(chan struct{})}
+	go out.drainErr()
+	return out, nil
+}
+
+func (b *modalBox) Output(ctx context.Context, args []string) ([]byte, error) {
+	proc, err := b.Start(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := io.ReadAll(proc.Output())
+	code, problem, err := proc.Wait(ctx)
+	switch {
+	case err != nil:
+		return nil, err
+	case readErr != nil:
+		return nil, Explain(readErr)
+	case code != 0:
+		return nil, fmt.Errorf("%s ended with code %d: %s", args[0], code, problem)
+	}
+	return data, nil
+}
+
+func (b *modalBox) Close() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, err := b.sb.Terminate(ctx, nil)
+	b.client.Close()
+	return Explain(err)
+}
+
+type modalProcess struct {
+	p       *modal.ContainerProcess
+	mu      sync.Mutex
+	errText []byte
+	errDone chan struct{}
+	stop    sync.Once
+}
+
+func (m *modalProcess) drainErr() {
+	defer close(m.errDone)
+	buf := make([]byte, 4096)
+	for {
+		n, err := m.p.Stderr.Read(buf)
+		if n > 0 {
+			m.mu.Lock()
+			m.errText = append(m.errText, buf[:n]...)
+			if len(m.errText) > keptErrBytes {
+				m.errText = m.errText[len(m.errText)-keptErrBytes:]
+			}
+			m.mu.Unlock()
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func (m *modalProcess) Output() io.Reader { return m.p.Stdout }
+
+func (m *modalProcess) Stop() {
+	m.stop.Do(func() { _ = m.p.Stdin.Close() })
+}
+
+func (m *modalProcess) Wait(ctx context.Context) (int, string, error) {
+	code, err := m.p.Wait(ctx, nil)
+	select {
+	case <-m.errDone:
+	case <-time.After(2 * time.Second):
+	}
+	m.mu.Lock()
+	text := strings.TrimSpace(string(m.errText))
+	m.mu.Unlock()
+	return code, text, Explain(err)
+}

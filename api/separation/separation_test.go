@@ -77,6 +77,36 @@ func TestAddingTheDrumKitOnlySplitsTheDrums(t *testing.T) {
 	}
 }
 
+func TestTheCloudIsUsedOnlyWhenItIsSetUp(t *testing.T) {
+	cloud := Tools{Cloud: true}
+	plan, err := Choose(cloud, Options{Drums: true, Vocals: true}, stems.Entry{}, false)
+	if err != nil || plan.Engine != EngineCloud || plan.Model != "fast:six+vocals" {
+		t.Fatalf("the cloud needs no local packages: %+v %v", plan, err)
+	}
+	withCloud := everything
+	withCloud.Cloud = true
+	if plan, _ := Choose(withCloud, Options{}, stems.Entry{}, false); plan.Engine != EngineCloud {
+		t.Fatalf("automatic prefers the cloud once it is set up: %+v", plan)
+	}
+	if plan, _ := Choose(withCloud, Options{Engine: EngineFast}, stems.Entry{}, false); plan.Engine != EngineFast {
+		t.Fatalf("a chosen local engine stays local: %+v", plan)
+	}
+	if _, err := Choose(everything, Options{Engine: EngineCloud}, stems.Entry{}, false); err == nil || !strings.Contains(err.Error(), "Cloud separation") {
+		t.Fatalf("the cloud cannot be used before it is set up: %v", err)
+	}
+	done := stems.Entry{Model: "fast:six", Parts: slices.Clone(stems.Names)}
+	plan, err = Choose(cloud, Options{Drums: true}, done, true)
+	if err != nil || plan.Engine != EngineCloud || !plan.DrumsOnly {
+		t.Fatalf("%+v %v", plan, err)
+	}
+	if got := Local(Options{Engine: EngineCloud, Drums: true}, everything); got.Engine != EngineFast || !got.Drums {
+		t.Fatalf("falling back keeps the choices and runs here: %+v", got)
+	}
+	if got := Local(Options{}, Tools{BuiltinModel: "/b"}); got.Engine != EngineBuiltin {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestTheEngineGetsExactlyWhatTheChoicesNeed(t *testing.T) {
 	plan, _ := Choose(everything, Options{Drums: true, Vocals: true, Device: DeviceProcessor}, stems.Entry{}, false)
 	got := strings.Join(Arguments(everything, plan, Run{Input: "/song.mp3", Out: "/out", FirstMs: 61500}), " ")

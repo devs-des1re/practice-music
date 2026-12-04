@@ -219,12 +219,12 @@ func builtinItem() PackageInfo {
 		Purpose: "Splits songs using only the processor, with the engine that comes with PracticeMusic.",
 		Licence: stems.ModelLicense, Source: stems.ModelSource, Version: "1.0",
 		Downloads: stems.ModelFile + " from huggingface.co", DownloadBytes: stems.ModelBytes, FileCount: 1,
-		Installed: status.ModelReady, Error: status.ModelProblem,
+		Installed: status.Tools.Builtin, Error: status.ModelProblem,
 	}
-	if model != nil && status.ModelReady {
+	if model != nil && status.Tools.Builtin {
 		item.From, item.Location, item.DiskBytes, item.CanRemove = string(packages.FromApp), model.Path(), stems.ModelBytes, true
 	}
-	item.CanInstall = !status.ModelReady
+	item.CanInstall = !status.Tools.Builtin
 	if status.Downloading {
 		item.Phase, item.Done, item.Total = packages.PhaseDownloading, status.Downloaded, stems.ModelBytes
 		item.CanInstall = false

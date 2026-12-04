@@ -12,6 +12,7 @@ import (
 
 	"github.com/kratejs/krate/packages/native/krate"
 
+	"practice-music/api/cloud"
 	"practice-music/api/engine"
 	"practice-music/api/library"
 	"practice-music/api/logger"
@@ -54,6 +55,7 @@ type SeparationTools struct {
 	Builtin bool `json:"builtin"`
 	Drums   bool `json:"drums"`
 	Vocals  bool `json:"vocals"`
+	Cloud   bool `json:"cloud"`
 }
 
 type InstrumentState struct {
@@ -68,6 +70,8 @@ type InstrumentState struct {
 	Queue         []separation.Queued `json:"queue"`
 	QueuePaused   bool                `json:"queuePaused"`
 	Problem       string              `json:"problem"`
+	Notice        string              `json:"notice"`
+	Notices       int                 `json:"notices"`
 	ProblemSongID int64               `json:"problemSongId"`
 	Finished      int                 `json:"finished"`
 	FinishedTitle string              `json:"finishedTitle"`
@@ -82,6 +86,8 @@ type SeparationEstimate struct {
 	Problem    string  `json:"problem"`
 	SongID     int64   `json:"songId"`
 	AlreadyHas bool    `json:"alreadyHas"`
+	GPU        string  `json:"gpu"`
+	Cost       float64 `json:"cost"`
 }
 
 type liveJob struct {
@@ -93,13 +99,20 @@ type liveJob struct {
 	live    bool
 }
 
+type runResult struct {
+	frames  int64
+	parts   []string
+	backend string
+}
+
 type separationRun struct {
-	command *exec.Cmd
-	cache   stems.Cache
-	source  stems.Source
-	song    library.Song
-	plan    separation.Plan
-	before  stems.Entry
+	run    func(ctx context.Context, notify func(stems.Progress)) (runResult, error)
+	item   separation.Queued
+	cache  stems.Cache
+	source stems.Source
+	song   library.Song
+	plan   separation.Plan
+	before stems.Entry
 }
 
 func emptyJob() InstrumentJob {
@@ -160,7 +173,7 @@ func instrumentParts() (*stems.Model, stems.Cache) {
 }
 
 func separationTools() separation.Tools {
-	tools := separation.Tools{BuiltinID: stems.ModelDigest}
+	tools := separation.Tools{BuiltinID: stems.ModelDigest, Cloud: cloudReady()}
 	if model, _ := instrumentParts(); model != nil && model.Installed() {
 		tools.BuiltinModel = model.Path()
 	}
@@ -180,7 +193,7 @@ func separationTools() separation.Tools {
 func availableTools(tools separation.Tools) SeparationTools {
 	return SeparationTools{
 		Fast: tools.Fast(), Builtin: tools.Builtin(),
-		Drums: tools.Fast() && tools.CanSplitDrums(), Vocals: tools.CanCleanVocals(),
+		Drums: tools.Fast() && tools.CanSplitDrums(), Vocals: tools.CanCleanVocals(), Cloud: tools.Cloud,
 	}
 }
 
@@ -188,7 +201,7 @@ func refreshSeparationTools() {
 	tools := separationTools()
 	instrumentUpdate(func(s *InstrumentState) {
 		s.Tools = availableTools(tools)
-		s.ModelReady = s.Tools.Fast || s.Tools.Builtin
+		s.ModelReady = s.Tools.Fast || s.Tools.Builtin || s.Tools.Cloud
 	})
 }
 
@@ -335,10 +348,16 @@ func EstimateSeparation(songID int64, options separation.Options) SeparationEsti
 	if speeds != nil {
 		out.Seconds, out.Known = speeds.Estimate(speedKey(plan), float64(song.DurationMs)/1000)
 	}
+	if plan.Engine == separation.EngineCloud {
+		out.GPU, out.Cost = cloudEstimate(float64(song.DurationMs)/1000, out.Seconds, out.Known)
+	}
 	return out
 }
 
 func speedKey(plan separation.Plan) string {
+	if plan.Engine == separation.EngineCloud {
+		plan.Options.Device = separation.DeviceAuto
+	}
 	return stems.SpeedKey(plan.Engine, plan.Options.Device, plan.Options.Vocals, plan.Options.Drums, plan.DrumsOnly)
 }
 
@@ -475,6 +494,83 @@ func startNextSeparation() {
 	}
 }
 
+func cloudFallback(tools separation.Tools, item *separation.Queued, entry stems.Entry, separated bool, why error) (separation.Plan, string, error) {
+	tools.Cloud = false
+	item.Options = separation.Local(item.Options, tools)
+	plan, err := separation.Choose(tools, item.Options, entry, separated)
+	return plan, "Not using the cloud for " + item.Title + ": " + why.Error() + ". It is separating on this computer instead.", err
+}
+
+func cloudPlan(tools separation.Tools, item *separation.Queued, plan separation.Plan, entry stems.Entry, separated bool) (separation.Plan, cloud.Config, string, error) {
+	if plan.Engine != separation.EngineCloud {
+		return plan, cloud.Config{}, "", nil
+	}
+	cfg, err := cloudConfig()
+	if err == nil && cloudOverLimit() {
+		err = refusal.New("this month's cloud spending limit is reached")
+	}
+	if err == nil {
+		return plan, cfg, "", nil
+	}
+	plan, notice, err := cloudFallback(tools, item, entry, separated, err)
+	return plan, cloud.Config{}, notice, err
+}
+
+func localRun(command *exec.Cmd) func(context.Context, func(stems.Progress)) (runResult, error) {
+	return func(ctx context.Context, notify func(stems.Progress)) (runResult, error) {
+		var out runResult
+		frames, err := stems.Run(ctx, command, func(p stems.Progress) {
+			if p.Backend != "" {
+				out.backend = p.Backend
+			}
+			if p.Stage == stems.StageParts {
+				out.parts = slices.Clone(p.Parts)
+			}
+			notify(p)
+		})
+		out.frames = frames
+		return out, err
+	}
+}
+
+func cloudRun(cfg cloud.Config, job cloud.Job) func(context.Context, func(stems.Progress)) (runResult, error) {
+	return func(ctx context.Context, notify func(stems.Progress)) (runResult, error) {
+		var prefetched sync.Once
+		job.Notify = func(p stems.Progress) {
+			if p.Stage == stems.StageParts {
+				prefetched.Do(func() { go prefetchNextCloud() })
+			}
+			notify(p)
+		}
+		res, err := cloudRunner.Separate(ctx, cfg, job)
+		return runResult{frames: res.Frames, parts: res.Parts, backend: res.Backend}, err
+	}
+}
+
+func prefetchNextCloud() {
+	instrumentMu.Lock()
+	var next separation.Queued
+	found := len(separationQueue.Items) > 0 && !instrumentStatus.QueuePaused
+	if found {
+		next = separationQueue.Items[0]
+	}
+	cache := instrumentCache
+	instrumentMu.Unlock()
+	if !found || lib == nil {
+		return
+	}
+	song, err := lib.Get(next.SongID)
+	if err != nil {
+		return
+	}
+	entry, separated := cache.Entry(song.Path)
+	plan, err := separation.Choose(separationTools(), next.Options, entry, separated)
+	if err != nil || plan.Engine != separation.EngineCloud || plan.DrumsOnly {
+		return
+	}
+	cloudRunner.Prefetch(song.Path)
+}
+
 func beginSeparation(item separation.Queued) error {
 	song, err := lib.Get(item.SongID)
 	if err != nil {
@@ -484,16 +580,22 @@ func beginSeparation(item separation.Queued) error {
 	if err != nil {
 		return refusal.New("the song file could not be read")
 	}
-	program, err := engine.ResolveDefault()
-	if err != nil {
-		return err
-	}
 	_, cache := instrumentParts()
 	entry, separated := cache.Entry(song.Path)
 	tools := separationTools()
 	plan, err := separation.Choose(tools, item.Options, entry, separated)
 	if err != nil {
 		return err
+	}
+	plan, cfg, notice, err := cloudPlan(tools, &item, plan, entry, separated)
+	if err != nil {
+		return err
+	}
+	program := ""
+	if plan.Engine != separation.EngineCloud {
+		if program, err = engine.ResolveDefault(); err != nil {
+			return err
+		}
 	}
 	working := cache.Working(song.Path)
 	run := separation.Run{Input: song.Path, Out: working, FirstMs: playheadMs(song.ID)}
@@ -510,13 +612,21 @@ func beginSeparation(item separation.Queued) error {
 	instrumentMu.Lock()
 	separationStop, separationLive = cancel, live
 	instrumentStatus.Job.Engine = plan.Engine
+	if notice != "" {
+		instrumentStatus.Notice, instrumentStatus.Notices = notice, instrumentStatus.Notices+1
+	}
 	saveQueueLocked()
 	publishInstruments()
 	instrumentMu.Unlock()
+	if notice != "" {
+		logger.Warnf("%s", notice)
+	}
 	logger.Infof("separating %s with the %s engine", filepath.Base(song.Path), plan.Engine)
-	work := separationRun{
-		command: engine.ToolCommand(ctx, program, separation.Arguments(tools, plan, run)...),
-		cache:   cache, source: source, song: song, plan: plan, before: entry,
+	work := separationRun{item: item, cache: cache, source: source, song: song, plan: plan, before: entry}
+	if plan.Engine == separation.EngineCloud {
+		work.run = cloudRun(cfg, cloud.Job{Input: run.Input, Plan: plan, FirstMs: run.FirstMs, Working: working})
+	} else {
+		work.run = localRun(engine.ToolCommand(ctx, program, separation.Arguments(tools, plan, run)...))
 	}
 	go separate(ctx, cancel, work, live)
 	return nil
@@ -612,36 +722,55 @@ func sendReady(live *liveJob, ranges [][2]int64) {
 	}
 }
 
+func retryLocally(work separationRun, why error) bool {
+	if work.plan.Engine != separation.EngineCloud {
+		return false
+	}
+	tools := separationTools()
+	tools.Cloud = false
+	item := work.item
+	item.Options = separation.Local(item.Options, tools)
+	notice := "The cloud could not separate " + work.song.Title + ": " + why.Error() + ". It is separating on this computer instead."
+	instrumentMu.Lock()
+	added := separationQueue.Add(item, true)
+	if added {
+		instrumentStatus.Notice, instrumentStatus.Notices = notice, instrumentStatus.Notices+1
+	}
+	instrumentMu.Unlock()
+	if added {
+		logger.Warnf("%s", notice)
+	}
+	return added
+}
+
+func cloudQueueEmpty() bool {
+	instrumentMu.Lock()
+	defer instrumentMu.Unlock()
+	return len(separationQueue.Items) == 0 || instrumentStatus.QueuePaused
+}
+
 func separate(ctx context.Context, cancel context.CancelFunc, work separationRun, live *liveJob) {
 	defer cancel()
 	started := time.Now()
-	backend := ""
-	var made []string
-	frames, err := stems.Run(ctx, work.command, func(p stems.Progress) {
-		if p.Backend != "" {
-			backend = p.Backend
-		}
-		if p.Stage == stems.StageParts {
-			made = slices.Clone(p.Parts)
-		}
-		noteProgress(live, p)
-	})
+	res, err := work.run(ctx, func(p stems.Progress) { noteProgress(live, p) })
+	made := res.parts
 	if err == nil {
 		if work.plan.DrumsOnly {
 			made = separation.MergedParts(work.before.Parts, made)
 		}
-		err = work.cache.Commit(work.source, frames, made, work.plan.Model)
+		err = work.cache.Commit(work.source, res.frames, made, work.plan.Model)
 	}
 	cancelled := errors.Is(err, context.Canceled)
 	if err != nil {
 		work.cache.Discard(work.source.Path)
 	}
+	retried := err != nil && !cancelled && retryLocally(work, err)
 	instrumentUpdate(func(s *InstrumentState) {
 		s.Job = emptyJob()
 		if separationLive == live {
 			separationLive = nil
 		}
-		if err != nil && !cancelled {
+		if err != nil && !cancelled && !retried {
 			s.Problem, s.ProblemSongID = "Could not separate "+work.song.Title+": "+err.Error(), work.song.ID
 		}
 		if err == nil {
@@ -655,7 +784,15 @@ func separate(ctx context.Context, cancel context.CancelFunc, work separationRun
 	case err != nil:
 		logger.Warnf("separation failed: %v", err)
 	default:
-		finishSpeed(work, time.Since(started).Seconds(), float64(frames)/partRate, backend)
+		finishSpeed(work, time.Since(started).Seconds(), float64(res.frames)/partRate, res.backend)
+	}
+	if work.plan.Engine == separation.EngineCloud {
+		if err == nil {
+			noteCloudSong()
+		}
+		if cancelled && cloudQueueEmpty() {
+			cloudRunner.Close()
+		}
 	}
 	loaded := playerSnapshot()
 	if loaded.Loaded && loaded.SongID == work.song.ID {

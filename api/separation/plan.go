@@ -12,6 +12,7 @@ const (
 	EngineAuto    = "auto"
 	EngineFast    = "fast"
 	EngineBuiltin = "builtin"
+	EngineCloud   = "cloud"
 
 	DeviceAuto      = "auto"
 	DeviceProcessor = "cpu"
@@ -28,7 +29,7 @@ type Options struct {
 }
 
 func Clean(o Options) Options {
-	if o.Engine != EngineFast && o.Engine != EngineBuiltin {
+	if o.Engine != EngineFast && o.Engine != EngineBuiltin && o.Engine != EngineCloud {
 		o.Engine = EngineAuto
 	}
 	if o.Device != DeviceProcessor {
@@ -45,6 +46,7 @@ type Tools struct {
 	VocalModel   string
 	BuiltinModel string
 	BuiltinID    string
+	Cloud        bool
 }
 
 func (t Tools) Fast() bool { return t.Runtime != "" && t.SixModel != "" }
@@ -73,33 +75,60 @@ func Satisfied(entry stems.Entry, o Options) bool {
 	return !o.Vocals || hasCleanVocals(entry.Model)
 }
 
+func pickEngine(tools Tools, o Options) string {
+	if o.Engine != EngineAuto {
+		return o.Engine
+	}
+	switch {
+	case tools.Cloud:
+		return EngineCloud
+	case tools.Fast():
+		return EngineFast
+	}
+	return EngineBuiltin
+}
+
+func Local(o Options, tools Tools) Options {
+	o = Clean(o)
+	if o.Engine == EngineCloud || o.Engine == EngineAuto {
+		o.Engine = EngineBuiltin
+		if tools.Fast() {
+			o.Engine = EngineFast
+		}
+	}
+	return o
+}
+
 func Choose(tools Tools, o Options, entry stems.Entry, separated bool) (Plan, error) {
 	o = Clean(o)
 	if separated && Satisfied(entry, o) {
 		return Plan{}, refusal.New("this song is already split that way. Remove its instruments to split it again")
 	}
-	if o.Drums && !tools.CanSplitDrums() {
+	engine := pickEngine(tools, o)
+	cloud := engine == EngineCloud
+	if cloud && !tools.Cloud {
+		return Plan{}, refusal.New("set up Modal in Settings, under Cloud separation, before choosing the cloud")
+	}
+	if o.Drums && !cloud && !tools.CanSplitDrums() {
 		return Plan{}, refusal.New("splitting the drums needs the fast separation engine and the drum split model from Settings, under Packages")
 	}
 	if separated && o.Drums && !stems.HasKit(entry.Parts) && (!o.Vocals || hasCleanVocals(entry.Model)) {
 		if slices.Contains(entry.Parts, stems.DrumsPart) {
-			return Plan{Engine: EngineFast, Model: entry.Model, DrumsOnly: true, Options: o}, nil
-		}
-	}
-	engine := o.Engine
-	if engine == EngineAuto {
-		engine = EngineBuiltin
-		if tools.Fast() {
-			engine = EngineFast
+			drums := EngineFast
+			if cloud {
+				drums = EngineCloud
+			}
+			return Plan{Engine: drums, Model: entry.Model, DrumsOnly: true, Options: o}, nil
 		}
 	}
 	if o.Vocals && separated && stems.HasKit(entry.Parts) {
 		o.Drums = true
-		if !tools.CanSplitDrums() {
+		if !cloud && !tools.CanSplitDrums() {
 			return Plan{}, refusal.New("this song has split drums, so the drum split model is needed to split it again")
 		}
 	}
 	switch {
+	case cloud:
 	case engine == EngineFast && !tools.Fast():
 		return Plan{}, refusal.New("install the fast separation engine and its six instrument model in Settings, under Packages")
 	case engine == EngineBuiltin && (o.Drums || o.Vocals):
@@ -110,7 +139,7 @@ func Choose(tools Tools, o Options, entry stems.Entry, separated bool) (Plan, er
 		return Plan{}, refusal.New("cleaner vocals needs the better vocals model from Settings, under Packages")
 	}
 	model := tools.BuiltinID
-	if engine == EngineFast {
+	if engine == EngineFast || cloud {
 		model = fastModel
 		if o.Vocals {
 			model += vocalSuffix
