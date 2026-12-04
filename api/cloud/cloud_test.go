@@ -32,8 +32,13 @@ func TestPricesAddUpAndRollOverEachMonth(t *testing.T) {
 	if got := PerSecond("T4"); math.Abs(got-0.00025552) > 1e-9 {
 		t.Fatalf("%v", got)
 	}
-	if CleanGPU("H100") != "T4" || CleanGPU("L4") != "L4" {
-		t.Fatal("only the offered GPUs can be chosen")
+	if CleanGPU("B300") != "T4" || CleanGPU("H100") != "H100" || len(GPUs()) != len(gpuPerSecond) {
+		t.Fatal("only the offered GPUs can be chosen, and each has a price")
+	}
+	for _, gpu := range GPUs() {
+		if PerSecond(gpu) <= PerSecond("T4")-1e-12 {
+			t.Fatalf("%s is priced below the T4", gpu)
+		}
 	}
 	december := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
 	u := Usage{}.Billed(december, "T4", 100).Separated(december)

@@ -14,9 +14,14 @@ const (
 	defaultGPU       = "T4"
 )
 
-var gpuPerSecond = map[string]float64{"T4": 0.000150, "L4": 0.000206}
+var gpuOrder = []string{"T4", "L4", "A10", "L40S", "A100-40GB", "A100-80GB", "RTX-PRO-6000", "H100", "H200", "B200"}
 
-func GPUs() []string { return []string{"T4", "L4"} }
+var gpuPerSecond = map[string]float64{
+	"T4": 0.000150, "L4": 0.000206, "A10": 0.000275, "L40S": 0.000553, "A100-40GB": 0.000608,
+	"A100-80GB": 0.000747, "RTX-PRO-6000": 0.000942, "H100": 0.001192, "H200": 0.001386, "B200": 0.002081,
+}
+
+func GPUs() []string { return append([]string(nil), gpuOrder...) }
 
 func CleanGPU(gpu string) string {
 	if _, ok := gpuPerSecond[gpu]; ok {

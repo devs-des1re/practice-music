@@ -5,6 +5,7 @@ import {
   cloudEstimateText,
   cloudInput,
   cloudSpendText,
+  gpuChoices,
   limitText,
   type CloudView,
 } from "../../src/lib/cloud-model.ts";
@@ -12,10 +13,12 @@ import {
 const view: CloudView = {
   enabled: true,
   gpu: "L4",
-  gpus: ["T4", "L4"],
+  gpus: [
+    { name: "T4", perMinute: 0.0153 },
+    { name: "A100-80GB", perMinute: 0.0544 },
+  ],
   limit: 10,
   hasToken: true,
-  tokenHint: "ak-1234...",
   keyStorage: "Encrypted by Windows for your user account",
   month: "2026-12",
   spent: 0.4567,
@@ -67,4 +70,12 @@ test("a cloud split says how long it takes and what it costs", () => {
     cloudEstimateText({ ...timed, known: false, cost: 0.004 }),
     /not been timed there yet\. It should cost under \$0\.01/,
   );
+});
+
+test("each graphics card shows its price a minute", () => {
+  assert.deepEqual(gpuChoices(view.gpus), [
+    { value: "T4", label: "T4, $0.015 a minute, cheapest" },
+    { value: "A100-80GB", label: "A100 80 GB, $0.054 a minute" },
+  ]);
+  assert.deepEqual(gpuChoices([]), [{ value: "T4", label: "T4, cheapest" }]);
 });

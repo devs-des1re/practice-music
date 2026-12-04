@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,28 +25,31 @@ const (
 )
 
 type cloudFile struct {
-	Enabled   bool        `json:"enabled"`
-	GPU       string      `json:"gpu"`
-	Limit     float64     `json:"limit"`
-	Token     []byte      `json:"token"`
-	TokenHint string      `json:"tokenHint"`
-	Usage     cloud.Usage `json:"usage"`
+	Enabled bool        `json:"enabled"`
+	GPU     string      `json:"gpu"`
+	Limit   float64     `json:"limit"`
+	Token   []byte      `json:"token"`
+	Usage   cloud.Usage `json:"usage"`
 }
 
 type CloudView struct {
-	Enabled       bool     `json:"enabled"`
-	GPU           string   `json:"gpu"`
-	GPUs          []string `json:"gpus"`
-	Limit         float64  `json:"limit"`
-	HasToken      bool     `json:"hasToken"`
-	TokenHint     string   `json:"tokenHint"`
-	KeyStorage    string   `json:"keyStorage"`
-	Month         string   `json:"month"`
-	Spent         float64  `json:"spent"`
-	Songs         int      `json:"songs"`
-	PerMinute     float64  `json:"perMinute"`
-	PricesChecked string   `json:"pricesChecked"`
-	Running       bool     `json:"running"`
+	Enabled       bool       `json:"enabled"`
+	GPU           string     `json:"gpu"`
+	GPUs          []CloudGPU `json:"gpus"`
+	Limit         float64    `json:"limit"`
+	HasToken      bool       `json:"hasToken"`
+	KeyStorage    string     `json:"keyStorage"`
+	Month         string     `json:"month"`
+	Spent         float64    `json:"spent"`
+	Songs         int        `json:"songs"`
+	PerMinute     float64    `json:"perMinute"`
+	PricesChecked string     `json:"pricesChecked"`
+	Running       bool       `json:"running"`
+}
+
+type CloudGPU struct {
+	Name      string  `json:"name"`
+	PerMinute float64 `json:"perMinute"`
 }
 
 type CloudInput struct {
@@ -60,10 +64,11 @@ type CloudInput struct {
 var CloudStream = krate.NewSignal(CloudView{})
 
 var (
-	cloudMu     sync.Mutex
-	cloudPath   string
-	cloudSaved  cloudFile
-	cloudRunner *cloud.Runner
+	cloudMu      sync.Mutex
+	cloudPath    string
+	cloudSaved   cloudFile
+	cloudRunner  *cloud.Runner
+	cloudNoImage string
 )
 
 func cloudImage() string {
@@ -76,9 +81,12 @@ func cloudImage() string {
 func loadCloud(dir string) {
 	cloudMu.Lock()
 	cloudPath = filepath.Join(dir, "cloud.json")
-	if _, err := persist.Load(cloudPath, &cloudSaved); err != nil {
+	found, err := persist.Load(cloudPath, &cloudSaved)
+	if err != nil {
 		logger.Warnf("the cloud settings were not read: %v", err)
 		cloudSaved = cloudFile{}
+	} else if found {
+		saveCloudLocked()
 	}
 	cloudSaved.GPU = cloud.CleanGPU(cloudSaved.GPU)
 	cloudRunner = cloud.NewRunner(cloud.OpenModal, cloudLinger, noteCloudBill)
@@ -183,14 +191,37 @@ func saveCloudLocked() {
 	}
 }
 
+func cloudGPUs() []CloudGPU {
+	out := []CloudGPU{}
+	for _, gpu := range cloud.GPUs() {
+		out = append(out, CloudGPU{Name: gpu, PerMinute: cloud.PerSecond(gpu) * 60})
+	}
+	return out
+}
+
+func noteCloudFailure(err error) {
+	if !errors.Is(err, cloud.ErrNoImage) {
+		return
+	}
+	cloudMu.Lock()
+	cloudNoImage = cloudImage()
+	cloudMu.Unlock()
+}
+
+func cloudImageMissing() bool {
+	cloudMu.Lock()
+	defer cloudMu.Unlock()
+	return cloudNoImage != "" && cloudNoImage == cloudImage()
+}
+
 func cloudView() CloudView {
 	spent, _ := cloudSpent()
 	cloudMu.Lock()
 	defer cloudMu.Unlock()
 	usage := cloudSaved.Usage.In(time.Now())
 	return CloudView{
-		Enabled: cloudSaved.Enabled, GPU: cloudSaved.GPU, GPUs: cloud.GPUs(), Limit: cloudSaved.Limit,
-		HasToken: len(cloudSaved.Token) > 0, TokenHint: cloudSaved.TokenHint, KeyStorage: secret.Description,
+		Enabled: cloudSaved.Enabled, GPU: cloudSaved.GPU, GPUs: cloudGPUs(), Limit: cloudSaved.Limit,
+		HasToken: len(cloudSaved.Token) > 0, KeyStorage: secret.Description,
 		Month: usage.Month, Spent: spent, Songs: usage.Songs, PerMinute: cloud.PerSecond(cloudSaved.GPU) * 60,
 		PricesChecked: cloud.PricesChecked, Running: cloudRunner != nil && cloudRunner.Open(),
 	}
@@ -205,13 +236,6 @@ func publishCloud() CloudView {
 func CloudGet() CloudView {
 	boot()
 	return publishCloud()
-}
-
-func tokenHint(id string) string {
-	if len(id) <= 7 {
-		return id
-	}
-	return id[:7] + "..."
 }
 
 func cleanToken(value string) (string, error) {
@@ -250,9 +274,9 @@ func CloudSave(in CloudInput) (CloudView, error) {
 	next.Enabled, next.GPU, next.Limit = in.Enabled, cloud.CleanGPU(in.GPU), in.Limit
 	switch {
 	case sealed != nil:
-		next.Token, next.TokenHint = sealed, tokenHint(id)
+		next.Token = sealed
 	case in.RemoveToken:
-		next.Token, next.TokenHint = nil, ""
+		next.Token = nil
 	}
 	if next.Enabled && len(next.Token) == 0 {
 		cloudMu.Unlock()
@@ -262,6 +286,7 @@ func CloudSave(in CloudInput) (CloudView, error) {
 		return cloudView(), refusal.New("add a Modal token to turn on cloud separation")
 	}
 	cloudSaved = next
+	cloudNoImage = ""
 	saveCloudLocked()
 	cloudMu.Unlock()
 	if len(old.Token) > 0 && string(old.Token) != string(next.Token) {

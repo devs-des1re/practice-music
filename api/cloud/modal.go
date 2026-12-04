@@ -45,11 +45,25 @@ func client(cfg Config) (*modal.Client, error) {
 	return mc, nil
 }
 
-func image(ctx context.Context, mc *modal.Client, ref string) (*modal.Image, error) {
+var ErrNoImage = errors.New("the separator image could not be loaded")
+
+func image(ctx context.Context, mc *modal.Client, app *modal.App, ref string) (*modal.Image, error) {
+	var img *modal.Image
+	var err error
 	if strings.HasPrefix(ref, "im-") {
-		return mc.Images.FromID(ctx, ref, nil)
+		img, err = mc.Images.FromID(ctx, ref, nil)
+	} else {
+		img, err = mc.Images.FromRegistry(ref, nil).Build(ctx, app, nil)
 	}
-	return mc.Images.FromRegistry(ref, nil), nil
+	if err == nil {
+		return img, nil
+	}
+	code := status.Code(err)
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || code == codes.Unauthenticated ||
+		code == codes.PermissionDenied || code == codes.Unavailable {
+		return nil, Explain(err)
+	}
+	return nil, plain("the separator image "+ref+" could not be loaded on Modal. One is published with each release, so this version may not have one yet", errors.Join(ErrNoImage, err))
 }
 
 func OpenModal(ctx context.Context, cfg Config) (Box, error) {
@@ -62,10 +76,10 @@ func OpenModal(ctx context.Context, cfg Config) (Box, error) {
 		mc.Close()
 		return nil, Explain(err)
 	}
-	img, err := image(ctx, mc, cfg.Image)
+	img, err := image(ctx, mc, app, cfg.Image)
 	if err != nil {
 		mc.Close()
-		return nil, Explain(err)
+		return nil, err
 	}
 	sb, err := mc.Sandboxes.Create(ctx, app, img, &modal.SandboxCreateParams{
 		GPU:         CleanGPU(cfg.GPU),

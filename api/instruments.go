@@ -509,6 +509,9 @@ func cloudPlan(tools separation.Tools, item *separation.Queued, plan separation.
 	if err == nil && cloudOverLimit() {
 		err = refusal.New("this month's cloud spending limit is reached")
 	}
+	if err == nil && cloudImageMissing() {
+		err = refusal.New("the separator image could not be loaded on Modal earlier")
+	}
 	if err == nil {
 		return plan, cfg, "", nil
 	}
@@ -763,6 +766,9 @@ func separate(ctx context.Context, cancel context.CancelFunc, work separationRun
 	cancelled := errors.Is(err, context.Canceled)
 	if err != nil {
 		work.cache.Discard(work.source.Path)
+	}
+	if err != nil && !cancelled && work.plan.Engine == separation.EngineCloud {
+		noteCloudFailure(err)
 	}
 	retried := err != nil && !cancelled && retryLocally(work, err)
 	instrumentUpdate(func(s *InstrumentState) {

@@ -2,7 +2,7 @@ FROM nvidia/cuda:12.8.1-devel-ubuntu24.04 AS build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake g++ make && rm -rf /var/lib/apt/lists/*
 RUN git clone -q --depth 1 --branch v0.1.8 --recurse-submodules --shallow-submodules https://github.com/betweentwomidnights/stems.cpp /src/stems
-RUN cmake -S /src/stems -B /src/stems/build -DCMAKE_BUILD_TYPE=Release -DSTEMS_CUDA=ON -DSTEMS_BUILD_TOOLS=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF "-DCMAKE_CUDA_ARCHITECTURES=75;89" && cmake --build /src/stems/build -j 4
+RUN cmake -S /src/stems -B /src/stems/build -DCMAKE_BUILD_TYPE=Release -DSTEMS_CUDA=ON -DSTEMS_BUILD_TOOLS=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF "-DCMAKE_CUDA_ARCHITECTURES=75;80;86;89;90;100;120" && cmake --build /src/stems/build -j 4
 RUN mkdir -p /out/stems && find /src/stems/build -name 'libstems*.so*' -exec cp -P {} /out/stems/ \; && cp -P /usr/local/cuda/lib64/libcudart.so.12* /usr/local/cuda/lib64/libcublas.so.12* /usr/local/cuda/lib64/libcublasLt.so.12* /out/stems/
 
 FROM ubuntu:24.04 AS models

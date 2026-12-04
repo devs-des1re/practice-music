@@ -14,6 +14,7 @@ import {
   cloudDraft,
   cloudInput,
   cloudSpendText,
+  gpuChoices,
   limitText,
   type CloudDraft,
   type CloudView,
@@ -104,11 +105,7 @@ export function CloudSettings(props: { shown: boolean }) {
     if (await store(true)) say("success", "Cloud separation", "Token removed.", "cloud-state");
   }
 
-  const gpuOptions = () =>
-    (view()?.gpus || ["T4", "L4"]).map((gpu) => ({
-      value: gpu,
-      label: gpu === "T4" ? "T4, cheapest" : gpu === "L4" ? "L4, about a quarter faster" : gpu,
-    }));
+  const gpuOptions = () => gpuChoices(view()?.gpus || []);
 
   return (
     <div class="settings-stack">
@@ -137,10 +134,10 @@ export function CloudSettings(props: { shown: boolean }) {
               <input
                 id="cloud-token-id"
                 class="krate-input"
-                type="text"
+                type="password"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder={view()?.hasToken ? "Saved (" + view()?.tokenHint + "). Leave empty to keep it" : "ak-..."}
+                placeholder={view()?.hasToken ? "Saved. Leave empty to keep it" : ""}
                 value={tokenId()}
                 onChange={(e: Event) => setTokenId((e.target as HTMLInputElement).value)}
               />
@@ -152,12 +149,16 @@ export function CloudSettings(props: { shown: boolean }) {
                 type="password"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder={view()?.hasToken ? "Saved. Leave empty to keep it" : "as-..."}
+                placeholder={view()?.hasToken ? "Saved. Leave empty to keep it" : ""}
                 value={tokenSecret()}
                 onChange={(e: Event) => setTokenSecret((e.target as HTMLInputElement).value)}
               />
             </Field>
-            <Field label="Graphics card" htmlFor="cloud-gpu">
+            <Field
+              label="Graphics card"
+              htmlFor="cloud-gpu"
+              hint="The T4 is enough. Bigger cards finish sooner but cost more for each song."
+            >
               <Select id="cloud-gpu" value={draft().gpu} options={gpuOptions()} onChange={(gpu) => change({ gpu })} />
             </Field>
             <Field label="Monthly limit in dollars" htmlFor="cloud-limit" hint={limitText(draft().limit)}>

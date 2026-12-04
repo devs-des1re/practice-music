@@ -26,13 +26,17 @@ export function cloudEstimateText(estimate: CloudEstimate): string {
     : "Uses the cloud. This kind of split has not been timed there yet. It should " + price;
 }
 
+export interface CloudGPU {
+  name: string;
+  perMinute: number;
+}
+
 export interface CloudView {
   enabled: boolean;
   gpu: string;
-  gpus: string[];
+  gpus: CloudGPU[];
   limit: number;
   hasToken: boolean;
-  tokenHint: string;
   keyStorage: string;
   month: string;
   spent: number;
@@ -40,6 +44,23 @@ export interface CloudView {
   perMinute: number;
   pricesChecked: string;
   running: boolean;
+}
+
+const GPU_NAMES: Record<string, string> = {
+  "A100-40GB": "A100 40 GB",
+  "A100-80GB": "A100 80 GB",
+  "RTX-PRO-6000": "RTX PRO 6000",
+};
+
+export function gpuChoices(gpus: CloudGPU[]): { value: string; label: string }[] {
+  const list = gpus.length > 0 ? gpus : [{ name: "T4", perMinute: 0 }];
+  return list.map((gpu) => ({
+    value: gpu.name,
+    label:
+      (GPU_NAMES[gpu.name] || gpu.name) +
+      (gpu.perMinute > 0 ? ", $" + gpu.perMinute.toFixed(3) + " a minute" : "") +
+      (gpu.name === "T4" ? ", cheapest" : ""),
+  }));
 }
 
 export interface CloudDraft {
