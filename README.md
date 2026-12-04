@@ -122,7 +122,9 @@ On a slow laptop, songs can be split on a graphics card rented from [Modal](http
 
 1. Make a Modal account, then create an API token in Modal's settings, under API tokens.
 2. In PracticeMusic, open Settings, Cloud separation, and enter the token ID and token secret.
-3. Choose the graphics card (T4 is the cheapest, L4 is a little faster), set a monthly limit if you want one, turn on Use the cloud and press Save. Test connection checks the token.
+3. Choose the graphics card, set a monthly limit if you want one, turn on Use the cloud and press Save. Test connection checks the token.
+
+Every graphics card Modal offers is listed with its price a minute, except the B300, which needs a newer CUDA than the separator uses. The T4 is the cheapest and is enough for this. Bigger cards finish sooner but cost more for each song, and only the T4 has been timed.
 
 The engine choice Best available then uses the cloud first, and Modal cloud uses only the cloud. The first split sets up an app called `practicemusic` in your Modal account and pulls the separator image there, so it takes longer than later ones.
 
@@ -136,10 +138,10 @@ What it costs and how long it takes, measured on a T4 with a 1 minute 55 second 
 The times include starting the container. Settings shows what this month has cost so far, worked out from Modal's prices, and the price per minute of the card you chose. Modal's own bill is the final word.
 
 - **Several songs** in the queue share one container. The next song is uploaded while the current one is still splitting, and the container stays up for 45 seconds after the last song in case you start another.
-- **If the cloud cannot be used,** because the token is wrong, Modal is unreachable or the monthly limit is reached, the song is split on this computer instead and a message says why.
+- **If the cloud cannot be used,** because the token is wrong, Modal is unreachable, the monthly limit is reached or the separator image for this version cannot be found, the song is split on this computer instead and a message says why. After a missing image, the rest of the queue goes straight to this computer until you save the cloud settings again.
 - **Cancel** stops the split, and the container stops too when nothing else is queued. A container left behind by a crash stops by itself after 2 minutes without work, and the next start checks for leftovers.
 - **Your song** is uploaded to a container in your own Modal account and deleted there after the split. Only the separated parts come back.
-- **The token** is kept the same way as AI model keys: encrypted by Windows for your user account, or in the Keychain on macOS and the desktop keyring on Linux. It is not put in backups or logs.
+- **The token** ID and secret are typed into hidden fields and never shown again once saved. Both are kept the same way as AI model keys: encrypted by Windows for your user account, or in the Keychain on macOS and the desktop keyring on Linux. They are not put in backups or logs.
 
 ### Song packs
 
@@ -198,7 +200,7 @@ Add your own model under Settings, AI models. Choose the type, enter the model I
 - **Nothing is added until you press Add.** The app turns the answer into blocks and shows what they will really do, worked out from the blocks and not from the model's description. If an answer uses a drum or action the app does not have, the app asks the model to fix it, up to twice.
 - **Change it by asking.** Say what to change and press Write the blocks again. With your current rules shared, it can also change rules you already have. Ctrl+Z on the blocks undoes an addition.
 - **What is sent:** your request, the names of your drums, actions and playlists, the open song's title, and your rules if you leave that switch on. File paths are not sent. It goes only to the server you chose, and that service may charge you.
-- **Your API key** is encrypted by Windows for your user account. On macOS it is kept in the Keychain, and on Linux in your desktop keyring (such as GNOME Keyring or KWallet) through the Secret Service. If no keyring can be reached, the key is not saved. Keys saved unencrypted by an older version still work and move to the keyring when you save them again. It is not put in backups or logs, redirects to another server are refused, and changing the server address means entering the key again. Servers on the internet must use `https`.
+- **Your API key** is encrypted by Windows for your user account. On macOS it is kept in the Keychain, and on Linux in your desktop keyring (such as GNOME Keyring or KWallet) through the Secret Service. If no keyring can be reached, the key is not saved. Keys saved unencrypted by an older version are moved into the keyring the next time PracticeMusic starts. It is not put in backups or logs, redirects to another server are refused, and changing the server address means entering the key again. Servers on the internet must use `https`.
 
 This has been tested with a stand-in server that behaves like both types, not yet with a real model. How good the rules are depends on the model you choose.
 
