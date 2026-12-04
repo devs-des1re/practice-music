@@ -27,7 +27,12 @@ type modalBox struct {
 	sb     *modal.Sandbox
 }
 
+var useProfile = false
+
 func client(cfg Config) (*modal.Client, error) {
+	if useProfile && cfg.TokenID == "" && cfg.TokenSecret == "" {
+		return modal.NewClient()
+	}
 	if cfg.TokenID == "" || cfg.TokenSecret == "" {
 		return nil, errors.New("add a Modal token first")
 	}
