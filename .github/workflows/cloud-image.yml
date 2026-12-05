@@ -5,6 +5,7 @@ on:
     branches: ["dev"]
     paths:
       - "cloud/**"
+      - "engine/**"
       - ".github/workflows/cloud-image.yml"
   workflow_dispatch:
   workflow_call:
