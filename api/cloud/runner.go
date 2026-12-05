@@ -253,6 +253,10 @@ func (r *Runner) Separate(ctx context.Context, cfg Config, job Job) (result Resu
 	pull := newPuller(box, out, job.Working, job.Notify)
 	var beginErr error
 	final, readErr := stems.Follow(proc.Output(), func(p stems.Progress) {
+		if strings.EqualFold(p.Backend, "CPU") && beginErr == nil {
+			beginErr = ErrNoGPU
+			proc.Stop()
+		}
 		if p.Backend != "" {
 			p.Backend = "Modal " + cfg.GPU + ", " + p.Backend
 			result.Backend = p.Backend

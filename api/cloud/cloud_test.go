@@ -320,6 +320,37 @@ func TestASongIsSplitInTheCloudAndArrivesInPieces(t *testing.T) {
 	}
 }
 
+func TestACloudThatCannotUseItsGraphicsCardStopsAtOnce(t *testing.T) {
+	box := newFake(20_000)
+	box.hold = true
+	box.script = func(out string) []string {
+		return []string{
+			line(map[string]any{"stage": "reading"}),
+			line(map[string]any{"stage": "parts", "parts": box.parts, "frames": int64(20_000), "backend": "CPU"}),
+		}
+	}
+	r := newRig(box)
+	job := Job{Input: songFile(t, "song.wav"), Working: filepath.Join(t.TempDir(), "w"), Notify: func(stems.Progress) {}}
+	done := make(chan error, 1)
+	go func() {
+		_, err := r.runner.Separate(context.Background(), Config{GPU: "T4"}, job)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, ErrNoGPU) {
+			t.Fatalf("expected the missing graphics card to stop the job, got %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the job kept running on the cloud's processor")
+	}
+	box.mu.Lock()
+	defer box.mu.Unlock()
+	if box.closed != 1 {
+		t.Fatalf("the container without a working graphics card was kept, closed %d times", box.closed)
+	}
+}
+
 func TestSeveralSongsShareOneContainerAndTheNextIsSentEarly(t *testing.T) {
 	r := newRig(newFake(20_000))
 	first, second := songFile(t, "a.wav"), songFile(t, "b.wav")

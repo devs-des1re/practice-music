@@ -126,7 +126,7 @@ On a slow laptop, songs can be split on a graphics card rented from [Modal](http
 
 Four graphics cards are offered, each listed with its price a minute: T4, L4, A10 and L40S. The T4 is the cheapest and is enough for this. The others finish sooner but cost more for each song, and only the T4 has been timed. Bigger cards such as the A100 and H100 are left out because they cost several times as much and barely speed up a model this small.
 
-The engine choice Best available then uses the cloud first, and Modal cloud uses only the cloud. The first split sets up an app called `practicemusic` in your Modal account and pulls the cloud image there, so it takes longer than later ones.
+The engine choice Best available then uses the cloud first, and Modal cloud uses only the cloud. The first split sets up an app called `practicemusic` in your Modal account and pulls the cloud image there, so it takes longer than later ones. When a newer image is published for the same version, the next split pulls that one.
 
 What it costs and how long it takes, measured on a T4 with a 1 minute 55 second song:
 
@@ -138,7 +138,7 @@ What it costs and how long it takes, measured on a T4 with a 1 minute 55 second 
 The times include starting the container. Settings shows what this month has cost so far, worked out from Modal's prices, and the price per minute of the card you chose. Modal's own bill is the final word.
 
 - **Several songs** in the queue share one container. The next song is uploaded while the current one is still splitting, and the container stays up for 45 seconds after the last song in case you start another.
-- **If the cloud cannot be used,** because the token is wrong, Modal is unreachable, the monthly limit is reached or the cloud image for this version cannot be found, the song is split on this computer instead and a message says why. After a missing image, the rest of the queue goes straight to this computer until you save the cloud settings again.
+- **If the cloud cannot be used,** because the token is wrong, Modal is unreachable, the monthly limit is reached, the cloud image for this version cannot be found or the graphics card on Modal cannot be used, the song is split on this computer instead and a message says why. After a missing image, the rest of the queue goes straight to this computer until you save the cloud settings again.
 - **Cancel** stops the split, and the container stops too when nothing else is queued. A container left behind by a crash stops by itself after 2 minutes without work, and the next start checks for leftovers.
 - **Your song** is uploaded to a container in your own Modal account and deleted there after the split. Only the separated parts come back.
 - **The token** ID and secret are typed into hidden fields and never shown again once saved. Both are kept the same way as AI model keys: encrypted by Windows for your user account, or in the Keychain on macOS and the desktop keyring on Linux. They are not put in backups or logs.

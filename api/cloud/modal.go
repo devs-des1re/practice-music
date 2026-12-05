@@ -47,13 +47,15 @@ func client(cfg Config) (*modal.Client, error) {
 
 var ErrNoImage = errors.New("the cloud image could not be loaded")
 
+var ErrNoGPU = errors.New("the graphics card on Modal could not be used, so it stopped instead of separating slowly while the card is paid for")
+
 func image(ctx context.Context, mc *modal.Client, app *modal.App, ref string) (*modal.Image, error) {
 	var img *modal.Image
 	var err error
 	if strings.HasPrefix(ref, "im-") {
 		img, err = mc.Images.FromID(ctx, ref, nil)
 	} else {
-		img, err = mc.Images.FromRegistry(ref, nil).Build(ctx, app, nil)
+		img, err = mc.Images.FromRegistry(Pin(ctx, ref), nil).Build(ctx, app, nil)
 	}
 	if err == nil {
 		return img, nil
