@@ -46,14 +46,17 @@ export interface CloudView {
   running: boolean;
 }
 
+const gpuNotes: Record<string, string> = {
+  T4: ", lowest price a minute",
+  L4: ", lowest price a song",
+};
+
 export function gpuChoices(gpus: CloudGPU[]): { value: string; label: string }[] {
   const list = gpus.length > 0 ? gpus : [{ name: "T4", perMinute: 0 }];
   return list.map((gpu) => ({
     value: gpu.name,
     label:
-      gpu.name +
-      (gpu.perMinute > 0 ? ", $" + gpu.perMinute.toFixed(3) + " a minute" : "") +
-      (gpu.name === "T4" ? ", cheapest" : ""),
+      gpu.name + (gpu.perMinute > 0 ? ", $" + gpu.perMinute.toFixed(3) + " a minute" : "") + (gpuNotes[gpu.name] ?? ""),
   }));
 }
 

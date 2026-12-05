@@ -124,18 +124,19 @@ On a slow laptop, songs can be split on a graphics card rented from [Modal](http
 2. In PracticeMusic, open Settings, Cloud separation, and enter the token ID and token secret.
 3. Choose the graphics card, set a monthly limit if you want one, turn on Use the cloud and press Save. Test connection checks the token.
 
-Four graphics cards are offered, each listed with its price a minute: T4, L4, A10 and L40S. The T4 is the cheapest and is enough for this. The others finish sooner but cost more for each song, and only the T4 has been timed. Bigger cards such as the A100 and H100 are left out because they cost several times as much and barely speed up a model this small.
+Four graphics cards are offered, each listed with its price a minute: T4, L4, A10 and L40S. The T4 is the cheapest a minute, but the L4 finishes about twice as fast, so each song costs less on the L4. The A10 is barely faster than the L4 and costs more, and the L40S has not been timed. Bigger cards such as the A100 and H100 are left out because they cost several times as much and barely speed up a model this small.
 
 The engine choice Best available then uses the cloud first, and Modal cloud uses only the cloud. The first split sets up an app called `practicemusic` in your Modal account and pulls the cloud image there, so it takes longer than later ones. When a newer image is published for the same version, the next split pulls that one.
 
-What it costs and how long it takes, measured on a T4 with a 1 minute 55 second song:
+The song is cut into sections, and the cloud splits three sections at once so the graphics card is not left waiting. What the slowest split costs, measured with a 1 minute 55 second song, six parts with split drums and cleaner vocals:
 
-| Split                      | First part playable | Finished    | Cost (Modal prices on 2026-12-04) |
-| -------------------------- | ------------------- | ----------- | --------------------------------- |
-| Six parts                  | 28 seconds          | 64 seconds  | about $0.02                       |
-| Six parts with split drums | 58 seconds          | 229 seconds | about $0.06                       |
+| Card | Finished    | Cost (Modal prices on 2026-12-04) |
+| ---- | ----------- | --------------------------------- |
+| T4   | 213 seconds | about $0.054                      |
+| L4   | 112 seconds | about $0.035                      |
+| A10  | 107 seconds | about $0.041                      |
 
-The times include starting the container. Settings shows what this month has cost so far, worked out from Modal's prices, and the price per minute of the card you chose. Modal's own bill is the final word.
+Starting the container adds 10 to 30 seconds. Six parts alone took 64 seconds on a T4 when sections were still split one at a time, and is quicker now. Settings shows what this month has cost so far, worked out from Modal's prices, and the price per minute of the card you chose. Modal's own bill is the final word.
 
 - **Several songs** in the queue share one container. The next song is uploaded while the current one is still splitting, and the container stays up for 45 seconds after the last song in case you start another.
 - **If the cloud cannot be used,** because the token is wrong, Modal is unreachable, the monthly limit is reached, the cloud image for this version cannot be found or the graphics card on Modal cannot be used, the song is split on this computer instead and a message says why. After a missing image, the rest of the queue goes straight to this computer until you save the cloud settings again.

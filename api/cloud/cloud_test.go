@@ -318,6 +318,9 @@ func TestASongIsSplitInTheCloudAndArrivesInPieces(t *testing.T) {
 	if !strings.HasPrefix(engine, "/opt/pm/pm-engine split --runtime /opt/stems --input /work/in/1.mp3 --out /work/out/2 --six /opt/models/six.gguf --device auto") {
 		t.Fatalf("the processor choice is for this computer, the cloud always uses its GPU: %s", engine)
 	}
+	if !strings.HasSuffix(engine, "--stop-with-parent yes --workers 3 --threads 2") {
+		t.Fatalf("the cloud splits several sections at once: %s", engine)
+	}
 }
 
 func TestACloudThatCannotUseItsGraphicsCardStopsAtOnce(t *testing.T) {

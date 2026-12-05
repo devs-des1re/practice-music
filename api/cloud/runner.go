@@ -71,7 +71,8 @@ func arguments(plan separation.Plan, in, out string, firstMs int64) []string {
 	plan.Engine = separation.EngineFast
 	plan.Options.Device = separation.DeviceAuto
 	run := separation.Run{Input: in, Out: out, FirstMs: firstMs}
-	return append([]string{remoteEngine}, separation.Arguments(Tools(), plan, run)...)
+	args := append([]string{remoteEngine}, separation.Arguments(Tools(), plan, run)...)
+	return append(args, "--workers", strconv.Itoa(remoteWorkers), "--threads", strconv.Itoa(remoteThreads))
 }
 
 func (r *Runner) Alive() (string, float64) {

@@ -13,6 +13,8 @@ const (
 	remoteDrums   = "/opt/models/drums.gguf"
 	remoteVocals  = "/opt/models/vocals.gguf"
 	remoteWork    = "/work"
+	remoteWorkers = 3
+	remoteThreads = 2
 )
 
 type Config struct {

@@ -74,8 +74,11 @@ test("a cloud split says how long it takes and what it costs", () => {
 
 test("each graphics card shows its price a minute", () => {
   assert.deepEqual(gpuChoices(view.gpus), [
-    { value: "T4", label: "T4, $0.015 a minute, cheapest" },
+    { value: "T4", label: "T4, $0.015 a minute, lowest price a minute" },
     { value: "L40S", label: "L40S, $0.040 a minute" },
   ]);
-  assert.deepEqual(gpuChoices([]), [{ value: "T4", label: "T4, cheapest" }]);
+  assert.deepEqual(gpuChoices([{ name: "L4", perMinute: 0.0187 }]), [
+    { value: "L4", label: "L4, $0.019 a minute, lowest price a song" },
+  ]);
+  assert.deepEqual(gpuChoices([]), [{ value: "T4", label: "T4, lowest price a minute" }]);
 });
