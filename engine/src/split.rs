@@ -1,5 +1,7 @@
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Mutex, mpsc};
 
 use serde_json::{Value, json};
 
@@ -193,6 +195,173 @@ pub fn separate_all(
     Ok(())
 }
 
+enum Note {
+    Ready(Vec<&'static str>, String),
+    Failed(String),
+    Progress(usize, f32),
+    Done(usize, usize, Result<Vec<Vec<f32>>, String>),
+}
+
+pub type Opener<'a> = dyn Fn() -> Result<(Stages, String), String> + Sync + 'a;
+
+struct Shared<'a> {
+    mix: &'a [f32],
+    plan: Plan,
+    order: Vec<usize>,
+    next: AtomicUsize,
+    stop: AtomicBool,
+    opening: Mutex<()>,
+    open: &'a Opener<'a>,
+}
+
+fn work(worker: usize, shared: &Shared, tx: &mpsc::Sender<Note>) {
+    let Shared {
+        mix,
+        plan,
+        order,
+        next,
+        stop,
+        opening,
+        open,
+    } = shared;
+    let opened = {
+        let _held = opening.lock().unwrap_or_else(|e| e.into_inner());
+        open()
+    };
+    let mut stages = match opened {
+        Ok((stages, backend)) => {
+            if tx.send(Note::Ready(stages.parts(), backend)).is_err() {
+                return;
+            }
+            stages
+        }
+        Err(message) => {
+            let _ = tx.send(Note::Failed(message));
+            return;
+        }
+    };
+    while !stop.load(Ordering::Relaxed) {
+        let Some(&index) = order.get(next.fetch_add(1, Ordering::Relaxed)) else {
+            break;
+        };
+        let Span { start, end } = plan.input(index);
+        let parts = stages.apply(&mix[start * 2..end * 2], &mut |f| {
+            let _ = tx.send(Note::Progress(worker, f));
+        });
+        let failed = parts.is_err();
+        if tx.send(Note::Done(worker, index, parts)).is_err() || failed {
+            break;
+        }
+    }
+}
+
+fn gather(
+    rx: &mpsc::Receiver<Note>,
+    workers: usize,
+    total: usize,
+    assembler: &mut Assembler,
+    out: &Path,
+    report: &mut dyn FnMut(Value),
+) -> Result<PartFiles, String> {
+    let mut files: Option<PartFiles> = None;
+    let mut failures = Vec::new();
+    let mut fractions = vec![0.0f32; workers];
+    let mut done = 0;
+    let mut shown = -1.0f32;
+    while done < total || files.is_none() {
+        let Ok(note) = rx.recv() else {
+            return Err(failures
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| "the separation stopped before the song was done".into()));
+        };
+        match note {
+            Note::Ready(names, backend) => {
+                if files.is_none() {
+                    let made = PartFiles::create(out, &names, assembler.plan().frames)
+                        .map_err(|e| format!("could not write the instruments: {e}"))?;
+                    report(json!({
+                        "stage": "parts", "parts": made.names(), "frames": made.frames(),
+                        "backend": backend,
+                    }));
+                    files = Some(made);
+                }
+                continue;
+            }
+            Note::Failed(message) => {
+                failures.push(message);
+                continue;
+            }
+            Note::Progress(worker, fraction) => fractions[worker] = fraction,
+            Note::Done(worker, index, parts) => {
+                fractions[worker] = 0.0;
+                let parts = parts?;
+                let Some(files) = &files else {
+                    return Err("a piece of the song arrived before the parts were made".into());
+                };
+                let ready = assembler
+                    .put(files, index, &parts)
+                    .map_err(|e| format!("could not write the instruments: {e}"))?;
+                done += 1;
+                let percent =
+                    ((done as f32 + fractions.iter().sum::<f32>()) / total as f32 * 100.0).floor();
+                shown = shown.max(percent);
+                report(json!({
+                    "stage": "separating", "done": done, "total": total, "percent": shown,
+                    "ready": [ready.start, ready.end],
+                }));
+                continue;
+            }
+        }
+        let percent =
+            ((done as f32 + fractions.iter().sum::<f32>()) / total as f32 * 100.0).floor();
+        if percent > shown {
+            shown = percent;
+            report(json!({
+                "stage": "separating", "done": done, "total": total, "percent": percent,
+            }));
+        }
+    }
+    files.ok_or_else(|| "the separation made no parts".into())
+}
+
+pub fn separate_parallel(
+    mix: &[f32],
+    workers: usize,
+    open: &Opener,
+    plan: Plan,
+    first_frame: usize,
+    out: &Path,
+    report: &mut dyn FnMut(Value),
+) -> Result<PartFiles, String> {
+    let shared = Shared {
+        mix,
+        plan,
+        order: plan.order(first_frame),
+        next: AtomicUsize::new(0),
+        stop: AtomicBool::new(false),
+        opening: Mutex::new(()),
+        open,
+    };
+    let total = shared.order.len();
+    let workers = workers.clamp(1, total.max(1));
+    let mut assembler = Assembler::new(plan);
+    std::thread::scope(|scope| {
+        let (tx, rx) = mpsc::channel();
+        for worker in 0..workers {
+            let tx = tx.clone();
+            let shared = &shared;
+            scope.spawn(move || work(worker, shared, &tx));
+        }
+        drop(tx);
+        let result = gather(&rx, workers, total, &mut assembler, out, report);
+        if result.is_err() {
+            shared.stop.store(true, Ordering::Relaxed);
+        }
+        result
+    })
+}
+
 #[derive(Debug, Default, PartialEq)]
 pub struct Job {
     pub runtime: PathBuf,
@@ -204,6 +373,7 @@ pub struct Job {
     pub from_drums: bool,
     pub processor_only: bool,
     pub threads: usize,
+    pub workers: usize,
     pub first_ms: u64,
     pub window_seconds: usize,
     pub stop_with_parent: bool,
@@ -213,6 +383,7 @@ pub fn parse(args: &[String]) -> Result<Job, String> {
     let mut job = Job {
         threads: default_threads(std::thread::available_parallelism().map_or(2, usize::from)),
         window_seconds: WINDOW_SECONDS,
+        workers: 1,
         ..Job::default()
     };
     let mut rest = args.iter();
@@ -234,6 +405,7 @@ pub fn parse(args: &[String]) -> Result<Job, String> {
             "--device" => job.processor_only = value == "cpu",
             "--stop-with-parent" => job.stop_with_parent = value == "yes",
             "--threads" => job.threads = (number()? as usize).clamp(1, 64),
+            "--workers" => job.workers = (number()? as usize).clamp(1, 8),
             "--first-ms" => job.first_ms = number()?,
             "--window-seconds" => job.window_seconds = (number()? as usize).clamp(8, 600),
             other => return Err(format!("unknown option {other}")),
@@ -269,6 +441,17 @@ fn open(
     Ok(Some(Box::new(opened)))
 }
 
+fn open_stages(job: &Job) -> Result<(Stages, String), String> {
+    let runtime = Runtime::load(&job.runtime)?;
+    let mut backends = Vec::new();
+    let stages = Stages {
+        vocals: open(&runtime, &job.vocals, job, &mut backends)?,
+        six: open(&runtime, &job.six, job, &mut backends)?,
+        drums: open(&runtime, &job.drums, job, &mut backends)?,
+    };
+    Ok((stages, backends.first().cloned().unwrap_or_default()))
+}
+
 fn run_job(job: &Job, report: &mut dyn FnMut(Value)) -> Result<usize, String> {
     report(json!({ "stage": "reading" }));
     let native = decode::decode_file(&job.input.to_string_lossy())?;
@@ -283,28 +466,37 @@ fn run_job(job: &Job, report: &mut dyn FnMut(Value)) -> Result<usize, String> {
     }
     prepare(&mut track.frames, job.from_drums);
     report(json!({ "stage": "preparing" }));
-    let runtime = Runtime::load(&job.runtime)?;
-    let mut backends = Vec::new();
-    let mut stages = Stages {
-        vocals: open(&runtime, &job.vocals, job, &mut backends)?,
-        six: open(&runtime, &job.six, job, &mut backends)?,
-        drums: open(&runtime, &job.drums, job, &mut backends)?,
-    };
-    let names = stages.parts();
-    let files = PartFiles::create(&job.out, &names, frames)
-        .map_err(|e| format!("could not write the instruments: {e}"))?;
-    report(json!({
-        "stage": "parts", "parts": files.names(), "frames": files.frames(),
-        "backend": backends.first().cloned().unwrap_or_default(),
-    }));
     let plan = Plan::new(
         frames,
         job.window_seconds * RATE as usize,
         PAD_FRAMES,
         FADE_FRAMES,
     );
-    let mut assembler = Assembler::new(plan);
     let first = (job.first_ms.saturating_mul(u64::from(RATE)) / 1000) as usize;
+    if job.workers > 1 {
+        let files = separate_parallel(
+            &track.frames,
+            job.workers,
+            &|| open_stages(job),
+            plan,
+            first,
+            &job.out,
+            report,
+        )?;
+        files
+            .finish()
+            .map_err(|e| format!("could not write the instruments: {e}"))?;
+        return Ok(frames);
+    }
+    let (mut stages, backend) = open_stages(job)?;
+    let names = stages.parts();
+    let files = PartFiles::create(&job.out, &names, frames)
+        .map_err(|e| format!("could not write the instruments: {e}"))?;
+    report(json!({
+        "stage": "parts", "parts": files.names(), "frames": files.frames(),
+        "backend": backend,
+    }));
+    let mut assembler = Assembler::new(plan);
     separate_all(
         &track.frames,
         &mut stages,
@@ -532,6 +724,111 @@ mod tests {
         std::fs::remove_dir_all(folder).unwrap();
     }
 
+    fn wave() -> Vec<f32> {
+        (0..2000)
+            .map(|i| ((i / 2) as f32 * 0.01).sin() * 0.5)
+            .collect()
+    }
+
+    fn six_stages() -> Result<(Stages, String), String> {
+        let (six, _) = shuffled_six();
+        Ok((
+            Stages {
+                vocals: None,
+                six,
+                drums: None,
+            },
+            "FAKE0".into(),
+        ))
+    }
+
+    #[test]
+    fn several_workers_make_the_same_song_as_one() {
+        let mix = wave();
+        let alone = scratch("split-alone");
+        let (mut stages, _) = six_stages().unwrap();
+        let files = PartFiles::create(&alone, &stages.parts(), 1000).unwrap();
+        let mut assembler = Assembler::new(Plan::new(1000, 300, 40, 20));
+        separate_all(&mix, &mut stages, &mut assembler, &files, 650, &mut |_| {}).unwrap();
+
+        let together = scratch("split-together");
+        let mut ready = Vec::new();
+        let mut percents = Vec::new();
+        let mut parts_seen = Vec::new();
+        let made = separate_parallel(
+            &mix,
+            3,
+            &six_stages,
+            Plan::new(1000, 300, 40, 20),
+            650,
+            &together,
+            &mut |v| {
+                if v["stage"] == "parts" {
+                    parts_seen.push(v["backend"].as_str().unwrap().to_string());
+                }
+                if let Some(range) = v["ready"].as_array() {
+                    ready.push((range[0].as_u64().unwrap(), range[1].as_u64().unwrap()));
+                }
+                if let Some(p) = v["percent"].as_f64() {
+                    percents.push(p);
+                }
+            },
+        )
+        .unwrap();
+        assert_eq!(parts_seen, vec!["FAKE0".to_string()]);
+        ready.sort_unstable();
+        assert_eq!(ready, vec![(0, 320), (280, 620), (580, 920), (880, 1000)]);
+        assert!(percents.windows(2).all(|w| w[0] <= w[1]) && percents.last() == Some(&100.0));
+        for part in 0..files.count() {
+            let one = files.read(part, 0, 1000).unwrap();
+            let many = made.read(part, 0, 1000).unwrap();
+            for (a, b) in one.iter().zip(&many) {
+                assert!((i32::from(*a) - i32::from(*b)).abs() <= 1, "part {part}");
+            }
+        }
+        std::fs::remove_dir_all(alone).unwrap();
+        std::fs::remove_dir_all(together).unwrap();
+    }
+
+    #[test]
+    fn a_worker_that_cannot_load_is_left_out() {
+        let calls = AtomicUsize::new(0);
+        let folder = scratch("split-one-fails");
+        let open = || {
+            if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                return Err("out of graphics memory".to_string());
+            }
+            six_stages()
+        };
+        let made = separate_parallel(
+            &wave(),
+            3,
+            &open,
+            Plan::new(1000, 300, 40, 20),
+            0,
+            &folder,
+            &mut |_| {},
+        );
+        assert!(made.is_ok() && calls.load(Ordering::SeqCst) == 3);
+        std::fs::remove_dir_all(folder).unwrap();
+
+        let folder = scratch("split-all-fail");
+        let failed = separate_parallel(
+            &wave(),
+            2,
+            &|| Err("the model could not be loaded".to_string()),
+            Plan::new(1000, 300, 40, 20),
+            0,
+            &folder,
+            &mut |_| {},
+        );
+        assert_eq!(
+            failed.err().as_deref(),
+            Some("the model could not be loaded")
+        );
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     #[test]
     fn options_are_checked() {
         let words = |text: &str| text.split(' ').map(String::from).collect::<Vec<_>>();
@@ -540,7 +837,15 @@ mod tests {
         ))
         .unwrap();
         assert!(job.processor_only && job.threads == 3 && job.first_ms == 61000);
-        assert_eq!(job.window_seconds, WINDOW_SECONDS);
+        assert_eq!((job.window_seconds, job.workers), (WINDOW_SECONDS, 1));
+        let job = parse(&words("--runtime r --input s --out d --six m --workers 3")).unwrap();
+        assert_eq!(job.workers, 3);
+        assert_eq!(
+            parse(&words("--runtime r --input s --out d --six m --workers 99"))
+                .unwrap()
+                .workers,
+            8
+        );
         assert!(parse(&words("--runtime r --input s --out d")).is_err());
         assert!(parse(&words("--runtime r --input s --out d --from-drums yes")).is_err());
         assert!(

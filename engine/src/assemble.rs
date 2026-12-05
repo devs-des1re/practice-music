@@ -2,6 +2,7 @@ use std::io;
 
 use crate::parts::{PartFiles, encode};
 
+#[derive(Clone, Copy)]
 pub struct Plan {
     pub frames: usize,
     pub window: usize,
